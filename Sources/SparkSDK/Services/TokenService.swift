@@ -366,10 +366,7 @@ extension SparkWallet {
         let client = try await getTokenClient()
         let authMetadata = try await getAuthMetadata(for: config.coordinatorAddress)
 
-        var allOutputs: [SparkToken_OutputWithPreviousTransactionData] = []
-        var cursor: String? = nil
-
-        repeat {
+        return try await Self.collectPages { cursor in
             var request = SparkToken_QueryTokenOutputsRequest()
             request.ownerPublicKeys = [signer.identityPublicKey]
             request.network = config.networkProto
@@ -385,17 +382,34 @@ extension SparkWallet {
             let response = try await client.query_token_outputs(
                 request: ClientRequest(message: request, metadata: authMetadata)
             )
+            return (response.outputsWithPreviousTransactionData, response.hasPageResponse ? response.pageResponse : nil)
+        }
+    }
 
-            allOutputs.append(contentsOf: response.outputsWithPreviousTransactionData)
+    /// The most pages `collectPages` follows: 100,000 token outputs at 100 a page.
+    static let maxTokenOutputPages = 1_000
 
-            if response.hasPageResponse && !response.pageResponse.nextCursor.isEmpty {
-                cursor = response.pageResponse.nextCursor
-            } else {
-                cursor = nil
+    /// Every item of a paged listing, as the reference SDK pages token outputs: the next page is
+    /// fetched only while the operators say there is one (`has_next_page`), from the cursor they
+    /// name. A cursor they repeat is refused instead of followed forever, and so is a listing
+    /// longer than `maxPages` pages; each page has the RPC deadline.
+    static func collectPages<Item>(
+        maxPages: Int = maxTokenOutputPages,
+        fetch: (_ cursor: String?) async throws -> (items: [Item], page: Spark_PageResponse?)
+    ) async throws -> [Item] {
+        var items: [Item] = []
+        var cursor: String?
+        var seenCursors: Set<String> = []
+        for _ in 0..<maxPages {
+            let (pageItems, page) = try await fetch(cursor)
+            items.append(contentsOf: pageItems)
+            guard let page, page.hasNextPage_p, !page.nextCursor.isEmpty else { return items }
+            guard seenCursors.insert(page.nextCursor).inserted else {
+                throw SparkError.invalidResponse("the coordinator repeated page cursor \(page.nextCursor)")
             }
-        } while cursor != nil
-
-        return allOutputs
+            cursor = page.nextCursor
+        }
+        throw SparkError.invalidResponse("the listing runs past \(maxPages) pages")
     }
 
     // MARK: - Internal: Fetch Token Metadata

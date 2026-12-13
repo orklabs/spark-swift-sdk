@@ -463,6 +463,56 @@ struct TokenBalanceTests {
         #expect(await state.metadataRequestSizes == [500, 500, 200])
     }
 
+    private static func page(next cursor: String?) -> Spark_PageResponse {
+        Spark_PageResponse.with {
+            $0.hasNextPage_p = cursor != nil
+            $0.nextCursor = cursor ?? ""
+        }
+    }
+
+    @Test("Token outputs are paged while the operators say there is a next page, from the cursor they name")
+    func paging() async throws {
+        let pages: [String?: (items: [Int], page: Spark_PageResponse?)] = [
+            nil: ([1, 2], Self.page(next: "b")),
+            "b": ([3], Self.page(next: "c")),
+            // The last page may still name a cursor; with no next page it is not followed.
+            "c": ([4], Spark_PageResponse.with { $0.nextCursor = "d" }),
+        ]
+        var asked: [String?] = []
+        let items = try await SparkWallet.collectPages { cursor in
+            asked.append(cursor)
+            return try #require(pages[cursor])
+        }
+        #expect(items == [1, 2, 3, 4])
+        #expect(asked == [nil, "b", "c"])
+
+        // No page response, or a next page without a cursor, ends the listing.
+        #expect(try await SparkWallet.collectPages { _ in ([7], nil) } == [7])
+        #expect(try await SparkWallet.collectPages { _ in ([8], Self.page(next: "")) } == [8])
+    }
+
+    @Test("A repeated cursor or an endless listing fails instead of hanging getBalance")
+    func runawayPaging() async throws {
+        var calls = 0
+        await #expect(throws: SparkError.self) {
+            _ = try await SparkWallet.collectPages { cursor -> (items: [Int], page: Spark_PageResponse?) in
+                calls += 1
+                return ([1], Self.page(next: cursor == nil ? "a" : (cursor == "a" ? "b" : "a")))
+            }
+        }
+        #expect(calls == 3)
+
+        calls = 0
+        await #expect(throws: SparkError.self) {
+            _ = try await SparkWallet.collectPages(maxPages: 5) { _ -> (items: [Int], page: Spark_PageResponse?) in
+                calls += 1
+                return ([1], Self.page(next: "c\(calls)"))
+            }
+        }
+        #expect(calls == 5)
+        #expect(SparkWallet.maxTokenOutputPages == 1_000)
+    }
+
     @Test("Tokens that cannot be read cost getBalance its token balances, not the sats", .timeLimit(.minutes(1)))
     func tokensDoNotFailSats() async throws {
         let state = FakeOperatorState { _ in false }
