@@ -27,6 +27,12 @@ migration note.
   transfer's value (`totalValueSats`), so a multi-receiver transfer that paid this wallet 1 sat
   and someone else 9,999 read "received 10,000". `SparkTransfer.valueReceivedSats` is what the
   wallet received. Balances were not affected.
+- `dump(wallet)`, `String(reflecting:)` and loggers built on `Mirror` no longer print the
+  wallet's keys. They walk stored properties, and `Data` under 64 bytes reflects its bytes, so
+  dumping a `SparkWallet` or `SparkSigner` printed every derived private key and chain code, the
+  account key included. A wallet and a signer now reflect and print as their identity public key
+  only, as the reference SDK serialises them since 0.17.0. `KeyPackage`, `SigningNonce`,
+  `AdaptorSignatureResult` and the secret-share results show only their public parts.
 
 ### Added
 - `SparkTransfer.valueReceivedSats` and `valueSentSats`: what this wallet received and sent in a
