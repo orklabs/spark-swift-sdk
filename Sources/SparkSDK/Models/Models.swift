@@ -1,9 +1,10 @@
 import Foundation
 
 public struct SatsBalance: Sendable {
-    /// Satoshis the wallet can send: AVAILABLE leaves whose refund timelock is at least 100.
-    /// Leaves at 100…199 are renewed by every spend path before they are selected (the
-    /// coordinator will not move them otherwise), as the reference SDK does.
+    /// Satoshis the wallet can send: AVAILABLE and RETURNED leaves whose refund timelock is at
+    /// least 100. Leaves at 100…199, and RETURNED leaves (from an outbound Lightning send that
+    /// was returned), are renewed by every spend path before they are selected (the coordinator
+    /// will not move them otherwise), as the reference SDK does.
     public let available: Int64
     /// All satoshis the wallet owns: available + frozen + locked. Locked sats are held by an
     /// in-flight operation that can still come back: an outgoing transfer, Lightning payment or
@@ -14,7 +15,7 @@ public struct SatsBalance: Sendable {
     public let owned: Int64
     /// Pending inbound transfers not yet claimed
     public let incoming: Int64
-    /// Satoshis in AVAILABLE leaves whose refund timelock is below 100 (`SparkLeaf.isFrozen`).
+    /// Satoshis in AVAILABLE or RETURNED leaves whose refund timelock is below 100 (`SparkLeaf.isFrozen`).
     /// The coordinator will neither move nor renew them; only a unilateral on-chain exit can
     /// recover them. A leaf at exactly 100 is renewable and counts as available.
     public let frozen: Int64
@@ -102,8 +103,9 @@ public struct WithdrawAllQuote: Sendable, Equatable {
     /// Sats in frozen leaves (refund timelock below 100). They stay behind; only a unilateral
     /// exit moves them.
     public let frozenSats: Int64
-    /// Sats in leaves that need a renewal (refund timelock 100…199) the operators did not
-    /// complete. They stay behind this time; a later attempt can renew and move them.
+    /// Sats in leaves that need a renewal (refund timelock 100…199, or RETURNED by a Lightning
+    /// send) the operators did not complete. They stay behind this time; a later attempt can
+    /// renew and move them.
     public let unrenewedSats: Int64
     /// Sats in leaves locked by an in-flight swap or exit. Withdraw again once they settle.
     public let lockedSats: Int64

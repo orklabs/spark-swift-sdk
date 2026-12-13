@@ -139,8 +139,8 @@ extension SparkWallet {
         let balance: SatsBalance
         let spendableSats: Int64
         let quotedFeeSats: Int64
-        /// Available sats that are not spendable after the renewal pass: leaves at 100…199 the
-        /// operators did not renew.
+        /// Available sats that are not spendable after the renewal pass: leaves at 100…199 and
+        /// RETURNED leaves the operators did not renew.
         var unrenewedSats: Int64 { max(0, balance.available - spendableSats) }
     }
 

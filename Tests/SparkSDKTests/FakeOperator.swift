@@ -75,6 +75,12 @@ actor FakeOperatorState {
     private(set) var nodes: [Spark_TreeNode] = []
     /// `(limit, offset)` of every `query_nodes` call.
     private(set) var nodePages: [[Int64]] = []
+    /// Every `query_nodes` request, in order.
+    private(set) var nodeQueries: [Spark_QueryNodesRequest] = []
+    /// Every `get_signing_commitments` request, in order.
+    private(set) var commitmentRequests: [Spark_GetSigningCommitmentsRequest] = []
+    /// Every `renew_leaf` request and its `x-idempotency-key`, in order.
+    private(set) var renewals: [(request: Spark_RenewLeafRequest, idempotencyKey: String?)] = []
     /// What every `initiate_preimage_swap_v3` fails with.
     private(set) var preimageSwapError = RPCError(code: .internalError, message: "preimage swap failed")
     /// The `x-idempotency-key` of every `initiate_preimage_swap_v3`, in order.
@@ -136,6 +142,43 @@ actor FakeOperatorState {
 
     func setNodes(_ nodes: [Spark_TreeNode]) {
         self.nodes = nodes.sorted { $0.id < $1.id }
+    }
+
+    func recordNodeQuery(_ query: Spark_QueryNodesRequest) {
+        nodeQueries.append(query)
+    }
+
+    func recordCommitmentRequest(_ request: Spark_GetSigningCommitmentsRequest) {
+        commitmentRequests.append(request)
+    }
+
+    /// Applies a renewal as far as the wallet can see it: the leaf turns AVAILABLE with the
+    /// transactions the request signed. Answers the refund decrement and the refund renewal, the
+    /// arms a RETURNED leaf takes; nil for any other arm or an unknown leaf.
+    func renew(_ request: Spark_RenewLeafRequest, idempotencyKey: String?) -> Spark_RenewLeafResponse.OneOf_RenewResult? {
+        renewals.append((request, idempotencyKey))
+        guard let index = nodes.firstIndex(where: { $0.id == request.leafID }) else { return nil }
+        var node = nodes[index]
+        node.status = "AVAILABLE"
+        let result: Spark_RenewLeafResponse.OneOf_RenewResult
+        switch request.signingJobs {
+        case .decrementRefundTimelockSigningJob(let job)?:
+            node.refundTx = job.refundTxSigningJob.rawTx
+            node.directRefundTx = job.directRefundTxSigningJob.rawTx
+            node.directFromCpfpRefundTx = job.directFromCpfpRefundTxSigningJob.rawTx
+            result = .decrementRefundTimelockResult(.with { $0.node = node })
+        case .renewRefundTimelockSigningJob(let job)?:
+            node.nodeTx = job.nodeTxSigningJob.rawTx
+            node.directTx = job.directNodeTxSigningJob.rawTx
+            node.refundTx = job.refundTxSigningJob.rawTx
+            node.directRefundTx = job.directRefundTxSigningJob.rawTx
+            node.directFromCpfpRefundTx = job.directFromCpfpRefundTxSigningJob.rawTx
+            result = .renewRefundTimelockResult(.with { $0.node = node })
+        default:
+            return nil
+        }
+        nodes[index] = node
+        return result
     }
 
     /// The page the operators return: every node without a limit, else at most 100 from `offset`.
@@ -359,6 +402,7 @@ struct FakeOperator: RegistrableRPCService {
                 return await Self.reject(state)
             }
             let query = try await ServerRequest(stream: request).message
+            await state.recordNodeQuery(query)
             var response = Spark_QueryNodesResponse()
             response.nodes = await state.nodesPage(limit: query.limit, offset: query.offset)
             response.offset = -1
@@ -443,6 +487,7 @@ struct FakeOperator: RegistrableRPCService {
             response.offset = -1
             return StreamingServerResponse(single: ServerResponse(message: response))
         }
+        registerRenewalMethods(with: &router)
         router.registerHandler(
             forMethod: Spark_SparkService.Method.initiate_preimage_swap_v3.descriptor,
             deserializer: ProtobufDeserializer<Spark_InitiatePreimageSwapRequest>(),
@@ -482,6 +527,55 @@ struct FakeOperator: RegistrableRPCService {
         }
     }
 
+    /// `get_signing_commitments`, answered with valid nonce commitments for the one operator, and
+    /// `renew_leaf` (`FakeOperatorState.renew`).
+    private func registerRenewalMethods<Transport: ServerTransport>(with router: inout RPCRouter<Transport>) {
+        router.registerHandler(
+            forMethod: Spark_SparkService.Method.get_signing_commitments.descriptor,
+            deserializer: ProtobufDeserializer<Spark_GetSigningCommitmentsRequest>(),
+            serializer: ProtobufSerializer<Spark_GetSigningCommitmentsResponse>()
+        ) { [state] request, _ in
+            guard await state.admit("get_signing_commitments", authorization: Self.authorization(request.metadata)) else {
+                return await Self.reject(state)
+            }
+            let message = try await ServerRequest(stream: request).message
+            await state.recordCommitmentRequest(message)
+            var response = Spark_GetSigningCommitmentsResponse()
+            response.signingCommitments = try (0..<Int(message.count)).map { _ in try Self.operatorCommitments() }
+            return StreamingServerResponse(single: ServerResponse(message: response, metadata: await state.timeHeaders))
+        }
+        router.registerHandler(
+            forMethod: Spark_SparkService.Method.renew_leaf.descriptor,
+            deserializer: ProtobufDeserializer<Spark_RenewLeafRequest>(),
+            serializer: ProtobufSerializer<Spark_RenewLeafResponse>()
+        ) { [state] request, _ in
+            guard await state.admit("renew_leaf", authorization: Self.authorization(request.metadata)) else {
+                return await Self.reject(state)
+            }
+            let message = try await ServerRequest(stream: request).message
+            guard let result = await state.renew(message, idempotencyKey: Self.idempotencyKey(request.metadata)) else {
+                return StreamingServerResponse(error: RPCError(code: .unimplemented, message: "the fake operator does not renew that"))
+            }
+            var response = Spark_RenewLeafResponse()
+            response.renewResult = result
+            return StreamingServerResponse(single: ServerResponse(message: response, metadata: await state.timeHeaders))
+        }
+    }
+
+    /// The operator's nonce commitments for one signing job: two valid points, which is all the
+    /// wallet's FROST share needs from them.
+    static func operatorCommitments() throws -> Spark_RequestedSigningCommitments {
+        var commitment = Common_SigningCommitment()
+        commitment.hiding = try getPublicKeyBytes(privateKeyBytes: Data(repeating: 0x11, count: 32), compressed: true)
+        commitment.binding = try getPublicKeyBytes(privateKeyBytes: Data(repeating: 0x22, count: 32), compressed: true)
+        var commitments = Spark_RequestedSigningCommitments()
+        commitments.signingNonceCommitments = [operatorIdentifier: commitment]
+        return commitments
+    }
+
+    /// The identifier the wallet's config gives the fake operator.
+    static let operatorIdentifier = "0000000000000000000000000000000000000000000000000000000000000001"
+
     static func authorization(_ metadata: Metadata) -> String {
         metadata[stringValues: "authorization"].first { _ in true } ?? ""
     }
@@ -520,7 +614,7 @@ func withFakeOperator<T: Sendable>(
         network: .regtest,
         signingOperators: [SigningOperatorConfig(
             address: "http://127.0.0.1:\(port)",
-            identifier: "0000000000000000000000000000000000000000000000000000000000000001",
+            identifier: FakeOperator.operatorIdentifier,
             identityPublicKeyHex: "03dfbdff4b6332c220f8fa2ba8ed496c698ceada563fa01b67d9983bfc5c95e763"
         )],
         // A scheme URLSession cannot send: every SSP call fails at once, without retries.

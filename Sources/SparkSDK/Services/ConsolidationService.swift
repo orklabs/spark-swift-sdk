@@ -9,8 +9,8 @@ public struct SparkLeafConsolidation: Sendable {
     public let totalSatsBefore: Int64
     public let totalSatsAfter: Int64
     public let rounds: Int
-    /// Leaves whose refund timelock is exhausted — they cannot move off-chain
-    /// until the operators renew them, so consolidation skips them. They stay
+    /// Leaves whose refund timelock is exhausted, or RETURNED leaves the operators did not
+    /// renew — they cannot move off-chain until renewed, so consolidation skips them. They stay
     /// fully exitable via the recovery bundle.
     public let skippedLeaves: Int
 
@@ -39,10 +39,10 @@ extension SparkWallet {
         let leavesBefore = current.count
         let totalBefore = current.reduce(0 as Int64) { $0 + $1.valueSats }
 
-        // Leaves at the timelock floor cannot be swapped until renewed —
+        // Leaves at the timelock floor, and RETURNED leaves, cannot be swapped until renewed —
         // consolidate around them instead of failing the whole run.
         func swappable(_ leaves: [SparkLeaf]) -> [SparkLeaf] {
-            leaves.filter { Self.timelockCanDecrement(Data($0.node.refundTx)) }
+            leaves.filter(\.isSpendable)
         }
 
         var rounds = 0

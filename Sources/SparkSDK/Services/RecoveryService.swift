@@ -109,9 +109,10 @@ extension SparkWallet {
         identityPublicKey: Data,
         network: String
     ) throws -> SparkRecoverySnapshot {
-        // Same set getBalance() counts as owned.
+        // The wallet's leaves, RETURNED ones included (owned, and spendable once renewed), and
+        // those locked by an in-flight operation.
         let ownedStatuses: Set<String> = [
-            "AVAILABLE", "TRANSFER_LOCKED", "SPLIT_LOCKED", "AGGREGATE_LOCK", "RENEW_LOCKED"
+            "AVAILABLE", returnedLeafStatus, "TRANSFER_LOCKED", "SPLIT_LOCKED", "AGGREGATE_LOCK", "RENEW_LOCKED"
         ]
         let referencedAsParent = Set(
             all.values.filter { $0.hasParentNodeID && !$0.parentNodeID.isEmpty }.map(\.parentNodeID)

@@ -4,7 +4,8 @@ import SwiftProtobuf
 
 extension SparkWallet {
     /// The wallet's balance, modelled on the reference SDK's leaf manager:
-    /// - `available` / `frozen`: AVAILABLE leaves, split by `SparkLeaf.isFrozen`;
+    /// - `available` / `frozen`: AVAILABLE and RETURNED leaves (a returned Lightning send's,
+    ///   which every spend path renews before use), split by `SparkLeaf.isFrozen`;
     /// - `owned`: those plus the leaves an in-flight operation still holds for the wallet — an
     ///   outgoing transfer, Lightning payment or cooperative exit before the operators apply
     ///   the sender's key tweak, a swap the wallet started, and its counter-transfer until
@@ -14,7 +15,7 @@ extension SparkWallet {
     /// - `tokenBalances`: best effort — empty when the wallet's tokens cannot be read, since anyone
     ///   can send a wallet tokens; `getTokenBalances()` throws the error instead.
     public func getBalance() async throws -> WalletBalance {
-        async let nodes = queryAvailableNodes()
+        async let nodes = queryWalletLeafNodes()
         async let inFlight = queryInFlightTransfers()
         async let pending = queryAllPendingTransfers()
         let summary = Self.summarizeNodes(try await nodes)
@@ -49,14 +50,15 @@ extension SparkWallet {
         var leaves: [SparkLeaf] = []
     }
 
-    /// Pure classification of the wallet's AVAILABLE leaves into the balance figures. A leaf is
-    /// frozen when its refund timelock is below 100 (`SparkLeaf.isFrozen`) and available
-    /// otherwise: leaves at 100…199 count as available because every spend path renews them
-    /// first, as the reference SDK does before counting them. Nodes in any other status are
-    /// ignored — in-flight sats come from the transfers holding them (`inFlightSats`).
+    /// Pure classification of the wallet's AVAILABLE and RETURNED leaves into the balance
+    /// figures. A leaf is frozen when its refund timelock is below 100 (`SparkLeaf.isFrozen`) and
+    /// available otherwise: leaves at 100…199 and RETURNED leaves count as available because every
+    /// spend path renews them first, as the reference SDK does before counting them. Nodes in any
+    /// other status are ignored — in-flight sats come from the transfers holding them
+    /// (`inFlightSats`).
     static func summarizeNodes(_ nodes: [String: Spark_TreeNode]) -> NodeSummary {
         var summary = NodeSummary()
-        for (id, node) in nodes where node.status == "AVAILABLE" {
+        for (id, node) in nodes where walletLeafStatuses.contains(node.status) {
             let value = Int64(reportedSats: node.value)
             let leaf = SparkLeaf(id: id, treeID: node.treeID, valueSats: value, status: node.status, node: node)
             if leaf.isFrozen {
@@ -171,12 +173,17 @@ extension SparkWallet {
         return transfers
     }
 
-    /// The wallet's AVAILABLE leaves on the coordinator.
-    func queryAvailableNodes() async throws -> [String: Spark_TreeNode] {
+    /// The statuses of the leaves the wallet holds: AVAILABLE, and RETURNED — a leaf whose
+    /// outbound Lightning send was returned, owned but not spendable until renewed.
+    static let walletLeafStatuses: Set<String> = ["AVAILABLE", returnedLeafStatus]
+
+    /// The wallet's AVAILABLE and RETURNED leaves on the coordinator, as the reference SDK
+    /// queries them.
+    func queryWalletLeafNodes() async throws -> [String: Spark_TreeNode] {
         var request = Spark_QueryNodesRequest()
         request.ownerIdentityPubkey = signer.identityPublicKey
         request.network = config.networkProto
-        request.statuses = [.available]
+        request.statuses = [.available, .returned]
         return try await queryAllNodes(request)
     }
 
@@ -207,9 +214,13 @@ extension SparkWallet {
         }
     }
 
+    /// The wallet's leaves: AVAILABLE ones, and RETURNED ones — from an outbound Lightning send
+    /// that was returned, which cannot move until renewed (`SparkLeaf.isSpendable` is false for
+    /// them; `getSpendableLeaves()` renews them first). Leaves held by an in-flight operation are
+    /// not included.
     public func getLeaves() async throws -> [SparkLeaf] {
-        try await queryAvailableNodes().compactMap { id, node -> SparkLeaf? in
-            guard node.status == "AVAILABLE" else { return nil }
+        try await queryWalletLeafNodes().compactMap { id, node -> SparkLeaf? in
+            guard Self.walletLeafStatuses.contains(node.status) else { return nil }
             return SparkLeaf(
                 id: id,
                 treeID: node.treeID,
