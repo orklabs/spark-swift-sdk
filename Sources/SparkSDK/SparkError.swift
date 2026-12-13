@@ -16,7 +16,8 @@ public enum SparkError: Swift.Error, LocalizedError, Sendable {
     case invalidArgument(String)
     /// Transaction bytes from an operator, the SSP, or a block explorer could not be parsed.
     case malformedTransaction(String)
-    /// A Bitcoin address is malformed or belongs to another network.
+    /// A Bitcoin address is malformed, belongs to another network, or is a silent payment address,
+    /// which the SDK cannot pay.
     case invalidAddress(String)
     /// A BOLT-11 invoice is malformed or belongs to another network.
     case invalidInvoice(String)

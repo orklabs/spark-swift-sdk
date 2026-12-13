@@ -311,6 +311,59 @@ struct BitcoinAddressTests {
         }
     }
 
+    /// A version 0 silent payment address: scan and spend keys after the version word.
+    private func silentPaymentAddress(hrp: String) -> String {
+        let keys = Data([0x02] + Array(repeating: 0x11, count: 32) + [0x03] + Array(repeating: 0x22, count: 32))
+        return Bech32.encode(hrp: hrp, data: [0] + Bech32.toWords(keys), encoding: .bech32m)
+    }
+
+    private func refusalMessage(_ address: String, on network: SparkNetwork) -> String? {
+        do {
+            _ = try BitcoinAddress.decode(address, network: network)
+        } catch SparkError.invalidAddress(let message) {
+            return message
+        } catch {
+            Issue.record("\(address) threw \(error)")
+        }
+        return nil
+    }
+
+    @Test("Silent payment addresses are refused as such, and Spark addresses are not taken for them")
+    func silentPayments() throws {
+        for hrp in ["sp", "tsp", "sprt"] {
+            let address = silentPaymentAddress(hrp: hrp)
+            #expect(BitcoinAddress.isSilentPaymentAddress(address))
+            #expect(BitcoinAddress.isSilentPaymentAddress(address.uppercased()))
+            for network in [SparkNetwork.mainnet, .regtest] {
+                #expect(refusalMessage(address, on: network)?.contains("silent payment") == true, "\(hrp) on \(network)")
+            }
+        }
+        // Spark addresses share the "sp" and "sprt" prefixes; other strings under them are later
+        // silent payment versions, as the reference SDK reads them.
+        #expect(!BitcoinAddress.isSilentPaymentAddress(SparkInvoiceTests.legacyMainnetAddress))
+        #expect(!BitcoinAddress.isSilentPaymentAddress(SparkInvoiceTests.legacyRegtestAddress))
+        #expect(refusalMessage(SparkInvoiceTests.legacyMainnetAddress, on: .mainnet)?.contains("silent payment") == false)
+        #expect(BitcoinAddress.isSilentPaymentAddress("sp1pqqqqqq"))
+        #expect(!BitcoinAddress.isSilentPaymentAddress("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4"))
+        #expect(!BitcoinAddress.isSilentPaymentAddress(SparkInvoiceTests.mainnetAddress))
+    }
+
+    @Test("A withdrawal quote refuses a bad destination before asking the SSP", .timeLimit(.minutes(1)))
+    func withdrawalQuoteChecksAddress() async throws {
+        let state = FakeOperatorState { _ in false }
+        try await withFakeOperator(state) { wallet in
+            for address in [silentPaymentAddress(hrp: "sprt"), "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4", "nope"] {
+                do {
+                    _ = try await wallet.getWithdrawalFeeEstimate(onChainAddress: address, leafIds: ["leaf"])
+                    Issue.record("quoted \(address)")
+                } catch SparkError.invalidAddress {
+                } catch {
+                    Issue.record("\(address) threw \(error)")
+                }
+            }
+        }
+    }
+
     @Test("P2TR encoding round-trips on both networks")
     func p2trRoundTrip() throws {
         let program = hex("79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798")

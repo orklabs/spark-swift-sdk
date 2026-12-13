@@ -5,7 +5,9 @@ import Foundation
 /// Supports P2PKH and P2SH (Base58Check), P2WPKH and P2WSH (bech32, witness v0) and P2TR
 /// (bech32m, witness v1), applying the BIP-173 / BIP-350 rules: v0 programs must use the bech32
 /// checksum and be 20 or 32 bytes, v1 programs must use bech32m and be 32 bytes. Other witness
-/// versions are refused so funds can never be sent to a script no wallet can spend today.
+/// versions are refused so funds can never be sent to a script no wallet can spend today. BIP-352
+/// silent payment addresses are refused with a message that says so: paying one takes a proof
+/// from the SSP that the SDK does not check yet.
 enum BitcoinAddress {
     enum Kind: Sendable, Equatable {
         case p2pkh, p2sh, p2wpkh, p2wsh, p2tr
@@ -47,7 +49,31 @@ enum BitcoinAddress {
         if lower.hasPrefix("bc1") || lower.hasPrefix("tb1") || lower.hasPrefix("bcrt1") {
             throw SparkError.invalidAddress("address '\(trimmed)' is not for the \(network) network")
         }
+        if isSilentPaymentAddress(trimmed) {
+            throw SparkError.invalidAddress(
+                "'\(trimmed)' is a silent payment address (BIP-352), which the SDK cannot pay; use a regular Bitcoin address"
+            )
+        }
         return try decodeBase58(trimmed, params: params, network: network)
+    }
+
+    /// BIP-352 silent payment prefixes, with the network whose legacy Spark addresses share the
+    /// prefix. BIP-352 names no regtest prefix: "sprt" is the reference SDK's convention.
+    private static let silentPaymentPrefixes: [(hrp: String, sparkNetwork: SparkNetwork?)] = [
+        ("sp", .mainnet), ("tsp", nil), ("sprt", .regtest),
+    ]
+
+    /// Whether `address` is a silent payment address, told as the reference SDK tells it: it has a
+    /// silent payment prefix and is version 0 ("q" after the separator, which a Spark address,
+    /// whose payload starts with byte 0x0a, never has), or does not decode as a legacy Spark address.
+    static func isSilentPaymentAddress(_ address: String) -> Bool {
+        let lower = address.lowercased()
+        for prefix in silentPaymentPrefixes where lower.hasPrefix(prefix.hrp + "1") {
+            if lower.dropFirst(prefix.hrp.count + 1).first == "q" { return true }
+            guard let network = prefix.sparkNetwork else { return true }
+            return (try? SparkAddress.decodePayload(address, network: network)) == nil
+        }
+        return false
     }
 
     private static func decodeSegwit(_ address: String, expectedHRP: String) throws -> Decoded {

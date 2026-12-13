@@ -6,11 +6,14 @@ import SwiftProtobuf
 // Constants defined in KeyTweakHelper.swift
 
 extension SparkWallet {
-    /// Get fee estimate for on-chain withdrawal
+    /// Get fee estimate for on-chain withdrawal. Throws `SparkError.invalidAddress`, before asking
+    /// the SSP, for a destination that is malformed, for another network, or a silent payment
+    /// address, as `withdraw` would.
     public func getWithdrawalFeeEstimate(
         onChainAddress: String,
         leafIds: [String]
     ) async throws -> FeeQuote {
+        _ = try BitcoinAddress.scriptPubKey(for: onChainAddress, network: config.network)
         let response = try await sspClient.executeRaw(
             query: GraphQLMutations.getFeeEstimate,
             variables: [
