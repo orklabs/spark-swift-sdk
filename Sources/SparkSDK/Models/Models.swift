@@ -45,26 +45,48 @@ public struct SparkTransfer: Sendable {
     public let id: String
     public let senderIdentityPublicKey: String
     public let receiverIdentityPublicKey: String
-    public let totalValueSats: Int64
+    /// The whole transfer's value across every receiver, never this wallet's share alone.
+    @available(*, deprecated, message: "The whole transfer across every receiver; use valueReceivedSats or valueSentSats")
+    public var totalValueSats: Int64 { wholeTransferSats }
+    /// What this wallet received in the transfer: the value of the leaves the transfer assigns to
+    /// one of its receiver edges. Zero when it is not a receiver. A multi-receiver transfer that
+    /// pays this wallet 1 sat and someone else 9,999 reports 1 here.
+    public let valueReceivedSats: Int64
+    /// What this wallet sent in the transfer: the value of the leaves the transfer takes from one
+    /// of its sender edges. Zero when it is not a sender.
+    public let valueSentSats: Int64
+    /// The network the transfer is on; nil for a network the SDK does not support.
+    public let network: SparkNetwork?
     public let status: String
     public let type: String
     public let createdAt: Date
     /// The Spark invoice this transfer pays, if any (e.g. lightning payments).
     public let sparkInvoice: String?
+    /// The whole transfer's value across every receiver, as the operator reported it.
+    let wholeTransferSats: Int64
 }
 
 extension SparkTransfer {
-    /// The transfer as an operator reported it.
-    init(_ transfer: Spark_Transfer) {
+    /// The transfer as an operator reported it, seen by the wallet whose identity key is
+    /// `identityPublicKey`: what it received and sent are the values of its own leaves, as the
+    /// reference SDK computes them (`valueReceivedByWallet`, `valueSentByWallet`).
+    init(_ transfer: Spark_Transfer, wallet identityPublicKey: Data) {
         self.init(
             id: transfer.id,
             senderIdentityPublicKey: Data(transfer.senderIdentityPublicKey).hexString,
             receiverIdentityPublicKey: Data(transfer.receiverIdentityPublicKey).hexString,
-            totalValueSats: Int64(reportedSats: transfer.totalValue),
+            valueReceivedSats: TransferLeafVerifier.sats(
+                TransferLeafVerifier.leaves(of: transfer, attributedTo: identityPublicKey, side: .receiver)
+            ),
+            valueSentSats: TransferLeafVerifier.sats(
+                TransferLeafVerifier.leaves(of: transfer, attributedTo: identityPublicKey, side: .sender)
+            ),
+            network: SparkNetwork(transfer.network),
             status: "\(transfer.status)",
             type: "\(transfer.type)",
             createdAt: transfer.createdTime.date,
-            sparkInvoice: transfer.sparkInvoice.isEmpty ? nil : transfer.sparkInvoice
+            sparkInvoice: transfer.sparkInvoice.isEmpty ? nil : transfer.sparkInvoice,
+            wholeTransferSats: Int64(reportedSats: transfer.totalValue)
         )
     }
 }
@@ -308,10 +330,12 @@ public struct ClaimStaticDepositInfo: Sendable {
 public enum SparkEvent: Sendable {
     /// The event stream connected.
     case connected
-    /// A payment to this wallet arrived. The stream claims it first (best effort; one it cannot
-    /// claim yet stays pending for the next claim pass), and on every connection it claims and
-    /// reports the payments that arrived while it was down. The counter-transfers of the wallet's
-    /// own swaps and transfers to itself are not reported: the operation that made them claims them.
+    /// A payment to this wallet arrived and the wallet claimed it; `valueReceivedSats` is what it
+    /// received. One the stream cannot claim yet is not reported; it stays pending, and on every
+    /// connection the stream claims and reports the payments that arrived or stayed pending
+    /// while it was down. Not reported: the counter-transfers of the wallet's own swaps and
+    /// transfers to itself, which the operation that made them claims, and payments on another
+    /// network than the wallet's.
     case transferReceived(SparkTransfer)
     /// An outgoing transfer changed status — initiated, awaiting or applied the sender's key
     /// tweak, or returned — so one transfer is reported several times; `status` says which.

@@ -102,7 +102,11 @@ extension SparkWallet {
     /// - on every connection the wallet's pending transfers are claimed, so payments that arrived
     ///   while the stream was down are not left waiting, and each is reported as
     ///   `.transferReceived`;
-    /// - a payment that arrives while connected is claimed, then reported;
+    /// - a payment that arrives while connected is claimed, then reported; one that cannot be
+    ///   claimed is not reported, and the claim pass of the next connection picks it up;
+    /// - a payment on another network than the wallet's is ignored: the operators serve regtest
+    ///   and mainnet under the same identity keys, so anyone can send a wallet's key free
+    ///   regtest sats;
     /// - once the operator sends heartbeats, a subscription silent for 15 s — a connection that
     ///   died without closing, as after a network change — is dropped and resubscribed.
     ///
@@ -203,13 +207,14 @@ extension SparkWallet {
                 continuation.yield(.connected)
                 claimedOnConnect = await claimPendingOnConnect(continuation)
             case .receiverTransfer(let transferEvent):
-                guard !claimedOnConnect.contains(transferEvent.transfer.id) else { continue }
-                await claimOnArrival(transferEvent.transfer)
-                if let event = Self.mapEvent(message) {
-                    continuation.yield(event)
-                }
+                // Reported only once claimed, as the reference SDK emits a payment only once its
+                // claim is processed: before that it is not the wallet's money.
+                guard !claimedOnConnect.contains(transferEvent.transfer.id),
+                      let event = Self.mapEvent(message, wallet: signer.identityPublicKey, network: config.networkProto),
+                      await claimOnArrival(transferEvent.transfer) else { continue }
+                continuation.yield(event)
             default:
-                if let event = Self.mapEvent(message) {
+                if let event = Self.mapEvent(message, wallet: signer.identityPublicKey, network: config.networkProto) {
                     continuation.yield(event)
                 }
             }
@@ -222,33 +227,40 @@ extension SparkWallet {
     private func claimPendingOnConnect(_ continuation: AsyncStream<SparkEvent>.Continuation) async -> Set<String> {
         guard let claim = try? await claimPendingTransfers() else { return [] }
         for transfer in claim.claimedTransfers where Self.isIncomingPayment(transfer) {
-            continuation.yield(.transferReceived(SparkTransfer(transfer)))
+            continuation.yield(.transferReceived(SparkTransfer(transfer, wallet: signer.identityPublicKey)))
         }
         return Set(claim.claimedTransferIds)
     }
 
-    /// Claims a payment that arrived on the stream before it is reported, as the reference SDK
-    /// does. Best effort: one that cannot be claimed now stays pending for the next claim pass.
-    private func claimOnArrival(_ transfer: Spark_Transfer) async {
+    /// Claims a payment that arrived on the stream; returns whether the wallet now holds it.
+    /// Best effort: one that cannot be claimed now stays pending for the next claim pass.
+    private func claimOnArrival(_ transfer: Spark_Transfer) async -> Bool {
         guard Self.isIncomingPayment(transfer),
+              transfer.network == config.networkProto,
               PendingTransferDrain.claimableStatuses.contains(transfer.status),
-              (try? await claimTransfer(transfer)) != nil else { return }
+              (try? await claimTransfer(transfer)) != nil else { return false }
         await renewClaimedLeaves(transfer.leaves.map(\.leaf.id))
+        return true
     }
 
-    /// The event an operator's stream message is reported as, if any. As in the reference SDK, a
-    /// counter-transfer of the wallet's own swap and a self-transfer are not reported as received
-    /// — the operation that made them claims them — and a deposit is reported once its leaf is
-    /// available.
-    static func mapEvent(_ response: Spark_SubscribeToEventsResponse) -> SparkEvent? {
+    /// The event an operator's stream message is reported as, if any, for the wallet with
+    /// `identityPublicKey` on `network`. As in the reference SDK, a counter-transfer of the
+    /// wallet's own swap and a self-transfer are not reported as received — the operation that
+    /// made them claims them — nor is a transfer on another network, and a deposit is reported
+    /// once its leaf is available. A payment is reported only once claimed (`report`).
+    static func mapEvent(
+        _ response: Spark_SubscribeToEventsResponse,
+        wallet identityPublicKey: Data,
+        network: Spark_Network
+    ) -> SparkEvent? {
         switch response.event {
         case .connected:
             return .connected
         case .receiverTransfer(let transferEvent):
-            guard isIncomingPayment(transferEvent.transfer) else { return nil }
-            return .transferReceived(SparkTransfer(transferEvent.transfer))
+            guard transferEvent.transfer.network == network, isIncomingPayment(transferEvent.transfer) else { return nil }
+            return .transferReceived(SparkTransfer(transferEvent.transfer, wallet: identityPublicKey))
         case .senderTransfer(let transferEvent):
-            return .transferSent(SparkTransfer(transferEvent.transfer))
+            return .transferSent(SparkTransfer(transferEvent.transfer, wallet: identityPublicKey))
         case .deposit(let depositEvent):
             guard depositEvent.deposit.status == "AVAILABLE" else { return nil }
             return .depositConfirmed(treeID: depositEvent.deposit.treeID)

@@ -825,7 +825,9 @@ struct DebugTests {
         dateFormatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
         for t in transfers {
             let dir = t.senderIdentityPublicKey == wallet.identityPublicKeyHex ? "SENT" : "RECV"
-            print("  \(dateFormatter.string(from: t.createdAt)) | \(dir) | \(t.totalValueSats) sats | \(t.status) | \(t.type) | \(t.id)")
+            let sats = dir == "SENT" ? t.valueSentSats : t.valueReceivedSats
+            let date = dateFormatter.string(from: t.createdAt)
+            print("  \(date) | \(dir) | \(sats) of \(t.wholeTransferSats) sats | \(t.status) | \(t.type) | \(t.id)")
         }
         #expect(!transfers.isEmpty)
 
@@ -833,7 +835,9 @@ struct DebugTests {
         let first = transfers[0]
         let single = try await wallet.getTransfer(id: first.id)
         #expect(single.id == first.id)
-        #expect(single.totalValueSats == first.totalValueSats)
+        #expect(single.wholeTransferSats == first.wholeTransferSats)
+        #expect(single.valueSentSats == first.valueSentSats)
+        #expect(single.valueReceivedSats == first.valueReceivedSats)
         print("\nSingle transfer lookup OK: \(single.id)")
     }
 

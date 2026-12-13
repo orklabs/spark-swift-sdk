@@ -11,6 +11,15 @@ public enum SparkNetwork: Sendable {
         case .regtest: return "regtest"
         }
     }
+
+    /// The network an operator names, if the SDK supports it.
+    init?(_ network: Spark_Network) {
+        switch network {
+        case .mainnet: self = .mainnet
+        case .regtest: self = .regtest
+        default: return nil
+        }
+    }
 }
 
 public struct SigningOperatorConfig: Sendable {

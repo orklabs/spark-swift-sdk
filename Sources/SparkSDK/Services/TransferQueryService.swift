@@ -6,7 +6,7 @@ extension SparkWallet {
 
     /// Get a single transfer by its ID.
     public func getTransfer(id: String) async throws -> SparkTransfer {
-        SparkTransfer(try await queryTransferById(id))
+        SparkTransfer(try await queryTransferById(id), wallet: signer.identityPublicKey)
     }
 
     /// Get transfers with optional filters.
@@ -58,7 +58,7 @@ extension SparkWallet {
             request: ClientRequest(message: filter, metadata: metadata)
         )
 
-        return response.transfers.map(SparkTransfer.init)
+        return response.transfers.map { SparkTransfer($0, wallet: signer.identityPublicKey) }
     }
 
     /// The transfer types `getTransfers` lists: the reference SDK's `getTransfers` types.

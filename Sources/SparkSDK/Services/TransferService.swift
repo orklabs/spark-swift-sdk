@@ -141,7 +141,7 @@ extension SparkWallet {
             request: ClientRequest(message: transferRequest, metadata: metadata)
         )
 
-        return SparkTransfer(response.transfer)
+        return SparkTransfer(response.transfer, wallet: signer.identityPublicKey)
     }
 
     /// A leaf's refund transactions paying `receivingPubkey` at the given sequences: the CPFP

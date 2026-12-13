@@ -19,13 +19,15 @@ actor FakeOperatorState {
     }
 
     /// How the event subscription behaves after its `connected` event.
-    enum Subscription: Sendable {
+    enum Subscription: Sendable, Equatable {
         /// The stream ends.
         case end
         /// One heartbeat, then 3 s of silence (the local server waits for it before stopping).
         case heartbeatThenSilence
         /// 3 s of silence, without heartbeats.
         case silence
+        /// These messages, then the stream ends.
+        case messages([Spark_SubscribeToEventsResponse])
     }
 
     let rejection: Rejection
@@ -45,6 +47,8 @@ actor FakeOperatorState {
     private(set) var verifyDelay: Duration = .zero
     /// `"<method> <authorization header>"` for every SparkService call received.
     private(set) var calls: [String] = []
+    /// What `query_pending_transfers` returns, in one page.
+    private(set) var pendingTransfers: [Spark_Transfer] = []
     /// Lightning sends `query_htlc` reports as held, matched by transfer id.
     private(set) var heldSends: [Spark_PreimageRequestWithTransfer] = []
     /// Transfers `query_transfers_by_id` knows, matched by id.
@@ -212,6 +216,10 @@ actor FakeOperatorState {
 
     private static func spends(_ input: SparkToken_TokenTransferInput) -> [String] {
         input.outputsToSpend.map { "\($0.prevTokenTransactionHash.hexString):\($0.prevTokenTransactionVout)" }
+    }
+
+    func setPendingTransfers(_ transfers: [Spark_Transfer]) {
+        pendingTransfers = transfers
     }
 
     func know(_ transfer: Spark_Transfer) {
@@ -471,7 +479,11 @@ struct FakeOperator: RegistrableRPCService {
             guard await state.admit("query_pending_transfers", authorization: Self.authorization(request.metadata)) else {
                 return await Self.reject(state)
             }
-            return StreamingServerResponse(single: ServerResponse(message: Spark_QueryTransfersResponse()))
+            var response = Spark_QueryTransfersResponse()
+            if try await ServerRequest(stream: request).message.offset == 0 {
+                response.transfers = await state.pendingTransfers
+            }
+            return StreamingServerResponse(single: ServerResponse(message: response))
         }
         router.registerHandler(
             forMethod: Spark_SparkService.Method.query_transfers_by_id.descriptor,
@@ -514,6 +526,12 @@ struct FakeOperator: RegistrableRPCService {
                 var event = Spark_SubscribeToEventsResponse()
                 event.connected = Spark_ConnectedEvent()
                 try await writer.write(event)
+                if case .messages(let messages) = subscription {
+                    for message in messages {
+                        try await writer.write(message)
+                    }
+                    return [:]
+                }
                 if subscription == .heartbeatThenSilence {
                     var heartbeat = Spark_SubscribeToEventsResponse()
                     heartbeat.heartbeat = Spark_HeartbeatEvent()

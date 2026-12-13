@@ -96,6 +96,31 @@ enum TransferLeafVerifier {
         return scoped
     }
 
+    enum Side {
+        case sender
+        case receiver
+    }
+
+    /// The leaves `transfer` assigns to `identityPublicKey` on one side: those naming one of its
+    /// participant edges on that side — the reference SDK's `leavesAttributedTo`. A wallet can hold
+    /// several edges on a side, and the operators account per edge, so each one counts. An edge
+    /// without an id matches nothing, since a leaf's unset edge id is empty too.
+    static func leaves(of transfer: Spark_Transfer, attributedTo identityPublicKey: Data, side: Side) -> [Spark_TransferLeaf] {
+        switch side {
+        case .sender:
+            let edges = Set(transfer.senders.filter { $0.identityPublicKey == identityPublicKey && !$0.id.isEmpty }.map(\.id))
+            return transfer.leaves.filter { edges.contains($0.transferSenderID) }
+        case .receiver:
+            let edges = Set(transfer.receivers.filter { $0.identityPublicKey == identityPublicKey && !$0.id.isEmpty }.map(\.id))
+            return transfer.leaves.filter { edges.contains($0.transferReceiverID) }
+        }
+    }
+
+    /// Sats in `leaves`, capped at the bitcoin supply so that an operator's report cannot overflow.
+    static func sats(_ leaves: [Spark_TransferLeaf]) -> Int64 {
+        leaves.reduce(0) { min($0 + Int64(reportedSats: $1.leaf.value), Int64.maxSupplySats) }
+    }
+
     /// Whether `receiverIdentityPublicKey`'s leg of a transfer is complete: the whole transfer,
     /// or for a multi-receiver transfer this receiver's edge — the whole transfer completes only
     /// once every receiver has claimed (the reference SDK's `isReceiverLegComplete`).

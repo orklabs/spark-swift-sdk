@@ -8,17 +8,30 @@ import Testing
 struct EventStreamTests {
     static let wallet = Data([0x02] + Array(repeating: 0x11, count: 32))
     static let other = Data([0x03] + Array(repeating: 0x22, count: 32))
+    static let network = Spark_Network.mainnet
 
+    /// A 10-sat transfer whose one leaf is attributed to the sender's and the recipient's edges,
+    /// inside a transfer the operators value at 25 (a co-receiver's leaf is projected away).
     static func transferMessage(
-        receiver: Bool, type: Spark_TransferType, from sender: Data = other, to recipient: Data = wallet
+        receiver: Bool, type: Spark_TransferType, from sender: Data = other, to recipient: Data = wallet,
+        network: Spark_Network = network
     ) -> Spark_SubscribeToEventsResponse {
         var event = Spark_TransferEvent()
         event.transfer.id = "0199a8f0-0000-7000-8000-000000000001"
         event.transfer.type = type
         event.transfer.status = .senderKeyTweaked
+        event.transfer.network = network
         event.transfer.senderIdentityPublicKey = sender
         event.transfer.receiverIdentityPublicKey = recipient
-        event.transfer.totalValue = 10
+        event.transfer.totalValue = 25
+        event.transfer.senders = [Spark_TransferSender.with { $0.id = "sid"; $0.identityPublicKey = sender }]
+        event.transfer.receivers = [Spark_TransferReceiver.with { $0.id = "rid"; $0.identityPublicKey = recipient }]
+        event.transfer.leaves = [Spark_TransferLeaf.with {
+            $0.leaf.id = "leaf"
+            $0.leaf.value = 10
+            $0.transferSenderID = "sid"
+            $0.transferReceiverID = "rid"
+        }]
         var message = Spark_SubscribeToEventsResponse()
         if receiver {
             message.receiverTransfer = event
@@ -37,50 +50,73 @@ struct EventStreamTests {
         return message
     }
 
-    @Test("A payment to the wallet is reported; its own swaps' counter-transfers and self-transfers are not")
+    static func map(_ message: Spark_SubscribeToEventsResponse) -> SparkEvent? {
+        SparkWallet.mapEvent(message, wallet: wallet, network: network)
+    }
+
+    @Test("A payment to the wallet is reported with what it received; its own swaps' counter-transfers and self-transfers are not")
     func receivedTransfers() {
         for type in [Spark_TransferType.transfer, .preimageSwap, .utxoSwap] {
-            guard case .transferReceived(let transfer)? = SparkWallet.mapEvent(Self.transferMessage(receiver: true, type: type)) else {
+            guard case .transferReceived(let transfer)? = Self.map(Self.transferMessage(receiver: true, type: type)) else {
                 Issue.record("a \(type) payment was not reported")
                 continue
             }
-            #expect(transfer.totalValueSats == 10)
+            #expect(transfer.valueReceivedSats == 10)
+            #expect(transfer.valueSentSats == 0)
+            #expect(transfer.wholeTransferSats == 25)
+            #expect(transfer.network == .mainnet)
         }
         for type in [Spark_TransferType.counterSwap, .counterSwapV3] {
-            #expect(SparkWallet.mapEvent(Self.transferMessage(receiver: true, type: type)) == nil)
+            #expect(Self.map(Self.transferMessage(receiver: true, type: type)) == nil)
         }
         let selfTransfer = Self.transferMessage(receiver: true, type: .transfer, from: Self.wallet, to: Self.wallet)
-        #expect(SparkWallet.mapEvent(selfTransfer) == nil)
+        #expect(Self.map(selfTransfer) == nil)
     }
 
-    @Test("Outgoing transfers are reported with their status, swaps included")
+    @Test("A payment on another network is never reported: the operators serve both under the same keys")
+    func otherNetwork() {
+        for network in [Spark_Network.regtest, .unspecified, .testnet] {
+            #expect(Self.map(Self.transferMessage(receiver: true, type: .transfer, network: network)) == nil)
+        }
+        // The wallet's own sends cannot be forged by someone else; they report their network.
+        let regtestSend = Self.transferMessage(receiver: false, type: .transfer, from: Self.wallet, to: Self.other, network: .regtest)
+        guard case .transferSent(let sent)? = Self.map(regtestSend) else {
+            Issue.record("a send on another network was not reported")
+            return
+        }
+        #expect(sent.network == .regtest)
+    }
+
+    @Test("Outgoing transfers are reported with their status and what the wallet sent, swaps included")
     func sentTransfers() {
         for type in [Spark_TransferType.transfer, .primarySwapV3] {
-            guard case .transferSent(let transfer)? = SparkWallet.mapEvent(
+            guard case .transferSent(let transfer)? = Self.map(
                 Self.transferMessage(receiver: false, type: type, from: Self.wallet, to: Self.other)
             ) else {
                 Issue.record("a sent \(type) was not reported")
                 continue
             }
             #expect(transfer.status == "\(Spark_TransferStatus.senderKeyTweaked)")
+            #expect(transfer.valueSentSats == 10)
+            #expect(transfer.valueReceivedSats == 0)
         }
     }
 
     @Test("A deposit is reported once its leaf is available; connection events pass through")
     func depositsAndConnection() {
-        guard case .depositConfirmed(let treeID)? = SparkWallet.mapEvent(Self.depositMessage(status: "AVAILABLE")) else {
+        guard case .depositConfirmed(let treeID)? = Self.map(Self.depositMessage(status: "AVAILABLE")) else {
             Issue.record("an available deposit was not reported")
             return
         }
         #expect(treeID == "tree")
-        #expect(SparkWallet.mapEvent(Self.depositMessage(status: "CREATING")) == nil)
+        #expect(Self.map(Self.depositMessage(status: "CREATING")) == nil)
         var connected = Spark_SubscribeToEventsResponse()
         connected.connected = Spark_ConnectedEvent()
-        guard case .connected? = SparkWallet.mapEvent(connected) else {
+        guard case .connected? = Self.map(connected) else {
             Issue.record("the connected event was not reported")
             return
         }
-        #expect(SparkWallet.mapEvent(Spark_SubscribeToEventsResponse()) == nil)
+        #expect(Self.map(Spark_SubscribeToEventsResponse()) == nil)
     }
 }
 
@@ -121,6 +157,33 @@ struct EventStreamConnectionTests {
         }
         #expect(reason.contains("ended"))
         #expect(await Array(state.methods.prefix(3)) == ["subscribe_to_events", "query_pending_transfers", "subscribe_to_events"])
+    }
+
+    @Test("A payment the stream cannot claim, or one on another network, is not reported; sends are",
+          .timeLimit(.minutes(1)))
+    func reportsOnlyClaimedPayments() async throws {
+        let state = FakeOperatorState { _ in false }
+        let sender = Data([0x03] + Array(repeating: 0x22, count: 32))
+        let events = try await withFakeOperator(state) { wallet in
+            let me = wallet.signer.identityPublicKey
+            // A mainnet payment to this regtest wallet's key, and a regtest payment whose claim
+            // fails (it carries no leaves to claim).
+            var otherNetwork = EventStreamTests.transferMessage(receiver: true, type: .transfer, from: sender, to: me)
+            otherNetwork.receiverTransfer.transfer.network = .mainnet
+            var unclaimable = EventStreamTests.transferMessage(receiver: true, type: .transfer, from: sender, to: me)
+            unclaimable.receiverTransfer.transfer.network = .regtest
+            unclaimable.receiverTransfer.transfer.leaves = []
+            var sent = EventStreamTests.transferMessage(receiver: false, type: .transfer, from: me, to: sender)
+            sent.senderTransfer.transfer.network = .regtest
+            await state.setSubscription(.messages([otherNetwork, unclaimable, sent]))
+            return await Self.events(try await wallet.subscribeToEvents(), untilConnection: 2)
+        }
+        guard events.count == 4, case .connected = events[0], case .transferSent(let transfer) = events[1],
+              case .reconnecting = events[2], case .connected = events[3] else {
+            Issue.record("expected connected, transferSent, reconnecting, connected; got \(events)")
+            return
+        }
+        #expect(transfer.valueSentSats == 10)
     }
 
     @Test("Closing the wallet ends its event streams and refuses new ones until start()",

@@ -75,7 +75,9 @@ struct HardeningIntegrationTests {
             receiverSparkAddress: pair.receiver.getSparkAddress(), amountSats: amount
         )
         #expect(!transfer.id.isEmpty)
-        #expect(transfer.totalValueSats == amount)
+        #expect(transfer.wholeTransferSats == amount)
+        #expect(transfer.valueSentSats == amount)
+        #expect(transfer.network == .mainnet)
         #expect(transfer.receiverIdentityPublicKey == pair.receiver.identityPublicKeyHex)
         print("[\(pair.senderLabel)] sent \(amount) sats, transfer \(transfer.id)")
 
@@ -169,7 +171,8 @@ struct HardeningIntegrationTests {
         let receiverBefore = try await pair.receiver.getBalance().satsBalance
         let transfer = try await pair.sender.send(receiverSparkAddress: pair.receiver.getSparkAddress(), amountSats: amount)
         print("[\(pair.senderLabel)] sent \(amount) sats through a swap, transfer \(transfer.id)")
-        #expect(transfer.totalValueSats == amount)
+        #expect(transfer.wholeTransferSats == amount)
+        #expect(transfer.valueSentSats == amount)
         try await Task.sleep(for: .seconds(3))
         let claim = try await pair.receiver.claimPendingTransfers()
         #expect(claim.claimedTransferIds.contains(transfer.id))

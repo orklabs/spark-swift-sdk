@@ -174,7 +174,7 @@ struct ClaimVerificationTests {
         try await withFakeOperator(state) { wallet in
             let transfer = try await wallet.getTransfer(id: known.id.uppercased())
             #expect(transfer.id == known.id)
-            #expect(transfer.totalValueSats == 42)
+            #expect(transfer.wholeTransferSats == 42)
             await #expect(throws: SparkError.self) { _ = try await wallet.getTransfer(id: "0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c") }
         }
         #expect(await state.methods == ["query_transfers_by_id", "query_transfers_by_id"])

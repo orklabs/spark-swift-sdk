@@ -170,7 +170,15 @@ struct BalanceSummaryTests {
         var hostile = Spark_Transfer()
         hostile.id = "hostile"
         hostile.totalValue = .max
-        #expect(SparkTransfer(hostile).totalValueSats == Int64.maxSupplySats)
+        let me = Data([0x02] + Array(repeating: 0x33, count: 32))
+        hostile.receivers = [Spark_TransferReceiver.with { $0.id = "rid"; $0.identityPublicKey = me }]
+        hostile.leaves = (0..<3).map { index in
+            Spark_TransferLeaf.with { $0.leaf.id = "l\(index)"; $0.leaf.value = .max; $0.transferReceiverID = "rid" }
+        }
+        let mapped = SparkTransfer(hostile, wallet: me)
+        #expect(mapped.wholeTransferSats == Int64.maxSupplySats)
+        // Leaves reported at the maximum add up without overflowing.
+        #expect(mapped.valueReceivedSats == Int64.maxSupplySats)
 
         // Two such leaves still add up without overflowing.
         let nodes = [
