@@ -58,14 +58,11 @@ actor FakeOperatorState {
     private(set) var metadataRequestSizes: [Int] = []
     /// Whether `query_token_metadata` fails.
     private(set) var failsTokenMetadata = false
-    /// The outputs (`TokenOutputLocks.key`) each `start_transaction` spends, in order. Every
-    /// start fails, so nothing is spent.
+    /// The outputs (`TokenOutputLocks.key`) each `broadcast_transaction` spends, in order.
     private(set) var startedSpends: [[String]] = []
-    /// The partial transaction and `x-idempotency-key` of each `start_transaction`, in order.
-    private(set) var startedTransactions: [(transaction: SparkToken_TokenTransaction, idempotencyKey: String?)] = []
     /// What `broadcast_transaction` does with a V3 transaction.
     enum Broadcast: Sendable {
-        /// Refuses it, as `start_transaction` does.
+        /// Refuses it.
         case refuse
         /// Finalizes it as the operators do (`FakeOperator.finalize`), then alters the answer as a
         /// dishonest coordinator would.
@@ -161,11 +158,6 @@ actor FakeOperatorState {
         metadataRequestSizes.append(size)
     }
 
-    func recordStart(_ transaction: SparkToken_TokenTransaction, idempotencyKey: String?) {
-        startedSpends.append(Self.spends(transaction.transferInput))
-        startedTransactions.append((transaction, idempotencyKey))
-    }
-
     func setBroadcast(_ broadcast: Broadcast) {
         self.broadcast = broadcast
     }
@@ -227,21 +219,8 @@ struct FakeOperator: RegistrableRPCService {
 
     static let startRefusal = RPCError(code: .failedPrecondition, message: "the fake operator starts nothing")
 
-    /// A V2 `start_transaction` that records what it would spend and refuses, and a V3
-    /// `broadcast_transaction` that records the request and refuses or finalizes it.
+    /// A V3 `broadcast_transaction` that records the request and refuses or finalizes it.
     private func registerTokenTransactions<Transport: ServerTransport>(with router: inout RPCRouter<Transport>) {
-        router.registerHandler(
-            forMethod: SparkToken_SparkTokenService.Method.start_transaction.descriptor,
-            deserializer: ProtobufDeserializer<SparkToken_StartTransactionRequest>(),
-            serializer: ProtobufSerializer<SparkToken_StartTransactionResponse>()
-        ) { [state] request, _ in
-            guard await state.admit("start_transaction", authorization: Self.authorization(request.metadata)) else {
-                return await Self.reject(state)
-            }
-            let transaction = try await ServerRequest(stream: request).message.partialTokenTransaction
-            await state.recordStart(transaction, idempotencyKey: Self.idempotencyKey(request.metadata))
-            return StreamingServerResponse(error: Self.startRefusal)
-        }
         router.registerHandler(
             forMethod: SparkToken_SparkTokenService.Method.broadcast_transaction.descriptor,
             deserializer: ProtobufDeserializer<SparkToken_BroadcastTransactionRequest>(),

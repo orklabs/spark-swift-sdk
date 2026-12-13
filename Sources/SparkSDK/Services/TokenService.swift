@@ -26,6 +26,7 @@ extension SparkWallet {
         strategy: TokenOutputSelectionStrategy = .smallFirst,
         idempotencyKey: String? = nil
     ) async throws -> String {
+        try requireServedTokenTransactionVersion()
         let (rawTokenId, _) = try decodeBech32mTokenIdentifier(tokenIdentifier, network: config.network)
         // The receiver's identity key, from a Spark address for this network (a Spark invoice is
         // refused), before any output is fetched.
@@ -186,6 +187,7 @@ extension SparkWallet {
         isFreezable: Bool,
         extraMetadata: Data? = nil
     ) async throws -> TokenCreationResult {
+        try requireServedTokenTransactionVersion()
         try Self.validateTokenParameters(
             tokenName: tokenName, tokenTicker: tokenTicker, decimals: decimals, extraMetadata: extraMetadata
         )
@@ -250,6 +252,7 @@ extension SparkWallet {
         tokenIdentifier: Bech32mTokenIdentifier,
         tokenAmount: UInt128
     ) async throws -> String {
+        try requireServedTokenTransactionVersion()
         guard tokenAmount > 0 else {
             throw SparkError.tokenValidationFailed("Mint amount must be greater than 0")
         }
@@ -264,6 +267,7 @@ extension SparkWallet {
         tokenAmount: UInt128,
         strategy: TokenOutputSelectionStrategy = .smallFirst
     ) async throws -> String {
+        try requireServedTokenTransactionVersion()
         let burnPubKey = Data(repeating: 0x02, count: 33)
         let (rawTokenId, _) = try decodeBech32mTokenIdentifier(tokenIdentifier, network: config.network)
 
@@ -352,173 +356,6 @@ extension SparkWallet {
             }
             return selected
         }
-    }
-
-    // MARK: - Internal: V2 Broadcast (Two-Phase: start + commit)
-
-    func broadcastTokenTransactionV2Detailed(
-        tokenTransaction: SparkToken_TokenTransaction,
-        signingPublicKeys: [Data]?,
-        idempotencyKey: String? = nil
-    ) async throws -> (transactionHash: String, tokenIdentifier: Data?) {
-        let client = try await getTokenClient()
-        let authMetadata = try await getAuthMetadata(for: config.coordinatorAddress)
-
-        // Phase 1: Hash partial transaction and sign
-        let partialHash = try hashTokenTransactionV2(tokenTransaction, partialHash: true)
-        let ownerSignatures = try buildOwnerSignatures(
-            tx: tokenTransaction, hash: partialHash, signingPublicKeys: signingPublicKeys
-        )
-
-        var startRequest = SparkToken_StartTransactionRequest()
-        startRequest.identityPublicKey = signer.identityPublicKey
-        startRequest.partialTokenTransaction = tokenTransaction
-        startRequest.partialTokenTransactionOwnerSignatures = ownerSignatures
-        startRequest.validityDurationSeconds = 60
-
-        let startMetadata: Metadata
-        if let idempotencyKey {
-            startMetadata = metadataWithIdempotencyKey(idempotencyKey, base: authMetadata)
-        } else {
-            startMetadata = authMetadata
-        }
-
-        let startResponse = try await client.start_transaction(
-            request: ClientRequest(message: startRequest, metadata: startMetadata)
-        )
-
-        guard startResponse.hasFinalTokenTransaction else {
-            throw SparkError.invalidResponse("Missing final token transaction in start response")
-        }
-
-        let finalTx = startResponse.finalTokenTransaction
-
-        // The coordinator may only add server-set fields; anything else is refused before the
-        // wallet signs the final hash for each operator.
-        try TokenTransactionValidator.validate(
-            final: finalTx,
-            partial: tokenTransaction,
-            keyshareInfo: startResponse.hasKeyshareInfo ? startResponse.keyshareInfo : nil,
-            expectations: TokenTransactionValidator.Expectations(
-                operatorIdentityPublicKeys: collectOperatorIdentityPublicKeys(),
-                operatorIdentifiers: Set(config.signingOperators.map(\.identifier)),
-                threshold: config.signingThreshold,
-                withdrawBondSats: config.expectedWithdrawBondSats,
-                withdrawRelativeBlockLocktime: config.expectedWithdrawRelativeBlockLocktime
-            )
-        )
-
-        // Phase 2: Hash final transaction and create per-operator signatures
-        let finalHash = try hashTokenTransactionV2(finalTx, partialHash: false)
-        let operatorSignatures = try buildOperatorSignatures(
-            tx: finalTx, finalHash: finalHash
-        )
-
-        var commitRequest = SparkToken_CommitTransactionRequest()
-        commitRequest.finalTokenTransaction = finalTx
-        commitRequest.finalTokenTransactionHash = finalHash
-        commitRequest.inputTtxoSignaturesPerOperator = operatorSignatures
-        commitRequest.ownerIdentityPublicKey = signer.identityPublicKey
-
-        let commitResponse = try await client.commit_transaction(
-            request: ClientRequest(message: commitRequest, metadata: authMetadata)
-        )
-
-        let tokenId = commitResponse.hasTokenIdentifier ? commitResponse.tokenIdentifier : nil
-        return (finalHash.hexString, tokenId)
-    }
-
-    // MARK: - Internal: Signature Helpers
-
-    private func buildOwnerSignatures(
-        tx: SparkToken_TokenTransaction,
-        hash: Data,
-        signingPublicKeys: [Data]?
-    ) throws -> [SparkToken_SignatureWithIndex] {
-        var signatures: [SparkToken_SignatureWithIndex] = []
-
-        switch tx.tokenInputs {
-        case .mintInput:
-            let sig = try signer.signWithIdentityKey(hash)
-            var s = SparkToken_SignatureWithIndex()
-            s.signature = sig
-            s.inputIndex = 0
-            signatures.append(s)
-
-        case .createInput:
-            let sig = try signer.signWithIdentityKey(hash)
-            var s = SparkToken_SignatureWithIndex()
-            s.signature = sig
-            s.inputIndex = 0
-            signatures.append(s)
-
-        case .transferInput:
-            guard let keys = signingPublicKeys else {
-                throw SparkError.tokenValidationFailed("Missing signing public keys for transfer")
-            }
-            for (i, key) in keys.enumerated() {
-                guard key == signer.identityPublicKey else {
-                    throw SparkError.tokenValidationFailed("Cannot sign with unknown key: \(key.hexString)")
-                }
-                let sig = try signer.signWithIdentityKey(hash)
-                var s = SparkToken_SignatureWithIndex()
-                s.signature = sig
-                s.inputIndex = UInt32(i)
-                signatures.append(s)
-            }
-
-        default:
-            throw SparkError.invalidResponse("Unknown token input type")
-        }
-
-        return signatures
-    }
-
-    private func buildOperatorSignatures(
-        tx: SparkToken_TokenTransaction,
-        finalHash: Data
-    ) throws -> [SparkToken_InputTtxoSignaturesPerOperator] {
-        var result: [SparkToken_InputTtxoSignaturesPerOperator] = []
-
-        for operatorConfig in config.signingOperators {
-            guard let operatorPubKey = Data(hexString: operatorConfig.identityPublicKeyHex),
-                  !operatorPubKey.isEmpty else { continue }
-
-            let payloadHash = try hashOperatorSpecificPayload(
-                finalTokenTransactionHash: finalHash,
-                operatorIdentityPublicKey: operatorPubKey
-            )
-
-            var ttxoSignatures: [SparkToken_SignatureWithIndex] = []
-
-            switch tx.tokenInputs {
-            case .mintInput, .createInput:
-                let sig = try signer.signWithIdentityKey(payloadHash)
-                var s = SparkToken_SignatureWithIndex()
-                s.signature = sig
-                s.inputIndex = 0
-                ttxoSignatures.append(s)
-
-            case .transferInput(let transferInput):
-                for i in 0..<transferInput.outputsToSpend.count {
-                    let sig = try signer.signWithIdentityKey(payloadHash)
-                    var s = SparkToken_SignatureWithIndex()
-                    s.signature = sig
-                    s.inputIndex = UInt32(i)
-                    ttxoSignatures.append(s)
-                }
-
-            default:
-                throw SparkError.invalidResponse("Unknown token input type")
-            }
-
-            var perOperator = SparkToken_InputTtxoSignaturesPerOperator()
-            perOperator.ttxoSignatures = ttxoSignatures
-            perOperator.operatorIdentityPublicKey = operatorPubKey
-            result.append(perOperator)
-        }
-
-        return result
     }
 
     // MARK: - Internal: Fetch Token Outputs

@@ -84,7 +84,7 @@ struct TokenOutputLockTests {
     }
 }
 
-/// Sends against the operator stand-in, whose `start_transaction` records the outputs each
+/// Sends against the operator stand-in, whose `broadcast_transaction` records the outputs each
 /// transaction spends and then refuses it.
 extension TokenOutputLockTests {
     static let tokenIdentifier = Data(repeating: 0x01, count: 32)
@@ -125,7 +125,7 @@ extension TokenOutputLockTests {
             let outputs = try Self.walletOutputs(wallet, amounts: [100, 100])
             await state.setTokenOutputs(outputs)
             let token = try encodeBech32mTokenIdentifier(Self.tokenIdentifier, network: .regtest)
-            // The first send's start fails, but the operators may hold it: its output stays locked.
+            // The first send's broadcast fails, but the operators may hold it: its output stays locked.
             await #expect(throws: RPCError.self) { try await Self.send(from: wallet) }
             await #expect(throws: RPCError.self) {
                 _ = try await wallet.burnTokens(tokenIdentifier: token, tokenAmount: 100)

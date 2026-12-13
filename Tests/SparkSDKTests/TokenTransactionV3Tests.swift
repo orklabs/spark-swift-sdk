@@ -61,7 +61,6 @@ struct TokenTransactionV3Tests {
             let request = try await Self.onlyBroadcast(state)
             let partial = request.partialTokenTransaction
             #expect(hash == (try ProtoHash.hash(FakeOperator.finalize(partial))).hexString)
-            #expect(await state.startedTransactions.isEmpty)
 
             #expect(partial.version == 3)
             let metadata = partial.tokenTransactionMetadata
@@ -163,15 +162,30 @@ struct TokenTransactionV3Tests {
         }
     }
 
-    @Test("V2 is still used when configured", .timeLimit(.minutes(1)))
-    func v2WhenConfigured() async throws {
+    @Test("V2, which the operators no longer serve, is refused before anything is signed or sent", .timeLimit(.minutes(1)))
+    func v2Refused() async throws {
         let state = FakeOperatorState { _ in false }
         try await withFakeOperator(state, tokenTransactionVersion: .v2) { wallet in
             await state.setTokenOutputs(try TokenOutputLockTests.walletOutputs(wallet, amounts: [100]))
-            await #expect(throws: RPCError.self) { try await TokenOutputLockTests.send(from: wallet) }
-            #expect(await state.startedTransactions.count == 1)
-            #expect(await state.startedTransactions.first?.transaction.version == 2)
+            let token = try encodeBech32mTokenIdentifier(TokenOutputLockTests.tokenIdentifier, network: .regtest)
+            let operations: [(String, () async throws -> Void)] = [
+                ("transfer", { try await TokenOutputLockTests.send(from: wallet) }),
+                ("burn", { _ = try await wallet.burnTokens(tokenIdentifier: token, tokenAmount: 1) }),
+                ("mint", { _ = try await wallet.mintTokens(tokenIdentifier: token, tokenAmount: 1) }),
+                ("create", {
+                    _ = try await wallet.createToken(tokenName: "Refused", tokenTicker: "REF", decimals: 0, isFreezable: false)
+                }),
+            ]
+            for (name, operation) in operations {
+                let error = await #expect(throws: SparkError.self, Comment(rawValue: name)) { try await operation() }
+                guard case .invalidArgument(let message) = error else {
+                    Issue.record("\(name): expected invalidArgument, got \(String(describing: error))")
+                    continue
+                }
+                #expect(message.contains(".v2"), Comment(rawValue: name))
+            }
             #expect(await state.broadcasts.isEmpty)
+            #expect(await state.startedSpends.isEmpty)
         }
     }
 }

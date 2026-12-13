@@ -223,30 +223,6 @@ struct TokenIntegrationTests {
         #expect(try await balanceB() == before)
     }
 
-    @Test("V2 token transactions still work when configured")
-    func v2TokenSend() async throws {
-        let walletA = try await makeWallet(walletAMnemonic, config: SparkConfig(tokenTransactionVersion: .v2))
-        defer { Task { await walletA.close() } }
-        let walletB = try await makeWallet(walletBMnemonic)
-        defer { Task { await walletB.close() } }
-
-        let issued = try await walletA.queryTokenMetadata(issuerPublicKeys: [walletA.signer.identityPublicKey])
-        let token = try #require(issued.first, "wallet A has issued no token; the lifecycle test creates one").tokenIdentifier
-        let balanceB = { (try await walletB.getTokenBalances()).first { $0.tokenMetadata.tokenIdentifier == token }?.ownedBalance ?? 0 }
-        let before = try await balanceB()
-
-        let hash = try await walletA.transferTokens(tokenIdentifier: token, tokenAmount: 3, receiverSparkAddress: walletB.getSparkAddress())
-        print("V2 send: \(hash)")
-        try await Self.expectOperatorsKnow(hash, by: walletA, version: 2)
-        try await Task.sleep(for: .seconds(5))
-        #expect(try await balanceB() == before + 3)
-
-        // Back to A, as V3.
-        _ = try await walletB.transferTokens(tokenIdentifier: token, tokenAmount: 3, receiverSparkAddress: walletA.getSparkAddress())
-        try await Task.sleep(for: .seconds(5))
-        #expect(try await balanceB() == before)
-    }
-
     /// The operators hold a finalized transaction of `version` under `hash`, the hash the SDK
     /// reported for it.
     static func expectOperatorsKnow(_ hash: String, by wallet: SparkWallet, version: UInt32 = 3) async throws {

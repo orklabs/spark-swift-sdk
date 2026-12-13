@@ -28,10 +28,12 @@ public struct SigningOperatorConfig: Sendable {
 /// How token transactions are sent to the operators.
 public enum TokenTransactionVersion: Sendable {
     /// One `broadcast_transaction` call, signed over the protohash of the partial transaction:
-    /// the reference SDK's default, and the format the operators are moving to.
+    /// the only format the operators serve.
     case v3
-    /// `start_transaction` then `commit_transaction`, signed over the V2 hashes. Kept while the
-    /// operators accept it, as the reference SDK keeps it.
+    /// `start_transaction` then `commit_transaction`. The operators no longer serve those RPCs
+    /// (reference SDK 0.14.0), so a token transaction configured with this version is refused
+    /// with `SparkError.invalidArgument` before anything is signed or sent. It will be removed
+    /// in 0.4.0.
     case v2
 }
 
@@ -51,7 +53,7 @@ public struct SparkConfig: Sendable {
     public let expectedWithdrawBondSats: UInt64
     /// Relative block locktime the coordinator is expected to set on token outputs (reference SDK: 1 000).
     public let expectedWithdrawRelativeBlockLocktime: UInt64
-    /// How token transactions are sent: V3 by default, as in the reference SDK.
+    /// How token transactions are sent: V3, the default. `.v2` is refused.
     public let tokenTransactionVersion: TokenTransactionVersion
 
     /// - Parameters:

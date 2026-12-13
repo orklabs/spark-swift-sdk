@@ -5,7 +5,7 @@ import SwiftProtobuf
 /// A token transaction the wallet has built and not yet sent, in the configured version
 /// (`SparkConfig.tokenTransactionVersion`).
 enum TokenTransactionDraft: Sendable {
-    /// Sent with `start_transaction` and `commit_transaction`.
+    /// Refused: the operators no longer serve `start_transaction` and `commit_transaction`.
     case v2(SparkToken_TokenTransaction)
     /// Sent with `broadcast_transaction`.
     case v3(SparkToken_PartialTokenTransaction)
@@ -137,6 +137,20 @@ extension SparkWallet {
 
     // MARK: - Sending
 
+    /// The reference SDK removed the V2 path in 0.13.0, and since 0.14.0 it says the operators
+    /// no longer serve `start_transaction` and `commit_transaction`.
+    static let v2TokenTransactionsRefused = SparkError.invalidArgument(
+        "SparkConfig.tokenTransactionVersion .v2: the operators no longer serve V2 token transactions; use .v3, the default"
+    )
+
+    /// Refuses a token transaction when the wallet is configured for V2, before any output is
+    /// fetched, locked or signed.
+    func requireServedTokenTransactionVersion() throws {
+        guard config.tokenTransactionVersion == .v3 else {
+            throw Self.v2TokenTransactionsRefused
+        }
+    }
+
     /// Sends `draft`, signing for the `spentOutputs` of a transfer (or as the issuer of a mint or
     /// create), and returns the final transaction's hash and, for a create, the token's
     /// identifier.
@@ -149,14 +163,8 @@ extension SparkWallet {
             .sorted { $0.previousTransactionVout < $1.previousTransactionVout }
             .map(\.output.ownerPublicKey)
         switch draft {
-        case .v2(let transaction):
-            var signingPublicKeys: [Data]?
-            if case .transferInput = transaction.tokenInputs {
-                signingPublicKeys = owners
-            }
-            return try await broadcastTokenTransactionV2Detailed(
-                tokenTransaction: transaction, signingPublicKeys: signingPublicKeys, idempotencyKey: idempotencyKey
-            )
+        case .v2:
+            throw Self.v2TokenTransactionsRefused
         case .v3(let partial):
             return try await broadcastTokenTransactionV3(partial, spentOutputOwners: owners, idempotencyKey: idempotencyKey)
         }
