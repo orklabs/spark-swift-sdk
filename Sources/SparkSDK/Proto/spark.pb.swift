@@ -21,8 +21,6 @@ fileprivate struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobuf.ProtobufAP
   typealias Version = _2
 }
 
-///*
-/// Network is the network type of the bitcoin network.
 enum Spark_Network: SwiftProtobuf.Enum, Swift.CaseIterable {
   typealias RawValue = Int
   case unspecified // = 0
@@ -177,10 +175,6 @@ enum Spark_TransferStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
-/// Per-receiver status on the receiver edge of a Transfer. For single-receiver
-/// (V2) transfers this is always lock-step with Transfer.status. For
-/// multi-receiver (V3) transfers each receiver advances independently.
-/// This is the authoritative per-receiver state.
 enum Spark_TransferReceiverStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
   typealias RawValue = Int
   case initiated // = 0
@@ -331,18 +325,11 @@ enum Spark_Order: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
-/// The kind of fee.
 enum Spark_FeeSource: SwiftProtobuf.Enum, Swift.CaseIterable {
   typealias RawValue = Int
   case unspecified // = 0
-
-  /// configurable markup
   case partnerMarkup // = 1
-
-  /// platform usage fee
   case base // = 2
-
-  /// network security fee
   case network // = 3
   case UNRECOGNIZED(Int)
 
@@ -380,7 +367,6 @@ enum Spark_FeeSource: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
-/// Markup split role (for PARTNER_MARKUP).
 enum Spark_FeeRole: SwiftProtobuf.Enum, Swift.CaseIterable {
   typealias RawValue = Int
   case unspecified // = 0
@@ -419,6 +405,44 @@ enum Spark_FeeRole: SwiftProtobuf.Enum, Swift.CaseIterable {
     .affiliate,
     .partner,
     .ls,
+  ]
+
+}
+
+enum Spark_LandingKind: SwiftProtobuf.Enum, Swift.CaseIterable {
+  typealias RawValue = Int
+  case unspecified // = 0
+  case claim // = 1
+  case counter // = 2
+  case UNRECOGNIZED(Int)
+
+  init() {
+    self = .unspecified
+  }
+
+  init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .claim
+    case 2: self = .counter
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .claim: return 1
+    case .counter: return 2
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  static let allCases: [Spark_LandingKind] = [
+    .unspecified,
+    .claim,
+    .counter,
   ]
 
 }
@@ -499,8 +523,6 @@ enum Spark_PreimageRequestRole: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
-///*
-/// Static deposit address flow messages
 enum Spark_UtxoSwapRequestType: SwiftProtobuf.Enum, Swift.CaseIterable {
   typealias RawValue = Int
   case fixed // = 0
@@ -585,16 +607,9 @@ enum Spark_UtxoSwapStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
-/// Which hash variant to use in cryptographic operations.
 enum Spark_HashVariant: SwiftProtobuf.Enum, Swift.CaseIterable {
   typealias RawValue = Int
-
-  /// Legacy
   case unspecified // = 0
-
-  /// Structured hashing. Binds the delegation intent (Spark Pull) too when the
-  /// transfer package carries one; a package without an intent hashes exactly as
-  /// it did before delegation existed, so already-released SDKs keep verifying.
   case v2 // = 1
   case UNRECOGNIZED(Int)
 
@@ -630,18 +645,8 @@ enum Spark_InvoiceStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
   typealias RawValue = Int
   case notFound // = 0
   case pending // = 1
-
-  /// Payment for this id is complete and the stored invoice's money fields
-  /// (receiver, payment kind, amount, token identifier) match the invoice
-  /// you queried.
   case finalized // = 2
   case returned // = 4
-
-  /// A payment exists for this invoice id, but the money fields (receiver,
-  /// payment kind, amount, token identifier) of the stored invoice may differ
-  /// from the invoice you queried. Compare response.invoice to the invoice
-  /// you queried and confirm it matches what you expect before relying on
-  /// this result.
   case mismatchedInvoiceFinalized // = 5
   case mismatchedInvoicePending // = 6
   case mismatchedInvoiceReturned // = 7
@@ -705,22 +710,10 @@ enum Spark_TreeNodeStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
   case renewLocked // = 10
   case unavailable // = 11
   case parentExited // = 12
-
-  /// The node's subtree was aggregated back into it (AggregateLeaves): it
-  /// carries live exit transactions signed under the aggregated leaf key and
-  /// is exit-only — not transferable, renewable, or splittable. It may be
-  /// aggregated further up the tree.
   case consolidated // = 13
-
-  /// A node below one whose watchtower transaction confirmed, which spends the
-  /// output this node's own transaction claims. Terminal; recovery moves to L1.
   case watchtowerExited // = 14
-
-  /// A watchtower-exited node whose owner has co-signed a transaction spending
-  /// the swept output with the SE. Written when that signature is issued, not
-  /// when it confirms — the SE never observes the broadcast. Terminal: the leaf
-  /// can no longer be used off-chain, and recovery is on L1.
   case watchtowerExitRecovered // = 15
+  case returned // = 16
   case UNRECOGNIZED(Int)
 
   init() {
@@ -745,6 +738,7 @@ enum Spark_TreeNodeStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
     case 13: self = .consolidated
     case 14: self = .watchtowerExited
     case 15: self = .watchtowerExitRecovered
+    case 16: self = .returned
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -767,6 +761,7 @@ enum Spark_TreeNodeStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
     case .consolidated: return 13
     case .watchtowerExited: return 14
     case .watchtowerExitRecovered: return 15
+    case .returned: return 16
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -789,18 +784,15 @@ enum Spark_TreeNodeStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
     .consolidated,
     .watchtowerExited,
     .watchtowerExitRecovered,
+    .returned,
   ]
 
 }
 
-/// DelegationStatus is the server-derived lifecycle status of a delegation
-/// grant or one of its spenders. Output-only: ignored on create/add requests.
 enum Spark_DelegationStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
   typealias RawValue = Int
   case unspecified // = 0
   case active // = 1
-
-  /// Tombstone after an owner-signed revoke; never deleted, never resurrected.
   case revoked // = 2
   case UNRECOGNIZED(Int)
 
@@ -835,12 +827,98 @@ enum Spark_DelegationStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
+enum Spark_ReceiveIdentityStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
+  typealias RawValue = Int
+  case unspecified // = 0
+  case pending // = 1
+  case active // = 2
+  case retired // = 3
+  case UNRECOGNIZED(Int)
+
+  init() {
+    self = .unspecified
+  }
+
+  init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .pending
+    case 2: self = .active
+    case 3: self = .retired
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .pending: return 1
+    case .active: return 2
+    case .retired: return 3
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  static let allCases: [Spark_ReceiveIdentityStatus] = [
+    .unspecified,
+    .pending,
+    .active,
+    .retired,
+  ]
+
+}
+
+enum Spark_DelegatedSendOutcome: SwiftProtobuf.Enum, Swift.CaseIterable {
+  typealias RawValue = Int
+  case none // = 0
+  case committed // = 1
+  case rolledBack // = 2
+  case inFlight // = 3
+  case UNRECOGNIZED(Int)
+
+  init() {
+    self = .none
+  }
+
+  init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .none
+    case 1: self = .committed
+    case 2: self = .rolledBack
+    case 3: self = .inFlight
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  var rawValue: Int {
+    switch self {
+    case .none: return 0
+    case .committed: return 1
+    case .rolledBack: return 2
+    case .inFlight: return 3
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  static let allCases: [Spark_DelegatedSendOutcome] = [
+    .none,
+    .committed,
+    .rolledBack,
+    .inFlight,
+  ]
+
+}
+
 struct Spark_SubscribeToEventsRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   var identityPublicKey: Data = Data()
+
+  var includeAllParticipants: Bool = false
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -854,7 +932,6 @@ struct Spark_SubscribeToEventsResponse: Sendable {
 
   var event: Spark_SubscribeToEventsResponse.OneOf_Event? = nil
 
-  /// Include json_name for backwards compatibility for those who are using json serialization.
   var receiverTransfer: Spark_TransferEvent {
     get {
       if case .receiverTransfer(let v)? = event {return v}
@@ -906,7 +983,6 @@ struct Spark_SubscribeToEventsResponse: Sendable {
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   enum OneOf_Event: Equatable, Sendable {
-    /// Include json_name for backwards compatibility for those who are using json serialization.
     case receiverTransfer(Spark_TransferEvent)
     case deposit(Spark_DepositEvent)
     case connected(Spark_ConnectedEvent)
@@ -1037,25 +1113,13 @@ struct Spark_PageResponse: Sendable {
   init() {}
 }
 
-///*
-/// DepositAddressProof is the proof of possession of the deposit address.
-/// When a user wants to generate a deposit address, they are sending their public key to the SE,
-/// and the SE will respond with an address of user's public key + SE's public key.
-///
-/// In the trusty deposit flow, user will need to know that this address is valid, and no single SE
-/// can generate this address.
-///
-/// The SE will need to sign the address with their identity keys, and have a proof of possession of
-/// the signing key piece that the SE holds.
 struct Spark_DepositAddressProof: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The signatures of the address by the SE's identity keys.
   var addressSignatures: Dictionary<String,Data> = [:]
 
-  /// The proof of possession of the signing key piece by the SE.
   var proofOfPossessionSignature: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1063,25 +1127,17 @@ struct Spark_DepositAddressProof: Sendable {
   init() {}
 }
 
-///*
-/// GenerateDepositAddressRequest is the request to generate a deposit address.
-/// The user will send their public key to the SE, and the SE will respond with an address of user's
-/// public key + SE's public key.
 struct Spark_GenerateDepositAddressRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The signing public key of the user.
   var signingPublicKey: Data = Data()
 
-  /// The identity public key of the user.
   var identityPublicKey: Data = Data()
 
-  /// The network of the bitcoin network.
   var network: Spark_Network = .unspecified
 
-  /// The UUID to use for the created TreeNode
   var leafID: String {
     get {_leafID ?? String()}
     set {_leafID = newValue}
@@ -1091,7 +1147,6 @@ struct Spark_GenerateDepositAddressRequest: Sendable {
   /// Clears the value of `leafID`. Subsequent reads from it will return its default value.
   mutating func clearLeafID() {self._leafID = nil}
 
-  /// Generate static deposit address
   var isStatic: Bool {
     get {_isStatic ?? false}
     set {_isStatic = newValue}
@@ -1101,7 +1156,6 @@ struct Spark_GenerateDepositAddressRequest: Sendable {
   /// Clears the value of `isStatic`. Subsequent reads from it will return its default value.
   mutating func clearIsStatic() {self._isStatic = nil}
 
-  /// The hash variant to use for computing the proof of possession message hash.
   var hashVariant: Spark_HashVariant = .unspecified
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1112,20 +1166,15 @@ struct Spark_GenerateDepositAddressRequest: Sendable {
   fileprivate var _isStatic: Bool? = nil
 }
 
-///*
-/// Address is the address of the user's public key + SE's public key.
 struct Spark_Address: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The p2tr address of the user's public key + SE's public key.
   var address: String = String()
 
-  /// The verifying key of the address, which is user's public key + SE's public key.
   var verifyingKey: Data = Data()
 
-  /// The proof of possession of the address by the SE.
   var depositAddressProof: Spark_DepositAddressProof {
     get {_depositAddressProof ?? Spark_DepositAddressProof()}
     set {_depositAddressProof = newValue}
@@ -1135,7 +1184,6 @@ struct Spark_Address: Sendable {
   /// Clears the value of `depositAddressProof`. Subsequent reads from it will return its default value.
   mutating func clearDepositAddressProof() {self._depositAddressProof = nil}
 
-  /// Is it a static deposit address
   var isStatic: Bool = false
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1145,8 +1193,6 @@ struct Spark_Address: Sendable {
   fileprivate var _depositAddressProof: Spark_DepositAddressProof? = nil
 }
 
-///*
-/// GenerateDepositAddressResponse is the response to the request to generate a deposit address.
 struct Spark_GenerateDepositAddressResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1168,23 +1214,17 @@ struct Spark_GenerateDepositAddressResponse: Sendable {
   fileprivate var _depositAddress: Spark_Address? = nil
 }
 
-///*
-/// GenerateStaticDepositAddressRequest is the request to generate a static deposit address.
 struct Spark_GenerateStaticDepositAddressRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The signing public key of the user.
   var signingPublicKey: Data = Data()
 
-  /// The identity public key of the user.
   var identityPublicKey: Data = Data()
 
-  /// The network of the bitcoin network.
   var network: Spark_Network = .unspecified
 
-  /// The hash variant to use for computing the proof of possession message hash.
   var hashVariant: Spark_HashVariant = .unspecified
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1192,8 +1232,6 @@ struct Spark_GenerateStaticDepositAddressRequest: Sendable {
   init() {}
 }
 
-///*
-/// GenerateStaticDepositAddressResponse is the response to the request to generate a static deposit address.
 struct Spark_GenerateStaticDepositAddressResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1215,23 +1253,15 @@ struct Spark_GenerateStaticDepositAddressResponse: Sendable {
   fileprivate var _depositAddress: Spark_Address? = nil
 }
 
-///*
-/// Request to rotate a static deposit address.
-/// This archives the current default address and generates a new one.
-/// Old address still can be used to receive deposits.
 struct Spark_RotateStaticDepositAddressRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The signing public key of the user to aggregate with SO keys and produce the
-  /// final pubkey used to generate P2TR address.
   var signingPublicKey: Data = Data()
 
-  /// The network of the bitcoin network.
   var network: Spark_Network = .unspecified
 
-  /// The hash variant to use for computing the proof of possession message hash.
   var hashVariant: Spark_HashVariant = .unspecified
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1239,14 +1269,11 @@ struct Spark_RotateStaticDepositAddressRequest: Sendable {
   init() {}
 }
 
-///*
-/// Response to the request to rotate a static deposit address.
 struct Spark_RotateStaticDepositAddressResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The newly generated default deposit address.
   var newDepositAddress: Spark_Address {
     get {_newDepositAddress ?? Spark_Address()}
     set {_newDepositAddress = newValue}
@@ -1256,7 +1283,6 @@ struct Spark_RotateStaticDepositAddressResponse: Sendable {
   /// Clears the value of `newDepositAddress`. Subsequent reads from it will return its default value.
   mutating func clearNewDepositAddress() {self._newDepositAddress = nil}
 
-  /// The archived (previous default) deposit address.
   var archivedDepositAddress: Spark_Address {
     get {_archivedDepositAddress ?? Spark_Address()}
     set {_archivedDepositAddress = newValue}
@@ -1274,26 +1300,17 @@ struct Spark_RotateStaticDepositAddressResponse: Sendable {
   fileprivate var _archivedDepositAddress: Spark_Address? = nil
 }
 
-///*
-/// UTXO represents a utxo on the bitcoin network.
-/// The UTXO is used to create a tree on Spark, it can also be an off-chain utxo so that the user
-/// can create the tree first and the broadcast the transaction.
 struct Spark_UTXO: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The raw transaction of the utxo (optional).
   var rawTx: Data = Data()
 
-  /// The vout of the raw transaction for the utxo, which will be used to create the tree. Required.
   var vout: UInt32 = 0
 
-  /// The network of the bitcoin network. Required.
   var network: Spark_Network = .unspecified
 
-  /// Transaction Id string, produced from transaction hash by reversing the bytes,
-  /// converted to bytes. Required, but older code may not provide it.
   var txid: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1319,6 +1336,8 @@ struct Spark_AddressedUtxo: Sendable {
 
   var isConfirmed: Bool = false
 
+  var amountSats: UInt64 = 0
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
@@ -1326,19 +1345,13 @@ struct Spark_AddressedUtxo: Sendable {
   fileprivate var _utxo: Spark_UTXO? = nil
 }
 
-///*
-/// NodeOutput represents a node on the tree.
-/// This is similar to a UTXO, which is used to create a subtree on Spark. But instead of using
-/// a utxo, a existing node on the tree is used as the utxo.
 struct Spark_NodeOutput: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The id of the node.
   var nodeID: String = String()
 
-  /// The vout of the raw transaction for the node, which will be used to create the tree.
   var vout: UInt32 = 0
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1346,21 +1359,15 @@ struct Spark_NodeOutput: Sendable {
   init() {}
 }
 
-///*
-/// SigningJob is the job for signing a transaction.
-/// The signing job is used to sign a bitcoin transaction using Spark FROST.
 struct Spark_SigningJob: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The signing public key of the user.
   var signingPublicKey: Data = Data()
 
-  /// The unsigned raw transaction to be signed.
   var rawTx: Data = Data()
 
-  /// The signing nonce commitment of the user.
   var signingNonceCommitment: Common_SigningCommitment {
     get {_signingNonceCommitment ?? Common_SigningCommitment()}
     set {_signingNonceCommitment = newValue}
@@ -1377,26 +1384,19 @@ struct Spark_SigningJob: Sendable {
   fileprivate var _signingNonceCommitment: Common_SigningCommitment? = nil
 }
 
-///*
-/// SigningKeyshare is the keyshare information of the SE keyshare group.
 struct Spark_SigningKeyshare: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The identifiers of the owners of the keyshare.
   var ownerIdentifiers: [String] = []
 
-  /// The threshold of the keyshare.
   var threshold: UInt32 = 0
 
-  /// The public key of the keyshare.
   var publicKey: Data = Data()
 
-  /// The public shares of the keyshare.
   var publicShares: Dictionary<String,Data> = [:]
 
-  /// The latest update time of the keyshare.
   var updatedTime: SwiftProtobuf.Google_Protobuf_Timestamp {
     get {_updatedTime ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
     set {_updatedTime = newValue}
@@ -1413,25 +1413,17 @@ struct Spark_SigningKeyshare: Sendable {
   fileprivate var _updatedTime: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
 }
 
-///*
-/// SigningResult is the result of the signing job from the SE keyshare group.
-/// It contains all the information for user to sign their part. After user signs, the signature
-/// can be aggregated to form the final signature.
 struct Spark_SigningResult: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The public keys of the SE keyshare group.
   var publicKeys: Dictionary<String,Data> = [:]
 
-  /// The signing nonce commitments of the SE keyshare group.
   var signingNonceCommitments: Dictionary<String,Common_SigningCommitment> = [:]
 
-  /// The signature shares of the SE keyshare group.
   var signatureShares: Dictionary<String,Data> = [:]
 
-  /// The keyshare information of the SE keyshare group.
   var signingKeyshare: Spark_SigningKeyshare {
     get {_signingKeyshare ?? Spark_SigningKeyshare()}
     set {_signingKeyshare = newValue}
@@ -1457,14 +1449,6 @@ struct Spark_RenewLeafRequest: Sendable {
 
   var signingJobs: Spark_RenewLeafRequest.OneOf_SigningJobs? = nil
 
-  /// Resets the node transaction timelock and refund transaction timelock
-  /// for a leaf to 2000. The old node transaction is invalidated by
-  /// introducing a "split node" with zero timelock that spends to a new
-  /// node transaction. Takes in the signing jobs for the updated
-  /// node, refund, and split node transactions with the new timelocks.
-  /// Requires that the existing node transaction timelock is <= 300
-  /// at the time this function is called. Returns an error if these
-  /// conditions are not met.
   var renewNodeTimelockSigningJob: Spark_RenewNodeTimelockSigningJob {
     get {
       if case .renewNodeTimelockSigningJob(let v)? = signingJobs {return v}
@@ -1473,11 +1457,6 @@ struct Spark_RenewLeafRequest: Sendable {
     set {signingJobs = .renewNodeTimelockSigningJob(newValue)}
   }
 
-  /// Resets the refund transaction timelock for a leaf to 2000. Takes in
-  /// the signing jobs for the updated transactions with the new timelocks.
-  /// Requires that the existing refund transaction timelock is <= 300 and
-  /// the node transaction timelock > 300 at the time this function is
-  /// called. Returns an error if these conditions are not met.
   var renewRefundTimelockSigningJob: Spark_RenewRefundTimelockSigningJob {
     get {
       if case .renewRefundTimelockSigningJob(let v)? = signingJobs {return v}
@@ -1486,11 +1465,6 @@ struct Spark_RenewLeafRequest: Sendable {
     set {signingJobs = .renewRefundTimelockSigningJob(newValue)}
   }
 
-  /// A special case of refresh for when the node transaction is at 0 and
-  /// cannot be decremented further. This operation resets the refund
-  /// transaction's timelock and, similar to renew node, adds an additional
-  /// node transaction to the transaction chain with zero timelock as well.
-  /// This case is mostly used for user-created trees from L1 deposits.
   var renewNodeZeroTimelockSigningJob: Spark_RenewNodeZeroTimelockSigningJob {
     get {
       if case .renewNodeZeroTimelockSigningJob(let v)? = signingJobs {return v}
@@ -1499,13 +1473,14 @@ struct Spark_RenewLeafRequest: Sendable {
     set {signingJobs = .renewNodeZeroTimelockSigningJob(newValue)}
   }
 
-  /// When set, the renewal is authorized via a delegate decomposition (Spark
-  /// Pull) identified by the grant rather than the owner's primary path. Renew
-  /// mints fresh exit transactions, so a delegate renewal MUST be grant-gated
-  /// (exit-pinning invariant): the handler validates the grant is ACTIVE,
-  /// unexpired, scoped for renew, and that the leaf's ACTIVE decomposition
-  /// belongs to it (see validateRenewDelegationPath), and pins the renewed
-  /// exit outputs to the owner.
+  var decrementRefundTimelockSigningJob: Spark_DecrementRefundTimelockSigningJob {
+    get {
+      if case .decrementRefundTimelockSigningJob(let v)? = signingJobs {return v}
+      return Spark_DecrementRefundTimelockSigningJob()
+    }
+    set {signingJobs = .decrementRefundTimelockSigningJob(newValue)}
+  }
+
   var delegationPath: Spark_DelegationPathSelector {
     get {_delegationPath ?? Spark_DelegationPathSelector()}
     set {_delegationPath = newValue}
@@ -1518,27 +1493,10 @@ struct Spark_RenewLeafRequest: Sendable {
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   enum OneOf_SigningJobs: Equatable, Sendable {
-    /// Resets the node transaction timelock and refund transaction timelock
-    /// for a leaf to 2000. The old node transaction is invalidated by
-    /// introducing a "split node" with zero timelock that spends to a new
-    /// node transaction. Takes in the signing jobs for the updated
-    /// node, refund, and split node transactions with the new timelocks.
-    /// Requires that the existing node transaction timelock is <= 300
-    /// at the time this function is called. Returns an error if these
-    /// conditions are not met.
     case renewNodeTimelockSigningJob(Spark_RenewNodeTimelockSigningJob)
-    /// Resets the refund transaction timelock for a leaf to 2000. Takes in
-    /// the signing jobs for the updated transactions with the new timelocks.
-    /// Requires that the existing refund transaction timelock is <= 300 and
-    /// the node transaction timelock > 300 at the time this function is
-    /// called. Returns an error if these conditions are not met.
     case renewRefundTimelockSigningJob(Spark_RenewRefundTimelockSigningJob)
-    /// A special case of refresh for when the node transaction is at 0 and
-    /// cannot be decremented further. This operation resets the refund
-    /// transaction's timelock and, similar to renew node, adds an additional
-    /// node transaction to the transaction chain with zero timelock as well.
-    /// This case is mostly used for user-created trees from L1 deposits.
     case renewNodeZeroTimelockSigningJob(Spark_RenewNodeZeroTimelockSigningJob)
+    case decrementRefundTimelockSigningJob(Spark_DecrementRefundTimelockSigningJob)
 
   }
 
@@ -1547,8 +1505,6 @@ struct Spark_RenewLeafRequest: Sendable {
   fileprivate var _delegationPath: Spark_DelegationPathSelector? = nil
 }
 
-/// DelegationPathSelector identifies the delegation grant whose decomposition
-/// authorizes a cooperative operation on a leaf.
 struct Spark_DelegationPathSelector: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1566,9 +1522,6 @@ struct Spark_RenewNodeTimelockSigningJob: @unchecked Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Signing job with the new "split node" transaction. This spends the
-  /// inputs of the old node transaction and its outputs are spent by the new
-  /// node transaction. Timelock of split node transaction must be 0.
   var splitNodeTxSigningJob: Spark_UserSignedTxSigningJob {
     get {_storage._splitNodeTxSigningJob ?? Spark_UserSignedTxSigningJob()}
     set {_uniqueStorage()._splitNodeTxSigningJob = newValue}
@@ -1587,8 +1540,6 @@ struct Spark_RenewNodeTimelockSigningJob: @unchecked Sendable {
   /// Clears the value of `splitNodeDirectTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearSplitNodeDirectTxSigningJob() {_uniqueStorage()._splitNodeDirectTxSigningJob = nil}
 
-  /// Signing job with the updated node transaction. The updated transaction is
-  /// expected to have a timelock of 2000.
   var nodeTxSigningJob: Spark_UserSignedTxSigningJob {
     get {_storage._nodeTxSigningJob ?? Spark_UserSignedTxSigningJob()}
     set {_uniqueStorage()._nodeTxSigningJob = newValue}
@@ -1634,6 +1585,16 @@ struct Spark_RenewNodeTimelockSigningJob: @unchecked Sendable {
   /// Clears the value of `directFromCpfpRefundTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearDirectFromCpfpRefundTxSigningJob() {_uniqueStorage()._directFromCpfpRefundTxSigningJob = nil}
 
+  var directNodeLadderSigningJobs: [Spark_UserSignedTxSigningJob] {
+    get {_storage._directNodeLadderSigningJobs}
+    set {_uniqueStorage()._directNodeLadderSigningJobs = newValue}
+  }
+
+  var directNodeLadderRungTableVersion: UInt32 {
+    get {_storage._directNodeLadderRungTableVersion}
+    set {_uniqueStorage()._directNodeLadderRungTableVersion = newValue}
+  }
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
@@ -1646,8 +1607,6 @@ struct Spark_RenewRefundTimelockSigningJob: @unchecked Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Signing job with the updated node transaction. The updated transaction is
-  /// expected to have a timelock of 100 less than the existing node transaction.
   var nodeTxSigningJob: Spark_UserSignedTxSigningJob {
     get {_storage._nodeTxSigningJob ?? Spark_UserSignedTxSigningJob()}
     set {_uniqueStorage()._nodeTxSigningJob = newValue}
@@ -1657,8 +1616,6 @@ struct Spark_RenewRefundTimelockSigningJob: @unchecked Sendable {
   /// Clears the value of `nodeTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearNodeTxSigningJob() {_uniqueStorage()._nodeTxSigningJob = nil}
 
-  /// Signing job with the updated refund transaction. This updated transaction
-  /// must have a timelock of 2000.
   var refundTxSigningJob: Spark_UserSignedTxSigningJob {
     get {_storage._refundTxSigningJob ?? Spark_UserSignedTxSigningJob()}
     set {_uniqueStorage()._refundTxSigningJob = newValue}
@@ -1676,6 +1633,55 @@ struct Spark_RenewRefundTimelockSigningJob: @unchecked Sendable {
   var hasDirectNodeTxSigningJob: Bool {_storage._directNodeTxSigningJob != nil}
   /// Clears the value of `directNodeTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearDirectNodeTxSigningJob() {_uniqueStorage()._directNodeTxSigningJob = nil}
+
+  var directRefundTxSigningJob: Spark_UserSignedTxSigningJob {
+    get {_storage._directRefundTxSigningJob ?? Spark_UserSignedTxSigningJob()}
+    set {_uniqueStorage()._directRefundTxSigningJob = newValue}
+  }
+  /// Returns true if `directRefundTxSigningJob` has been explicitly set.
+  var hasDirectRefundTxSigningJob: Bool {_storage._directRefundTxSigningJob != nil}
+  /// Clears the value of `directRefundTxSigningJob`. Subsequent reads from it will return its default value.
+  mutating func clearDirectRefundTxSigningJob() {_uniqueStorage()._directRefundTxSigningJob = nil}
+
+  var directFromCpfpRefundTxSigningJob: Spark_UserSignedTxSigningJob {
+    get {_storage._directFromCpfpRefundTxSigningJob ?? Spark_UserSignedTxSigningJob()}
+    set {_uniqueStorage()._directFromCpfpRefundTxSigningJob = newValue}
+  }
+  /// Returns true if `directFromCpfpRefundTxSigningJob` has been explicitly set.
+  var hasDirectFromCpfpRefundTxSigningJob: Bool {_storage._directFromCpfpRefundTxSigningJob != nil}
+  /// Clears the value of `directFromCpfpRefundTxSigningJob`. Subsequent reads from it will return its default value.
+  mutating func clearDirectFromCpfpRefundTxSigningJob() {_uniqueStorage()._directFromCpfpRefundTxSigningJob = nil}
+
+  var directNodeLadderSigningJobs: [Spark_UserSignedTxSigningJob] {
+    get {_storage._directNodeLadderSigningJobs}
+    set {_uniqueStorage()._directNodeLadderSigningJobs = newValue}
+  }
+
+  var directNodeLadderRungTableVersion: UInt32 {
+    get {_storage._directNodeLadderRungTableVersion}
+    set {_uniqueStorage()._directNodeLadderRungTableVersion = newValue}
+  }
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+struct Spark_DecrementRefundTimelockSigningJob: @unchecked Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var refundTxSigningJob: Spark_UserSignedTxSigningJob {
+    get {_storage._refundTxSigningJob ?? Spark_UserSignedTxSigningJob()}
+    set {_uniqueStorage()._refundTxSigningJob = newValue}
+  }
+  /// Returns true if `refundTxSigningJob` has been explicitly set.
+  var hasRefundTxSigningJob: Bool {_storage._refundTxSigningJob != nil}
+  /// Clears the value of `refundTxSigningJob`. Subsequent reads from it will return its default value.
+  mutating func clearRefundTxSigningJob() {_uniqueStorage()._refundTxSigningJob = nil}
 
   var directRefundTxSigningJob: Spark_UserSignedTxSigningJob {
     get {_storage._directRefundTxSigningJob ?? Spark_UserSignedTxSigningJob()}
@@ -1707,8 +1713,6 @@ struct Spark_RenewNodeZeroTimelockSigningJob: @unchecked Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Signing job with the new node transaction. The updated transaction is
-  /// expected to have a timelock of 0.
   var nodeTxSigningJob: Spark_UserSignedTxSigningJob {
     get {_storage._nodeTxSigningJob ?? Spark_UserSignedTxSigningJob()}
     set {_uniqueStorage()._nodeTxSigningJob = newValue}
@@ -1718,8 +1722,6 @@ struct Spark_RenewNodeZeroTimelockSigningJob: @unchecked Sendable {
   /// Clears the value of `nodeTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearNodeTxSigningJob() {_uniqueStorage()._nodeTxSigningJob = nil}
 
-  /// Signing job with the updated refund transaction. This updated transaction
-  /// must have a timelock of 2000.
   var refundTxSigningJob: Spark_UserSignedTxSigningJob {
     get {_storage._refundTxSigningJob ?? Spark_UserSignedTxSigningJob()}
     set {_uniqueStorage()._refundTxSigningJob = newValue}
@@ -1746,6 +1748,16 @@ struct Spark_RenewNodeZeroTimelockSigningJob: @unchecked Sendable {
   var hasDirectFromCpfpRefundTxSigningJob: Bool {_storage._directFromCpfpRefundTxSigningJob != nil}
   /// Clears the value of `directFromCpfpRefundTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearDirectFromCpfpRefundTxSigningJob() {_uniqueStorage()._directFromCpfpRefundTxSigningJob = nil}
+
+  var directNodeLadderSigningJobs: [Spark_UserSignedTxSigningJob] {
+    get {_storage._directNodeLadderSigningJobs}
+    set {_uniqueStorage()._directNodeLadderSigningJobs = newValue}
+  }
+
+  var directNodeLadderRungTableVersion: UInt32 {
+    get {_storage._directNodeLadderRungTableVersion}
+    set {_uniqueStorage()._directNodeLadderRungTableVersion = newValue}
+  }
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1785,12 +1797,21 @@ struct Spark_RenewLeafResponse: Sendable {
     set {renewResult = .renewNodeZeroTimelockResult(newValue)}
   }
 
+  var decrementRefundTimelockResult: Spark_DecrementRefundTimelockResult {
+    get {
+      if case .decrementRefundTimelockResult(let v)? = renewResult {return v}
+      return Spark_DecrementRefundTimelockResult()
+    }
+    set {renewResult = .decrementRefundTimelockResult(newValue)}
+  }
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   enum OneOf_RenewResult: Equatable, Sendable {
     case renewNodeTimelockResult(Spark_RenewNodeTimelockResult)
     case renewRefundTimelockResult(Spark_RenewRefundTimelockResult)
     case renewNodeZeroTimelockResult(Spark_RenewNodeZeroTimelockResult)
+    case decrementRefundTimelockResult(Spark_DecrementRefundTimelockResult)
 
   }
 
@@ -1880,21 +1901,37 @@ struct Spark_RenewNodeZeroTimelockResult: Sendable {
   fileprivate var _node: Spark_TreeNode? = nil
 }
 
-///*
-/// NodeSignatureShares is the signature shares for a node on the tree.
-/// For each tree node, the verifying key stays the same for both transactions.
+struct Spark_DecrementRefundTimelockResult: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var node: Spark_TreeNode {
+    get {_node ?? Spark_TreeNode()}
+    set {_node = newValue}
+  }
+  /// Returns true if `node` has been explicitly set.
+  var hasNode: Bool {self._node != nil}
+  /// Clears the value of `node`. Subsequent reads from it will return its default value.
+  mutating func clearNode() {self._node = nil}
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _node: Spark_TreeNode? = nil
+}
+
 struct Spark_NodeSignatureShares: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The id of the node.
   var nodeID: String {
     get {_storage._nodeID}
     set {_uniqueStorage()._nodeID = newValue}
   }
 
-  /// The signing result of the node's transaction. This transaction is to pay to self.
   var nodeTxSigningResult: Spark_SigningResult {
     get {_storage._nodeTxSigningResult ?? Spark_SigningResult()}
     set {_uniqueStorage()._nodeTxSigningResult = newValue}
@@ -1904,7 +1941,6 @@ struct Spark_NodeSignatureShares: @unchecked Sendable {
   /// Clears the value of `nodeTxSigningResult`. Subsequent reads from it will return its default value.
   mutating func clearNodeTxSigningResult() {_uniqueStorage()._nodeTxSigningResult = nil}
 
-  /// The signing result of the node's refund transaction. This transaction is to pay to the user.
   var refundTxSigningResult: Spark_SigningResult {
     get {_storage._refundTxSigningResult ?? Spark_SigningResult()}
     set {_uniqueStorage()._refundTxSigningResult = newValue}
@@ -1914,14 +1950,11 @@ struct Spark_NodeSignatureShares: @unchecked Sendable {
   /// Clears the value of `refundTxSigningResult`. Subsequent reads from it will return its default value.
   mutating func clearRefundTxSigningResult() {_uniqueStorage()._refundTxSigningResult = nil}
 
-  /// The verifying key of the node.
   var verifyingKey: Data {
     get {_storage._verifyingKey}
     set {_uniqueStorage()._verifyingKey = newValue}
   }
 
-  /// The signing result of the node's transaction. This transaction is to pay to self.
-  ///
   /// NOTE: This field was marked as deprecated in the .proto file.
   var directNodeTxSigningResult: Spark_SigningResult {
     get {_storage._directNodeTxSigningResult ?? Spark_SigningResult()}
@@ -1932,8 +1965,6 @@ struct Spark_NodeSignatureShares: @unchecked Sendable {
   /// Clears the value of `directNodeTxSigningResult`. Subsequent reads from it will return its default value.
   mutating func clearDirectNodeTxSigningResult() {_uniqueStorage()._directNodeTxSigningResult = nil}
 
-  /// The signing result of the node's direct refund transaction. This transaction is to broadcast for the SO.
-  ///
   /// NOTE: This field was marked as deprecated in the .proto file.
   var directRefundTxSigningResult: Spark_SigningResult {
     get {_storage._directRefundTxSigningResult ?? Spark_SigningResult()}
@@ -1944,7 +1975,6 @@ struct Spark_NodeSignatureShares: @unchecked Sendable {
   /// Clears the value of `directRefundTxSigningResult`. Subsequent reads from it will return its default value.
   mutating func clearDirectRefundTxSigningResult() {_uniqueStorage()._directRefundTxSigningResult = nil}
 
-  /// The signing result of the node's direct from cpfp refund transaction. This transaction is to broadcast for the SO.
   var directFromCpfpRefundTxSigningResult: Spark_SigningResult {
     get {_storage._directFromCpfpRefundTxSigningResult ?? Spark_SigningResult()}
     set {_uniqueStorage()._directFromCpfpRefundTxSigningResult = newValue}
@@ -1961,30 +1991,21 @@ struct Spark_NodeSignatureShares: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-///*
-/// NodeSignatures is the final signatures for a node on the tree.
-/// It contains the signature for the node's transaction and refund transaction.
 struct Spark_NodeSignatures: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The id of the node.
   var nodeID: String = String()
 
-  /// The final signature of the node's cpfp transaction. This transaction is to pay to self.
   var nodeTxSignature: Data = Data()
 
-  /// The final signature of the node's cpfp refund transaction. This transaction is to pay to the user.
   var refundTxSignature: Data = Data()
 
-  /// The final signature of the node's direct transaction. This transaction is to pay for the watchtower.
   var directNodeTxSignature: Data = Data()
 
-  /// The final signature of the node's direct refund transaction. This transaction is to pay for the watchtower.
   var directRefundTxSignature: Data = Data()
 
-  /// The final signature of the node's direct from cpfp refund transaction. This transaction is to pay for the watchtower.
   var directFromCpfpRefundTxSignature: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1992,20 +2013,16 @@ struct Spark_NodeSignatures: Sendable {
   init() {}
 }
 
-///*
-/// StartTreeCreationRequest is the request to start the tree creation for a tree root node.
 struct Spark_StartTreeCreationRequest: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The identity public key of the user.
   var identityPublicKey: Data {
     get {_storage._identityPublicKey}
     set {_uniqueStorage()._identityPublicKey = newValue}
   }
 
-  /// The on-chain utxo to be used to be spent by the root node.
   var onChainUtxo: Spark_UTXO {
     get {_storage._onChainUtxo ?? Spark_UTXO()}
     set {_uniqueStorage()._onChainUtxo = newValue}
@@ -2015,7 +2032,6 @@ struct Spark_StartTreeCreationRequest: @unchecked Sendable {
   /// Clears the value of `onChainUtxo`. Subsequent reads from it will return its default value.
   mutating func clearOnChainUtxo() {_uniqueStorage()._onChainUtxo = nil}
 
-  /// The signing job for the root node's cpfp transaction.
   var rootTxSigningJob: Spark_SigningJob {
     get {_storage._rootTxSigningJob ?? Spark_SigningJob()}
     set {_uniqueStorage()._rootTxSigningJob = newValue}
@@ -2025,7 +2041,6 @@ struct Spark_StartTreeCreationRequest: @unchecked Sendable {
   /// Clears the value of `rootTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearRootTxSigningJob() {_uniqueStorage()._rootTxSigningJob = nil}
 
-  /// The signing job for the root node's cpfp refund transaction.
   var refundTxSigningJob: Spark_SigningJob {
     get {_storage._refundTxSigningJob ?? Spark_SigningJob()}
     set {_uniqueStorage()._refundTxSigningJob = newValue}
@@ -2035,7 +2050,6 @@ struct Spark_StartTreeCreationRequest: @unchecked Sendable {
   /// Clears the value of `refundTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearRefundTxSigningJob() {_uniqueStorage()._refundTxSigningJob = nil}
 
-  /// The signing job for the root node's direct transaction.
   var directRootTxSigningJob: Spark_SigningJob {
     get {_storage._directRootTxSigningJob ?? Spark_SigningJob()}
     set {_uniqueStorage()._directRootTxSigningJob = newValue}
@@ -2045,7 +2059,6 @@ struct Spark_StartTreeCreationRequest: @unchecked Sendable {
   /// Clears the value of `directRootTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearDirectRootTxSigningJob() {_uniqueStorage()._directRootTxSigningJob = nil}
 
-  /// The signing job for the root node's direct refund transaction
   var directRefundTxSigningJob: Spark_SigningJob {
     get {_storage._directRefundTxSigningJob ?? Spark_SigningJob()}
     set {_uniqueStorage()._directRefundTxSigningJob = newValue}
@@ -2055,7 +2068,6 @@ struct Spark_StartTreeCreationRequest: @unchecked Sendable {
   /// Clears the value of `directRefundTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearDirectRefundTxSigningJob() {_uniqueStorage()._directRefundTxSigningJob = nil}
 
-  /// The signing job for the root node's direct refund transaction
   var directFromCpfpRefundTxSigningJob: Spark_SigningJob {
     get {_storage._directFromCpfpRefundTxSigningJob ?? Spark_SigningJob()}
     set {_uniqueStorage()._directFromCpfpRefundTxSigningJob = newValue}
@@ -2065,6 +2077,15 @@ struct Spark_StartTreeCreationRequest: @unchecked Sendable {
   /// Clears the value of `directFromCpfpRefundTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearDirectFromCpfpRefundTxSigningJob() {_uniqueStorage()._directFromCpfpRefundTxSigningJob = nil}
 
+  var refundLadder: Spark_FeeBumpLadder {
+    get {_storage._refundLadder ?? Spark_FeeBumpLadder()}
+    set {_uniqueStorage()._refundLadder = newValue}
+  }
+  /// Returns true if `refundLadder` has been explicitly set.
+  var hasRefundLadder: Bool {_storage._refundLadder != nil}
+  /// Clears the value of `refundLadder`. Subsequent reads from it will return its default value.
+  mutating func clearRefundLadder() {_uniqueStorage()._refundLadder = nil}
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
@@ -2072,17 +2093,13 @@ struct Spark_StartTreeCreationRequest: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-///*
-/// StartTreeCreationResponse is the response to the request to start the tree creation for a tree root node.
 struct Spark_StartTreeCreationResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The id of the tree.
   var treeID: String = String()
 
-  /// The signature shares for the root node.
   var rootNodeSignatureShares: Spark_NodeSignatureShares {
     get {_rootNodeSignatureShares ?? Spark_NodeSignatureShares()}
     set {_rootNodeSignatureShares = newValue}
@@ -2099,20 +2116,16 @@ struct Spark_StartTreeCreationResponse: Sendable {
   fileprivate var _rootNodeSignatureShares: Spark_NodeSignatureShares? = nil
 }
 
-///*
-/// StartDepositTreeCreationRequest is the request to start the tree creation for a tree root node.
 struct Spark_StartDepositTreeCreationRequest: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The identity public key of the user.
   var identityPublicKey: Data {
     get {_storage._identityPublicKey}
     set {_uniqueStorage()._identityPublicKey = newValue}
   }
 
-  /// The on-chain utxo to be used to be spent by the root node.
   var onChainUtxo: Spark_UTXO {
     get {_storage._onChainUtxo ?? Spark_UTXO()}
     set {_uniqueStorage()._onChainUtxo = newValue}
@@ -2122,7 +2135,6 @@ struct Spark_StartDepositTreeCreationRequest: @unchecked Sendable {
   /// Clears the value of `onChainUtxo`. Subsequent reads from it will return its default value.
   mutating func clearOnChainUtxo() {_uniqueStorage()._onChainUtxo = nil}
 
-  /// The signing job for the root node's transaction.
   var rootTxSigningJob: Spark_SigningJob {
     get {_storage._rootTxSigningJob ?? Spark_SigningJob()}
     set {_uniqueStorage()._rootTxSigningJob = newValue}
@@ -2132,7 +2144,6 @@ struct Spark_StartDepositTreeCreationRequest: @unchecked Sendable {
   /// Clears the value of `rootTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearRootTxSigningJob() {_uniqueStorage()._rootTxSigningJob = nil}
 
-  /// The signing job for the root node's refund transaction.
   var refundTxSigningJob: Spark_SigningJob {
     get {_storage._refundTxSigningJob ?? Spark_SigningJob()}
     set {_uniqueStorage()._refundTxSigningJob = newValue}
@@ -2142,8 +2153,6 @@ struct Spark_StartDepositTreeCreationRequest: @unchecked Sendable {
   /// Clears the value of `refundTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearRefundTxSigningJob() {_uniqueStorage()._refundTxSigningJob = nil}
 
-  /// The direct signing job for the root node's transaction.
-  ///
   /// NOTE: This field was marked as deprecated in the .proto file.
   var directRootTxSigningJob: Spark_SigningJob {
     get {_storage._directRootTxSigningJob ?? Spark_SigningJob()}
@@ -2154,8 +2163,6 @@ struct Spark_StartDepositTreeCreationRequest: @unchecked Sendable {
   /// Clears the value of `directRootTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearDirectRootTxSigningJob() {_uniqueStorage()._directRootTxSigningJob = nil}
 
-  /// The signing job for the root node's direct refund transaction.
-  ///
   /// NOTE: This field was marked as deprecated in the .proto file.
   var directRefundTxSigningJob: Spark_SigningJob {
     get {_storage._directRefundTxSigningJob ?? Spark_SigningJob()}
@@ -2166,7 +2173,6 @@ struct Spark_StartDepositTreeCreationRequest: @unchecked Sendable {
   /// Clears the value of `directRefundTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearDirectRefundTxSigningJob() {_uniqueStorage()._directRefundTxSigningJob = nil}
 
-  /// The signing job for the root node's direct from cpfp refund transaction.
   var directFromCpfpRefundTxSigningJob: Spark_SigningJob {
     get {_storage._directFromCpfpRefundTxSigningJob ?? Spark_SigningJob()}
     set {_uniqueStorage()._directFromCpfpRefundTxSigningJob = newValue}
@@ -2176,6 +2182,15 @@ struct Spark_StartDepositTreeCreationRequest: @unchecked Sendable {
   /// Clears the value of `directFromCpfpRefundTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearDirectFromCpfpRefundTxSigningJob() {_uniqueStorage()._directFromCpfpRefundTxSigningJob = nil}
 
+  var refundLadder: Spark_FeeBumpLadder {
+    get {_storage._refundLadder ?? Spark_FeeBumpLadder()}
+    set {_uniqueStorage()._refundLadder = newValue}
+  }
+  /// Returns true if `refundLadder` has been explicitly set.
+  var hasRefundLadder: Bool {_storage._refundLadder != nil}
+  /// Clears the value of `refundLadder`. Subsequent reads from it will return its default value.
+  mutating func clearRefundLadder() {_uniqueStorage()._refundLadder = nil}
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
@@ -2183,17 +2198,13 @@ struct Spark_StartDepositTreeCreationRequest: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-///*
-/// StartDepositTreeCreationResponse is the response to the request to start the tree creation for a tree root node.
 struct Spark_StartDepositTreeCreationResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The id of the tree.
   var treeID: String = String()
 
-  /// The signature shares for the root node.
   var rootNodeSignatureShares: Spark_NodeSignatureShares {
     get {_rootNodeSignatureShares ?? Spark_NodeSignatureShares()}
     set {_rootNodeSignatureShares = newValue}
@@ -2210,20 +2221,16 @@ struct Spark_StartDepositTreeCreationResponse: Sendable {
   fileprivate var _rootNodeSignatureShares: Spark_NodeSignatureShares? = nil
 }
 
-///*
-/// FinalizeDepositTreeCreationRequest is the request to finalize the tree creation for a tree root node.
 struct Spark_FinalizeDepositTreeCreationRequest: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The identity public key of the user
   var identityPublicKey: Data {
     get {_storage._identityPublicKey}
     set {_uniqueStorage()._identityPublicKey = newValue}
   }
 
-  /// The on-chain utxo
   var onChainUtxo: Spark_UTXO {
     get {_storage._onChainUtxo ?? Spark_UTXO()}
     set {_uniqueStorage()._onChainUtxo = newValue}
@@ -2233,7 +2240,6 @@ struct Spark_FinalizeDepositTreeCreationRequest: @unchecked Sendable {
   /// Clears the value of `onChainUtxo`. Subsequent reads from it will return its default value.
   mutating func clearOnChainUtxo() {_uniqueStorage()._onChainUtxo = nil}
 
-  /// User-signed transactions (with user signature shares, aggregated by server)
   var rootTxSigningJob: Spark_UserSignedTxSigningJob {
     get {_storage._rootTxSigningJob ?? Spark_UserSignedTxSigningJob()}
     set {_uniqueStorage()._rootTxSigningJob = newValue}
@@ -2261,11 +2267,6 @@ struct Spark_FinalizeDepositTreeCreationRequest: @unchecked Sendable {
   /// Clears the value of `directFromCpfpRefundTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearDirectFromCpfpRefundTxSigningJob() {_uniqueStorage()._directFromCpfpRefundTxSigningJob = nil}
 
-  /// Additional on-chain UTXOs for non-static deposits with multiple UTXOs.
-  /// All additional UTXOs must pay to the same deposit address as on_chain_utxo.
-  /// For multi-UTXO deposits, all UTXOs (primary + additional) must be confirmed
-  /// on-chain before finalization. The root_tx_signing_job.additional_inputs must
-  /// contain one InputSigningData per additional UTXO, in the same order.
   var additionalOnChainUtxos: [Spark_UTXO] {
     get {_storage._additionalOnChainUtxos}
     set {_uniqueStorage()._additionalOnChainUtxos = newValue}
@@ -2278,14 +2279,11 @@ struct Spark_FinalizeDepositTreeCreationRequest: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-///*
-/// FinalizeDepositTreeCreationResponse is the response to the request to finalize the tree creation for a tree root node.
 struct Spark_FinalizeDepositTreeCreationResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// the root node of the created tree
   var rootNode: Spark_TreeNode {
     get {_rootNode ?? Spark_TreeNode()}
     set {_rootNode = newValue}
@@ -2302,32 +2300,26 @@ struct Spark_FinalizeDepositTreeCreationResponse: Sendable {
   fileprivate var _rootNode: Spark_TreeNode? = nil
 }
 
-///*
-/// TreeNode represents a node on the tree.
 struct Spark_TreeNode: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The id of the node.
   var id: String {
     get {_storage._id}
     set {_uniqueStorage()._id = newValue}
   }
 
-  /// The id of the tree for this node .
   var treeID: String {
     get {_storage._treeID}
     set {_uniqueStorage()._treeID = newValue}
   }
 
-  /// The value that this node holds.
   var value: UInt64 {
     get {_storage._value}
     set {_uniqueStorage()._value = newValue}
   }
 
-  /// The id of the parent node.
   var parentNodeID: String {
     get {_storage._parentNodeID ?? String()}
     set {_uniqueStorage()._parentNodeID = newValue}
@@ -2337,37 +2329,31 @@ struct Spark_TreeNode: @unchecked Sendable {
   /// Clears the value of `parentNodeID`. Subsequent reads from it will return its default value.
   mutating func clearParentNodeID() {_uniqueStorage()._parentNodeID = nil}
 
-  /// The cpfp transaction of the node, this transaction is to pay to the same address as the node.
   var nodeTx: Data {
     get {_storage._nodeTx}
     set {_uniqueStorage()._nodeTx = newValue}
   }
 
-  /// The refund transaction of the node, this transaction is to pay to the user.
   var refundTx: Data {
     get {_storage._refundTx}
     set {_uniqueStorage()._refundTx = newValue}
   }
 
-  /// This vout is the vout to spend the previous transaction, which is in the parent node.
   var vout: UInt32 {
     get {_storage._vout}
     set {_uniqueStorage()._vout = newValue}
   }
 
-  /// The verifying public key of the node.
   var verifyingPublicKey: Data {
     get {_storage._verifyingPublicKey}
     set {_uniqueStorage()._verifyingPublicKey = newValue}
   }
 
-  /// The identity public key of the owner of the node.
   var ownerIdentityPublicKey: Data {
     get {_storage._ownerIdentityPublicKey}
     set {_uniqueStorage()._ownerIdentityPublicKey = newValue}
   }
 
-  /// The signing keyshare information of the node on the SE side.
   var signingKeyshare: Spark_SigningKeyshare {
     get {_storage._signingKeyshare ?? Spark_SigningKeyshare()}
     set {_uniqueStorage()._signingKeyshare = newValue}
@@ -2377,19 +2363,16 @@ struct Spark_TreeNode: @unchecked Sendable {
   /// Clears the value of `signingKeyshare`. Subsequent reads from it will return its default value.
   mutating func clearSigningKeyshare() {_uniqueStorage()._signingKeyshare = nil}
 
-  /// The status of the node.
   var status: String {
     get {_storage._status}
     set {_uniqueStorage()._status = newValue}
   }
 
-  /// The network of the node.
   var network: Spark_Network {
     get {_storage._network}
     set {_uniqueStorage()._network = newValue}
   }
 
-  /// The creation time of the node.
   var createdTime: SwiftProtobuf.Google_Protobuf_Timestamp {
     get {_storage._createdTime ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
     set {_uniqueStorage()._createdTime = newValue}
@@ -2399,7 +2382,6 @@ struct Spark_TreeNode: @unchecked Sendable {
   /// Clears the value of `createdTime`. Subsequent reads from it will return its default value.
   mutating func clearCreatedTime() {_uniqueStorage()._createdTime = nil}
 
-  /// The latest update time of the node.
   var updatedTime: SwiftProtobuf.Google_Protobuf_Timestamp {
     get {_storage._updatedTime ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
     set {_uniqueStorage()._updatedTime = newValue}
@@ -2409,35 +2391,39 @@ struct Spark_TreeNode: @unchecked Sendable {
   /// Clears the value of `updatedTime`. Subsequent reads from it will return its default value.
   mutating func clearUpdatedTime() {_uniqueStorage()._updatedTime = nil}
 
-  /// The signing public key of the owner of the node.
   var ownerSigningPublicKey: Data {
     get {_storage._ownerSigningPublicKey}
     set {_uniqueStorage()._ownerSigningPublicKey = newValue}
   }
 
-  /// The direct transaction of the node, this transaction is for the watchtower to broadcast.
   var directTx: Data {
     get {_storage._directTx}
     set {_uniqueStorage()._directTx = newValue}
   }
 
-  /// The refund transaction of the node, this transaction is to pay to the user.
   var directRefundTx: Data {
     get {_storage._directRefundTx}
     set {_uniqueStorage()._directRefundTx = newValue}
   }
 
-  /// The refund transaction of the node, this transaction is to pay to the user.
   var directFromCpfpRefundTx: Data {
     get {_storage._directFromCpfpRefundTx}
     set {_uniqueStorage()._directFromCpfpRefundTx = newValue}
   }
 
-  /// The status of the node as a typed enum.
   var treenodeStatus: Spark_TreeNodeStatus {
     get {_storage._treenodeStatus}
     set {_uniqueStorage()._treenodeStatus = newValue}
   }
+
+  var decompositionAttestation: Spark_DecompositionAttestation {
+    get {_storage._decompositionAttestation ?? Spark_DecompositionAttestation()}
+    set {_uniqueStorage()._decompositionAttestation = newValue}
+  }
+  /// Returns true if `decompositionAttestation` has been explicitly set.
+  var hasDecompositionAttestation: Bool {_storage._decompositionAttestation != nil}
+  /// Clears the value of `decompositionAttestation`. Subsequent reads from it will return its default value.
+  mutating func clearDecompositionAttestation() {_uniqueStorage()._decompositionAttestation = nil}
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2446,17 +2432,13 @@ struct Spark_TreeNode: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-///*
-/// FinalizeNodeSignaturesRequest is the request to finalize the signatures for a node.
 struct Spark_FinalizeNodeSignaturesRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The intent of the signature.
   var intent: Common_SignatureIntent = .creation
 
-  /// The signatures for the node.
   var nodeSignatures: [Spark_NodeSignatures] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -2464,14 +2446,11 @@ struct Spark_FinalizeNodeSignaturesRequest: Sendable {
   init() {}
 }
 
-///*
-/// FinalizeNodeSignaturesResponse is the response to the request to finalize the signatures for a node.
 struct Spark_FinalizeNodeSignaturesResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The nodes that are finalized.
   var nodes: [Spark_TreeNode] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -2479,19 +2458,13 @@ struct Spark_FinalizeNodeSignaturesResponse: Sendable {
   init() {}
 }
 
-///*
-/// SecretShare is a secret share of a secret, using Feldman VSS.
-/// The secret share is in the field of secp256k1 scalar field.
 struct Spark_SecretShare: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The secret share.
   var secretShare: Data = Data()
 
-  /// The proofs for the secret share. They are the compressed public keys in secp256k1 curve.
-  /// proofs[0] is the public key of the secret, while proofs[1..n] are the public key of the polynomial.
   var proofs: [Data] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -2499,17 +2472,38 @@ struct Spark_SecretShare: Sendable {
   init() {}
 }
 
-///*
-/// SecretProof is the proof for a secret share using Feldman VSS.
-/// The proof is the compressed public keys in secp256k1 curve.
 struct Spark_SecretProof: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The proofs for the secret share.
-  /// proofs[0] is the public key of the secret, while proofs[1..n] are the public key of the polynomial.
   var proofs: [Data] = []
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+struct Spark_FeeBumpLadder: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var rungTableVersion: UInt32 = 0
+
+  var rungs: [Spark_FeeBumpRung] = []
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+struct Spark_FeeBumpRung: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var signedTx: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2550,6 +2544,15 @@ struct Spark_LeafRefundTxSigningJob: Sendable {
   /// Clears the value of `directFromCpfpRefundTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearDirectFromCpfpRefundTxSigningJob() {self._directFromCpfpRefundTxSigningJob = nil}
 
+  var refundLadder: Spark_FeeBumpLadder {
+    get {_refundLadder ?? Spark_FeeBumpLadder()}
+    set {_refundLadder = newValue}
+  }
+  /// Returns true if `refundLadder` has been explicitly set.
+  var hasRefundLadder: Bool {self._refundLadder != nil}
+  /// Clears the value of `refundLadder`. Subsequent reads from it will return its default value.
+  mutating func clearRefundLadder() {self._refundLadder = nil}
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
@@ -2557,6 +2560,7 @@ struct Spark_LeafRefundTxSigningJob: Sendable {
   fileprivate var _refundTxSigningJob: Spark_SigningJob? = nil
   fileprivate var _directRefundTxSigningJob: Spark_SigningJob? = nil
   fileprivate var _directFromCpfpRefundTxSigningJob: Spark_SigningJob? = nil
+  fileprivate var _refundLadder: Spark_FeeBumpLadder? = nil
 }
 
 struct Spark_UserSignedTxSigningJob: Sendable {
@@ -2568,8 +2572,6 @@ struct Spark_UserSignedTxSigningJob: Sendable {
 
   var signingPublicKey: Data = Data()
 
-  /// CPFP Refund Tx that is created when the User signs refunds. It spends the
-  /// node transaction to the receiver.
   var rawTx: Data = Data()
 
   var signingNonceCommitment: Common_SigningCommitment {
@@ -2592,16 +2594,18 @@ struct Spark_UserSignedTxSigningJob: Sendable {
   /// Clears the value of `signingCommitments`. Subsequent reads from it will return its default value.
   mutating func clearSigningCommitments() {self._signingCommitments = nil}
 
-  /// Additional inputs for multi-UTXO root transactions. Each entry carries
-  /// the signing data for one additional root tx input (inputs 1..N).
-  /// Input 0 uses the fields above for backward compatibility.
   var additionalInputs: [Spark_InputSigningData] = []
 
-  /// Multiparty (user-side MPC) senders only: per-sub-user FROST
-  /// contributions in place of the single-signer pair
-  /// (signing_nonce_commitment, user_signature). Exactly one of the two
-  /// forms may be present.
   var subuserContributions: [Spark_SubUserSigningContribution] = []
+
+  var refundLadder: Spark_FeeBumpLadder {
+    get {_refundLadder ?? Spark_FeeBumpLadder()}
+    set {_refundLadder = newValue}
+  }
+  /// Returns true if `refundLadder` has been explicitly set.
+  var hasRefundLadder: Bool {self._refundLadder != nil}
+  /// Clears the value of `refundLadder`. Subsequent reads from it will return its default value.
+  mutating func clearRefundLadder() {self._refundLadder = nil}
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2609,16 +2613,14 @@ struct Spark_UserSignedTxSigningJob: Sendable {
 
   fileprivate var _signingNonceCommitment: Common_SigningCommitment? = nil
   fileprivate var _signingCommitments: Spark_SigningCommitments? = nil
+  fileprivate var _refundLadder: Spark_FeeBumpLadder? = nil
 }
 
-/// InputSigningData carries the per-input signing data for additional root tx
-/// inputs in a multi-UTXO deposit.
 struct Spark_InputSigningData: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The user's nonce commitment for this input's FROST signing round.
   var signingNonceCommitment: Common_SigningCommitment {
     get {_signingNonceCommitment ?? Common_SigningCommitment()}
     set {_signingNonceCommitment = newValue}
@@ -2630,7 +2632,6 @@ struct Spark_InputSigningData: Sendable {
 
   var userSignature: Data = Data()
 
-  /// The SE (Signing Entity) operators' nonce commitments for this input, keyed by operator identifier.
   var signingCommitments: Spark_SigningCommitments {
     get {_signingCommitments ?? Spark_SigningCommitments()}
     set {_signingCommitments = newValue}
@@ -2712,8 +2713,6 @@ struct Spark_StartTransferRequest: @unchecked Sendable {
     set {_uniqueStorage()._ownerIdentityPublicKey = newValue}
   }
 
-  /// This field is used for swap and coop exits. Regular transfers must use
-  /// the transfer_package field.
   var leavesToSend: [Spark_LeafRefundTxSigningJob] {
     get {_storage._leavesToSend}
     set {_uniqueStorage()._leavesToSend = newValue}
@@ -2733,8 +2732,6 @@ struct Spark_StartTransferRequest: @unchecked Sendable {
   /// Clears the value of `expiryTime`. Subsequent reads from it will return its default value.
   mutating func clearExpiryTime() {_uniqueStorage()._expiryTime = nil}
 
-  /// This field is required for transfers of type "transfer". If this field
-  /// is set, the leaves_to_send and key_tweak_proofs will be ignored.
   var transferPackage: Spark_TransferPackage {
     get {_storage._transferPackage ?? Spark_TransferPackage()}
     set {_uniqueStorage()._transferPackage = newValue}
@@ -2744,7 +2741,6 @@ struct Spark_StartTransferRequest: @unchecked Sendable {
   /// Clears the value of `transferPackage`. Subsequent reads from it will return its default value.
   mutating func clearTransferPackage() {_uniqueStorage()._transferPackage = nil}
 
-  /// The invoice this transfer pays.
   var sparkInvoice: String {
     get {_storage._sparkInvoice}
     set {_uniqueStorage()._sparkInvoice = newValue}
@@ -2796,12 +2792,8 @@ struct Spark_SenderTransferPackage: Sendable {
   /// Clears the value of `transferPackage`. Subsequent reads from it will return its default value.
   mutating func clearTransferPackage() {self._transferPackage = nil}
 
-  /// The transfer package contains leaves that may be meant for multiple receivers.
-  /// This maps leaf_id to receiver_identity_public_key for each leaf.
   var receiverIdentityPublicKeys: Dictionary<String,Data> = [:]
 
-  /// This sender's strict-DER, low-S ECDSA signature over the transfer_manifest
-  /// hash, made with its identity key.
   var manifestHashSignature: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -2811,8 +2803,6 @@ struct Spark_SenderTransferPackage: Sendable {
   fileprivate var _transferPackage: Spark_TransferPackage? = nil
 }
 
-/// Request to transfer leaves from multiple senders to multiple receivers
-/// in a single atomic operation.
 struct Spark_StartTransferV3Request: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -2820,10 +2810,8 @@ struct Spark_StartTransferV3Request: Sendable {
 
   var transferID: String = String()
 
-  /// One entry per sender. Leaf IDs must be disjoint across entries.
   var senderPackages: [Spark_SenderTransferPackage] = []
 
-  /// Expiry time for the entire transfer
   var expiryTime: SwiftProtobuf.Google_Protobuf_Timestamp {
     get {_expiryTime ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
     set {_expiryTime = newValue}
@@ -2833,8 +2821,6 @@ struct Spark_StartTransferV3Request: Sendable {
   /// Clears the value of `expiryTime`. Subsequent reads from it will return its default value.
   mutating func clearExpiryTime() {self._expiryTime = nil}
 
-  /// Every sender contributing leaves must include a `manifest_hash_signature` over
-  /// the hash of this manifest with their `SenderTransferPackage`.
   var transferManifest: Spark_TransferManifest {
     get {_transferManifest ?? Spark_TransferManifest()}
     set {_transferManifest = newValue}
@@ -2852,36 +2838,23 @@ struct Spark_StartTransferV3Request: Sendable {
   fileprivate var _transferManifest: Spark_TransferManifest? = nil
 }
 
-///*
-/// TransferPackage is a package of leaves to send and key tweaks to send.
-/// This is in the improved send transfer flow where the sender can send the transfer in one call to
-/// the coordinator SO.
 struct Spark_TransferPackage: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The leaves to send, with user signed cpfp refunds and signing package.
   var leavesToSend: [Spark_UserSignedTxSigningJob] = []
 
-  /// The map of SO identifier to ciphertext of SendLeafTweaks.
   var keyTweakPackage: Dictionary<String,Data> = [:]
 
-  /// The signature of user to prove that the key_tweak_package is not tampered.
   var userSignature: Data = Data()
 
-  /// The leaves to send, with user signed direct refunds and signing package.
   var directLeavesToSend: [Spark_UserSignedTxSigningJob] = []
 
-  /// The leaves to send, with user signed direct from cpfp refunds and signing package.
   var directFromCpfpLeavesToSend: [Spark_UserSignedTxSigningJob] = []
 
-  /// The hash variant to use for computing the transfer package signing payload.
   var hashVariant: Spark_HashVariant = .unspecified
 
-  /// Present when this transfer spends via a delegate decomposition (Spark
-  /// Pull). Bound into the V3 signing payload so every SO can check the
-  /// delegate's intent (amount and recipients) against the cited grant.
   var delegationIntent: Spark_DelegationIntent {
     get {_delegationIntent ?? Spark_DelegationIntent()}
     set {_delegationIntent = newValue}
@@ -2898,11 +2871,6 @@ struct Spark_TransferPackage: Sendable {
   fileprivate var _delegationIntent: Spark_DelegationIntent? = nil
 }
 
-/// DelegationIntent binds a delegated (Spark Pull) transfer to the grant it
-/// spends under, the delegate authorizing it, and the exact amounts flowing to
-/// each receiver. It is bound into the V3 transfer-package signing payload so no
-/// SO co-signs a delegate spend that exceeds or diverges from what the delegate
-/// signed for.
 struct Spark_DelegationIntent: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -2910,12 +2878,10 @@ struct Spark_DelegationIntent: Sendable {
 
   var grantID: String = String()
 
-  /// The acting spender's identity key (authorized on the grant).
   var spenderIdentityPublicKey: Data = Data()
 
   var totalAmountSats: UInt64 = 0
 
-  /// Hex-encoded receiver identity public key -> sats delivered to that receiver.
   var receiverAmountsSats: Dictionary<String,UInt64> = [:]
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -2955,7 +2921,6 @@ struct Spark_SendLeafKeyTweak: Sendable {
 
   var secretCipher: Data = Data()
 
-  /// Signature over Sha256(leaf_id||transfer_id||secret_cipher).
   var sig: Spark_SendLeafKeyTweak.OneOf_Sig? = nil
 
   var signature: Data {
@@ -2980,9 +2945,10 @@ struct Spark_SendLeafKeyTweak: Sendable {
 
   var directFromCpfpRefundSignature: Data = Data()
 
+  var payerProof: Data = Data()
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  /// Signature over Sha256(leaf_id||transfer_id||secret_cipher).
   enum OneOf_Sig: Equatable, Sendable {
     case signature(Data)
     case typedSignature(Common_Signature)
@@ -2994,17 +2960,13 @@ struct Spark_SendLeafKeyTweak: Sendable {
   fileprivate var _secretShareTweak: Spark_SecretShare? = nil
 }
 
-/// A transfer-send submission from a multiparty sender. Single-sender only.
 struct Spark_StartTransferMpcRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Must equal mpc_transfer_package.authorization.transfer_id.
   var transferID: String = String()
 
-  /// The sender group's identity public key. Must match the authenticated
-  /// session identity.
   var ownerIdentityPublicKey: Data = Data()
 
   var mpcTransferPackage: Spark_MpcTransferPackage {
@@ -3023,25 +2985,15 @@ struct Spark_StartTransferMpcRequest: Sendable {
   fileprivate var _mpcTransferPackage: Spark_MpcTransferPackage? = nil
 }
 
-/// The MPC analogue of TransferPackage: per-leaf material travels in the clear
-/// once for all operators (it is non-confidential), sealing moves to sub-share
-/// granularity, and the single-signer user_signature + hash_variant pair is
-/// replaced by the group-signed TransferAuthorization.
 struct Spark_MpcTransferPackage: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The leaf-id sets here, in the signing jobs, and in authorization.leaves
-  /// must all be identical.
   var leaves: [Spark_MpcSendLeaf] = []
 
-  /// Sealed key-tweak sub-shares: exactly one entry per operator in the
-  /// cluster, keyed by operator identifier, readable only by that operator.
   var keyTweaks: Dictionary<String,Spark_MpcOperatorShares> = [:]
 
-  /// Refund-tx signing jobs in multi-sub-user form: subuser_contributions
-  /// populated, the single-signer pair absent.
   var leavesToSend: [Spark_UserSignedTxSigningJob] = []
 
   var directLeavesToSend: [Spark_UserSignedTxSigningJob] = []
@@ -3057,10 +3009,6 @@ struct Spark_MpcTransferPackage: Sendable {
   /// Clears the value of `authorization`. Subsequent reads from it will return its default value.
   mutating func clearAuthorization() {self._authorization = nil}
 
-  /// The participating sub-users' Shamir positions: >= 1, strictly
-  /// ascending. The single participant set for the whole submission; every
-  /// per-sub-user list in this package aligns to it (entry i belongs to
-  /// positions[i]).
   var positions: [UInt32] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -3070,11 +3018,6 @@ struct Spark_MpcTransferPackage: Sendable {
   fileprivate var _authorization: Spark_TransferAuthorization? = nil
 }
 
-/// Public (non-sealed) per-leaf sender material. secret_cipher and signature
-/// carry the same semantics and byte formats as their SendLeafKeyTweak
-/// counterparts; only the carrier message differs. Refund authorization is not
-/// carried here — it travels as the sub-users' FROST signing contributions in
-/// the per-leaf signing jobs.
 struct Spark_MpcSendLeaf: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -3082,18 +3025,10 @@ struct Spark_MpcSendLeaf: Sendable {
 
   var leafID: String = String()
 
-  /// Feldman commitment vectors, aligned to the package positions.
   var subuserCommitments: [Spark_SubUserCommitment] = []
 
-  /// ECIES encryption of the transfer mask to the receiver's identity public
-  /// key — byte-identical to SendLeafKeyTweak.secret_cipher.
   var secretCipher: Data = Data()
 
-  /// Sender identity signature over Sha256(leaf_id||transfer_id||secret_cipher),
-  /// verified by the receiver. Scheme-tagged so a multiparty sender may sign
-  /// by threshold-Schnorr (FROST); a deployed single-party receiver verifies
-  /// ECDSA only, so any sender — multiparty or not — that cannot assume a
-  /// scheme-aware receiver should sign ECDSA.
   var signature: Common_Signature {
     get {_signature ?? Common_Signature()}
     set {_signature = newValue}
@@ -3103,6 +3038,8 @@ struct Spark_MpcSendLeaf: Sendable {
   /// Clears the value of `signature`. Subsequent reads from it will return its default value.
   mutating func clearSignature() {self._signature = nil}
 
+  var payerProof: Data = Data()
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
@@ -3110,15 +3047,11 @@ struct Spark_MpcSendLeaf: Sendable {
   fileprivate var _signature: Common_Signature? = nil
 }
 
-/// One sub-user's Feldman commitment vector for one leaf's key-tweak resharing.
 struct Spark_SubUserCommitment: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The coefficient commitments of the sub-user's resharing polynomial,
-  /// constant term first; length equals the operator group's signing
-  /// threshold.
   var proofs: [Data] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -3126,9 +3059,6 @@ struct Spark_SubUserCommitment: Sendable {
   init() {}
 }
 
-/// All sealed key-tweak sub-shares destined for one operator, aligned to the
-/// package positions. Per-leaf coverage is validated after unsealing (the leaf
-/// structure is inside the ciphertext).
 struct Spark_MpcOperatorShares: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -3141,12 +3071,6 @@ struct Spark_MpcOperatorShares: Sendable {
   init() {}
 }
 
-/// One sub-user's key-tweak sub-shares for one operator, across all leaves,
-/// ECIES encrypted by the sub-user directly to that operator's identity public
-/// key — the user-side coordinator routes it but cannot read it. The plaintext
-/// is a serialized MpcSealedSharePayload. No further slot binding is needed: a
-/// blob moved to another operator fails to decrypt, and one moved to another
-/// position slot fails validation against that slot's signed commitments.
 struct Spark_MpcSealedShare: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -3159,18 +3083,13 @@ struct Spark_MpcSealedShare: Sendable {
   init() {}
 }
 
-/// The plaintext of MpcSealedShare.ecies.
 struct Spark_MpcSealedSharePayload: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Must equal the enclosing submission's transfer_id: pins the sub-shares
-  /// to one transfer even if resharing material is ever reused across
-  /// transfers.
   var transferID: String = String()
 
-  /// One entry per leaf being sent.
   var leafShares: [Spark_MpcLeafSubShare] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -3178,7 +3097,6 @@ struct Spark_MpcSealedSharePayload: Sendable {
   init() {}
 }
 
-/// One leaf's sub-share within a sealed payload.
 struct Spark_MpcLeafSubShare: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -3186,8 +3104,6 @@ struct Spark_MpcLeafSubShare: Sendable {
 
   var leafID: String = String()
 
-  /// The sub-share scalar: the sub-user's resharing polynomial evaluated at
-  /// the operator's identifier.
   var secretShare: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -3195,28 +3111,17 @@ struct Spark_MpcLeafSubShare: Sendable {
   init() {}
 }
 
-/// The group-signed statement of intent for a multiparty send. It names every
-/// fact the submission commits; operators verify each named fact against state
-/// they independently hold or rebuild, aborting on any mismatch.
 struct Spark_TransferAuthorization: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Must equal the enclosing request's transfer_id.
   var transferID: String = String()
 
-  /// One entry per leaf being sent.
   var leaves: [Spark_LeafAuthorization] = []
 
-  /// Digest over the BIP-341 sighashes of all leaves' refund transactions
-  /// (all three variants) — the sighash commits to every spending-relevant
-  /// field while staying invariant to unsigned-tx serialization freedom.
-  /// Operators recompute it from transactions they rebuild; the construction
-  /// is fixed by the operator-side verifier.
   var refundSighashesDigest: Data = Data()
 
-  /// The transfer's expiry. Nanos must be 0.
   var expiryTime: SwiftProtobuf.Google_Protobuf_Timestamp {
     get {_expiryTime ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
     set {_expiryTime = newValue}
@@ -3226,13 +3131,6 @@ struct Spark_TransferAuthorization: Sendable {
   /// Clears the value of `expiryTime`. Subsequent reads from it will return its default value.
   mutating func clearExpiryTime() {self._expiryTime = nil}
 
-  /// The sender group's identity-key threshold signature, over a
-  /// domain-separated structured hash binding this authorization's fields,
-  /// the package's participant positions, and each leaf's commitment vectors
-  /// and secret_cipher — and thereby, since Feldman commitments fix the
-  /// sub-shares they commit to, the contents of every operator's sealed
-  /// key-tweak slice. The exact construction is fixed by the operator-side
-  /// verifier. Scheme-tagged: operators accept ECDSA or Schnorr.
   var signature: Common_Signature {
     get {_signature ?? Common_Signature()}
     set {_signature = newValue}
@@ -3250,7 +3148,6 @@ struct Spark_TransferAuthorization: Sendable {
   fileprivate var _signature: Common_Signature? = nil
 }
 
-/// The signed per-leaf facts of a TransferAuthorization.
 struct Spark_LeafAuthorization: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -3258,18 +3155,12 @@ struct Spark_LeafAuthorization: Sendable {
 
   var leafID: String = String()
 
-  /// The leaf's value in satoshis.
   var amountSats: UInt64 = 0
 
-  /// The leaf's current owner signing public key.
   var ownerSigningPublicKey: Data = Data()
 
-  /// Commitment to the leaf's transfer mask (mask * G).
   var maskCommitment: Data = Data()
 
-  /// Who can claim this leaf. Per-leaf so multi-receiver MPC sends are a
-  /// later validation relaxation rather than a schema change; initial
-  /// validation requires all leaves to name the same receiver.
   var receiverIdentityPublicKey: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -3277,10 +3168,6 @@ struct Spark_LeafAuthorization: Sendable {
   init() {}
 }
 
-/// One sub-user's FROST contribution to one refund-tx signing job, aligned to
-/// the package positions. There is deliberately no client-side pre-aggregation
-/// into one user pair: every contributing sub-user's nonce commitment must be
-/// visible to the operators' aggregator.
 struct Spark_SubUserSigningContribution: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -3295,8 +3182,6 @@ struct Spark_SubUserSigningContribution: Sendable {
   /// Clears the value of `nonceCommitment`. Subsequent reads from it will return its default value.
   mutating func clearNonceCommitment() {self._nonceCommitment = nil}
 
-  /// 32-byte FROST signature share scalar, with the signer's within-group
-  /// Lagrange coefficient already applied.
   var partialSignature: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -3370,7 +3255,6 @@ struct Spark_FinalizeTransferResponse: Sendable {
   fileprivate var _transfer: Spark_Transfer? = nil
 }
 
-/// Per-receiver summary within a Transfer response.
 struct Spark_TransferReceiver: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -3400,7 +3284,6 @@ struct Spark_TransferReceiver: Sendable {
   fileprivate var _completionTime: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
 }
 
-/// Per-sender summary within a Transfer response.
 struct Spark_TransferSender: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -3425,11 +3308,13 @@ struct Spark_Transfer: @unchecked Sendable {
     set {_uniqueStorage()._id = newValue}
   }
 
+  /// NOTE: This field was marked as deprecated in the .proto file.
   var senderIdentityPublicKey: Data {
     get {_storage._senderIdentityPublicKey}
     set {_uniqueStorage()._senderIdentityPublicKey = newValue}
   }
 
+  /// NOTE: This field was marked as deprecated in the .proto file.
   var receiverIdentityPublicKey: Data {
     get {_storage._receiverIdentityPublicKey}
     set {_uniqueStorage()._receiverIdentityPublicKey = newValue}
@@ -3440,6 +3325,7 @@ struct Spark_Transfer: @unchecked Sendable {
     set {_uniqueStorage()._status = newValue}
   }
 
+  /// NOTE: This field was marked as deprecated in the .proto file.
   var totalValue: UInt64 {
     get {_storage._totalValue}
     set {_uniqueStorage()._totalValue = newValue}
@@ -3502,6 +3388,11 @@ struct Spark_Transfer: @unchecked Sendable {
     set {_uniqueStorage()._senders = newValue}
   }
 
+  var spenderIdentityPublicKey: Data {
+    get {_storage._spenderIdentityPublicKey}
+    set {_uniqueStorage()._spenderIdentityPublicKey = newValue}
+  }
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
@@ -3555,6 +3446,10 @@ struct Spark_TransferLeaf: Sendable {
 
   var transferSenderID: String = String()
 
+  var pendingOwnerSigningPublicKey: Data = Data()
+
+  var payerProof: Data = Data()
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   enum OneOf_Sig: Equatable, Sendable {
@@ -3568,22 +3463,17 @@ struct Spark_TransferLeaf: Sendable {
   fileprivate var _leaf: Spark_TreeNode? = nil
 }
 
-/// Describes how a transfer redistributes value across its senders and receivers.
 struct Spark_TransferManifest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Manifest format version.
   var version: UInt32 = 0
 
-  /// The transfer this manifest describes (uuid_v7).
   var transferID: String = String()
 
-  /// The network this transfer operates within.
   var network: Spark_Network = .unspecified
 
-  /// The transfer's refund timelock.
   var transferExpiryTime: SwiftProtobuf.Google_Protobuf_Timestamp {
     get {_transferExpiryTime ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
     set {_transferExpiryTime = newValue}
@@ -3593,13 +3483,10 @@ struct Spark_TransferManifest: Sendable {
   /// Clears the value of `transferExpiryTime`. Subsequent reads from it will return its default value.
   mutating func clearTransferExpiryTime() {self._transferExpiryTime = nil}
 
-  /// Directed (sender -> receiver) gross amounts — the value movement.
   var edges: [Spark_ManifestEdge] = []
 
-  /// Per-component fee breakdown.
   var fees: [Spark_FeeComponent] = []
 
-  /// When the SSP's quote expires.
   var quoteExpiryTime: SwiftProtobuf.Google_Protobuf_Timestamp {
     get {_quoteExpiryTime ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
     set {_quoteExpiryTime = newValue}
@@ -3617,7 +3504,6 @@ struct Spark_TransferManifest: Sendable {
   fileprivate var _quoteExpiryTime: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
 }
 
-/// An amount as absolute sats, or as basis points of what the sats amounts leave behind.
 struct Spark_ManifestAmount: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -3633,7 +3519,6 @@ struct Spark_ManifestAmount: Sendable {
     set {amount = .sats(newValue)}
   }
 
-  /// Basis points of the gross less every sats-denominated edge.
   var bps: UInt32 {
     get {
       if case .bps(let v)? = amount {return v}
@@ -3646,7 +3531,6 @@ struct Spark_ManifestAmount: Sendable {
 
   enum OneOf_Amount: Equatable, Sendable {
     case sats(UInt64)
-    /// Basis points of the gross less every sats-denominated edge.
     case bps(UInt32)
 
   }
@@ -3654,7 +3538,6 @@ struct Spark_ManifestAmount: Sendable {
   init() {}
 }
 
-/// One directed amount from a sender to a receiver.
 struct Spark_ManifestEdge: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -3680,7 +3563,6 @@ struct Spark_ManifestEdge: Sendable {
   fileprivate var _amount: Spark_ManifestAmount? = nil
 }
 
-/// One fee: category, amount, and receiver.
 struct Spark_FeeComponent: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -3688,7 +3570,6 @@ struct Spark_FeeComponent: Sendable {
 
   var source: Spark_FeeSource = .unspecified
 
-  /// markup split role
   var role: Spark_FeeRole = .unspecified
 
   var amount: Spark_ManifestAmount {
@@ -3732,7 +3613,6 @@ struct Spark_TransferFilter: Sendable {
     set {participant = .senderIdentityPublicKey(newValue)}
   }
 
-  /// This will include transfers where this public key is the sender or receiver.
   var senderOrReceiverIdentityPublicKey: Data {
     get {
       if case .senderOrReceiverIdentityPublicKey(let v)? = participant {return v}
@@ -3753,11 +3633,14 @@ struct Spark_TransferFilter: Sendable {
 
   var statuses: [Spark_TransferStatus] = []
 
+  var includeAllParticipants: Bool = false
+
   var order: Spark_Order = .descending
+
+  var onlySparkInvoicePayments: Bool = false
 
   var timeFilter: Spark_TransferFilter.OneOf_TimeFilter? = nil
 
-  /// Filter transfers created strictly after this timestamp (exclusive)
   var createdAfter: SwiftProtobuf.Google_Protobuf_Timestamp {
     get {
       if case .createdAfter(let v)? = timeFilter {return v}
@@ -3766,7 +3649,6 @@ struct Spark_TransferFilter: Sendable {
     set {timeFilter = .createdAfter(newValue)}
   }
 
-  /// Filter transfers created strictly before this timestamp (exclusive)
   var createdBefore: SwiftProtobuf.Google_Protobuf_Timestamp {
     get {
       if case .createdBefore(let v)? = timeFilter {return v}
@@ -3780,15 +3662,12 @@ struct Spark_TransferFilter: Sendable {
   enum OneOf_Participant: Equatable, Sendable {
     case receiverIdentityPublicKey(Data)
     case senderIdentityPublicKey(Data)
-    /// This will include transfers where this public key is the sender or receiver.
     case senderOrReceiverIdentityPublicKey(Data)
 
   }
 
   enum OneOf_TimeFilter: Equatable, Sendable {
-    /// Filter transfers created strictly after this timestamp (exclusive)
     case createdAfter(SwiftProtobuf.Google_Protobuf_Timestamp)
-    /// Filter transfers created strictly before this timestamp (exclusive)
     case createdBefore(SwiftProtobuf.Google_Protobuf_Timestamp)
 
   }
@@ -3810,7 +3689,6 @@ struct Spark_QueryTransfersResponse: Sendable {
   init() {}
 }
 
-/// Deliberately narrow by-ID shape; no participant/status/type/pagination filters.
 struct Spark_QueryTransfersByIdRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -3862,31 +3740,21 @@ struct Spark_ClaimLeafKeyTweaks: Sendable {
   init() {}
 }
 
-///*
-/// ClaimPackage is a package of leaves to claim and key tweaks to apply.
-/// This is in the improved claim transfer flow where the receiver can claim the transfer in one call
-/// to the coordinator SO, similar to how TransferPackage works for the sender.
 struct Spark_ClaimPackage: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The leaves to claim, with user signed cpfp refunds and signing package.
   var leavesToClaim: [Spark_UserSignedTxSigningJob] = []
 
-  /// The map of SO identifier to serialized ClaimLeafKeyTweaks.
   var keyTweakPackage: Dictionary<String,Data> = [:]
 
-  /// The signature of user to prove that the key_tweak_package is not tampered.
   var userSignature: Data = Data()
 
-  /// The leaves to claim, with user signed direct refunds and signing package.
   var directLeavesToClaim: [Spark_UserSignedTxSigningJob] = []
 
-  /// The leaves to claim, with user signed direct from cpfp refunds and signing package.
   var directFromCpfpLeavesToClaim: [Spark_UserSignedTxSigningJob] = []
 
-  /// The hash variant to use for computing the claim package signing payload.
   var hashVariant: Spark_HashVariant = .unspecified
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -3912,11 +3780,47 @@ struct Spark_ClaimTransferRequest: Sendable {
   /// Clears the value of `claimPackage`. Subsequent reads from it will return its default value.
   mutating func clearClaimPackage() {self._claimPackage = nil}
 
+  var landing: Spark_LandingExtension {
+    get {_landing ?? Spark_LandingExtension()}
+    set {_landing = newValue}
+  }
+  /// Returns true if `landing` has been explicitly set.
+  var hasLanding: Bool {self._landing != nil}
+  /// Clears the value of `landing`. Subsequent reads from it will return its default value.
+  mutating func clearLanding() {self._landing = nil}
+
+  var receiveKeyOwnerSignature: Data {
+    get {_receiveKeyOwnerSignature ?? Data()}
+    set {_receiveKeyOwnerSignature = newValue}
+  }
+  /// Returns true if `receiveKeyOwnerSignature` has been explicitly set.
+  var hasReceiveKeyOwnerSignature: Bool {self._receiveKeyOwnerSignature != nil}
+  /// Clears the value of `receiveKeyOwnerSignature`. Subsequent reads from it will return its default value.
+  mutating func clearReceiveKeyOwnerSignature() {self._receiveKeyOwnerSignature = nil}
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
 
   fileprivate var _claimPackage: Spark_ClaimPackage? = nil
+  fileprivate var _landing: Spark_LandingExtension? = nil
+  fileprivate var _receiveKeyOwnerSignature: Data? = nil
+}
+
+struct Spark_LandingExtension: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var grantID: String = String()
+
+  var kind: Spark_LandingKind = .unspecified
+
+  var spenderIdentityPublicKey: Data = Data()
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
 }
 
 struct Spark_ClaimTransferResponse: Sendable {
@@ -3932,6 +3836,8 @@ struct Spark_ClaimTransferResponse: Sendable {
   var hasTransfer: Bool {self._transfer != nil}
   /// Clears the value of `transfer`. Subsequent reads from it will return its default value.
   mutating func clearTransfer() {self._transfer = nil}
+
+  var decompositionAttestations: [Spark_LeafDecompositionAttestations] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -3984,35 +3890,6 @@ struct Spark_ClaimTransferSignRefundsResponse: Sendable {
   init() {}
 }
 
-struct Spark_StorePreimageShareRequest: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  var paymentHash: Data = Data()
-
-  var preimageShare: Spark_SecretShare {
-    get {_preimageShare ?? Spark_SecretShare()}
-    set {_preimageShare = newValue}
-  }
-  /// Returns true if `preimageShare` has been explicitly set.
-  var hasPreimageShare: Bool {self._preimageShare != nil}
-  /// Clears the value of `preimageShare`. Subsequent reads from it will return its default value.
-  mutating func clearPreimageShare() {self._preimageShare = nil}
-
-  var threshold: UInt32 = 0
-
-  var invoiceString: String = String()
-
-  var userIdentityPublicKey: Data = Data()
-
-  var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  init() {}
-
-  fileprivate var _preimageShare: Spark_SecretShare? = nil
-}
-
 struct Spark_StorePreimageShareV2Request: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -4020,7 +3897,6 @@ struct Spark_StorePreimageShareV2Request: Sendable {
 
   var paymentHash: Data = Data()
 
-  /// SO identifier -> ECIES-encrypted SecretShare protobuf
   var encryptedPreimageShares: Dictionary<String,Data> = [:]
 
   var threshold: UInt32 = 0
@@ -4051,19 +3927,26 @@ struct Spark_GetSigningCommitmentsRequest: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The node IDs for which to get signing commitments.
   var nodeIds: [String] = []
 
-  /// The number of signing commitments to get per node ID.
   var count: UInt32 = 0
 
-  /// Alternative to passing the node IDs: the number of node IDs for which to get signing commitments.
-  /// Either `node_ids` or `node_id_count` should be passed, but not both.
   var nodeIDCount: UInt32 = 0
+
+  var delegationPath: Spark_DelegationPathSelector {
+    get {_delegationPath ?? Spark_DelegationPathSelector()}
+    set {_delegationPath = newValue}
+  }
+  /// Returns true if `delegationPath` has been explicitly set.
+  var hasDelegationPath: Bool {self._delegationPath != nil}
+  /// Clears the value of `delegationPath`. Subsequent reads from it will return its default value.
+  mutating func clearDelegationPath() {self._delegationPath = nil}
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
+
+  fileprivate var _delegationPath: Spark_DelegationPathSelector? = nil
 }
 
 struct Spark_GetSigningCommitmentsResponse: Sendable {
@@ -4071,11 +3954,6 @@ struct Spark_GetSigningCommitmentsResponse: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// A list of signing commitments for each requested node ID. The signing commitments will be
-  /// ordered in the same order as the requested node IDs, repeated for the number of commitments
-  /// requested. For example, if node_ids = [A, B] and count = 2, the response will contain:
-  ///
-  /// [commitment_A1, commitment_B1, commitment_A2, commitment_B2]
   var signingCommitments: [Spark_RequestedSigningCommitments] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -4088,8 +3966,6 @@ struct Spark_SigningCommitments: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// A map of signing operator ID (i.e. 000...01) to the signing commitment provided by that
-  /// operator.
   var signingCommitments: Dictionary<String,Common_SigningCommitment> = [:]
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -4167,11 +4043,7 @@ struct Spark_InitiatePreimageSwapRequest: Sendable {
 
   enum Reason: SwiftProtobuf.Enum, Swift.CaseIterable {
     typealias RawValue = Int
-
-    /// The associated lightning service is sending the payment.
     case send // = 0
-
-    /// The associated lightning service is receiving the payment.
     case receive // = 1
     case UNRECOGNIZED(Int)
 
@@ -4209,7 +4081,6 @@ struct Spark_InitiatePreimageSwapRequest: Sendable {
   fileprivate var _transferRequest: Spark_StartTransferRequest? = nil
 }
 
-/// The preimage swap whose transfer_manifest the operator binds.
 struct Spark_InitiatePreimageSwapV4Request: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -4234,15 +4105,11 @@ struct Spark_InitiatePreimageSwapV4Request: @unchecked Sendable {
     set {_uniqueStorage()._reason = newValue}
   }
 
-  /// Owns this invoice's preimage share and attests to the quoted terms. Not necessarily a
-  /// payee: a delegated receive pays a wallet that never signed anything.
   var attestorIdentityPublicKey: Data {
     get {_storage._attestorIdentityPublicKey}
     set {_uniqueStorage()._attestorIdentityPublicKey = newValue}
   }
 
-  /// The attestor's signature over the quote envelope under QuoteRole.ATTESTOR, whose target
-  /// binds payment_hash. Required on REASON_RECEIVE, unset on REASON_SEND.
   var attestorSignature: Data {
     get {_storage._attestorSignature}
     set {_uniqueStorage()._attestorSignature = newValue}
@@ -4433,7 +4300,6 @@ struct Spark_RefreshTimelockSigningResult: Sendable {
   /// Clears the value of `signingResult`. Subsequent reads from it will return its default value.
   mutating func clearSigningResult() {self._signingResult = nil}
 
-  /// Should maybe just be a part of SigningResult?
   var verifyingKey: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -4514,6 +4380,15 @@ struct Spark_ExtendLeafRequest: @unchecked Sendable {
   var hasDirectFromCpfpRefundTxSigningJob: Bool {_storage._directFromCpfpRefundTxSigningJob != nil}
   /// Clears the value of `directFromCpfpRefundTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearDirectFromCpfpRefundTxSigningJob() {_uniqueStorage()._directFromCpfpRefundTxSigningJob = nil}
+
+  var refundLadder: Spark_FeeBumpLadder {
+    get {_storage._refundLadder ?? Spark_FeeBumpLadder()}
+    set {_uniqueStorage()._refundLadder = newValue}
+  }
+  /// Returns true if `refundLadder` has been explicitly set.
+  var hasRefundLadder: Bool {_storage._refundLadder != nil}
+  /// Clears the value of `refundLadder`. Subsequent reads from it will return its default value.
+  mutating func clearRefundLadder() {_uniqueStorage()._refundLadder = nil}
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -4644,8 +4519,6 @@ struct Spark_PrepareTreeAddressRequest: Sendable {
     set {source = .onChainUtxo(newValue)}
   }
 
-  /// The tx on this node is to spend the source's utxo.
-  /// The user's public key should already be registered with the SE for the root node.
   var node: Spark_AddressRequestNode {
     get {_node ?? Spark_AddressRequestNode()}
     set {_node = newValue}
@@ -4719,7 +4592,6 @@ struct Spark_CreationNode: @unchecked Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// This is the cpfp tx that spends the parent node's output.
   var nodeTxSigningJob: Spark_SigningJob {
     get {_storage._nodeTxSigningJob ?? Spark_SigningJob()}
     set {_uniqueStorage()._nodeTxSigningJob = newValue}
@@ -4729,7 +4601,6 @@ struct Spark_CreationNode: @unchecked Sendable {
   /// Clears the value of `nodeTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearNodeTxSigningJob() {_uniqueStorage()._nodeTxSigningJob = nil}
 
-  /// The refund tx can only exist if there's no children.
   var refundTxSigningJob: Spark_SigningJob {
     get {_storage._refundTxSigningJob ?? Spark_SigningJob()}
     set {_uniqueStorage()._refundTxSigningJob = newValue}
@@ -4739,13 +4610,11 @@ struct Spark_CreationNode: @unchecked Sendable {
   /// Clears the value of `refundTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearRefundTxSigningJob() {_uniqueStorage()._refundTxSigningJob = nil}
 
-  /// The children will spend the output of the node's tx. Vout is the index of the child.
   var children: [Spark_CreationNode] {
     get {_storage._children}
     set {_uniqueStorage()._children = newValue}
   }
 
-  /// This is the direct tx that spends the parent node's output.
   var directNodeTxSigningJob: Spark_SigningJob {
     get {_storage._directNodeTxSigningJob ?? Spark_SigningJob()}
     set {_uniqueStorage()._directNodeTxSigningJob = newValue}
@@ -4755,7 +4624,6 @@ struct Spark_CreationNode: @unchecked Sendable {
   /// Clears the value of `directNodeTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearDirectNodeTxSigningJob() {_uniqueStorage()._directNodeTxSigningJob = nil}
 
-  /// The direct refund tx can only exist if there's no children.
   var directRefundTxSigningJob: Spark_SigningJob {
     get {_storage._directRefundTxSigningJob ?? Spark_SigningJob()}
     set {_uniqueStorage()._directRefundTxSigningJob = newValue}
@@ -4765,7 +4633,6 @@ struct Spark_CreationNode: @unchecked Sendable {
   /// Clears the value of `directRefundTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearDirectRefundTxSigningJob() {_uniqueStorage()._directRefundTxSigningJob = nil}
 
-  /// The direct from cpfp refund tx can only exist if there's no children.
   var directFromCpfpRefundTxSigningJob: Spark_SigningJob {
     get {_storage._directFromCpfpRefundTxSigningJob ?? Spark_SigningJob()}
     set {_uniqueStorage()._directFromCpfpRefundTxSigningJob = newValue}
@@ -4774,6 +4641,15 @@ struct Spark_CreationNode: @unchecked Sendable {
   var hasDirectFromCpfpRefundTxSigningJob: Bool {_storage._directFromCpfpRefundTxSigningJob != nil}
   /// Clears the value of `directFromCpfpRefundTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearDirectFromCpfpRefundTxSigningJob() {_uniqueStorage()._directFromCpfpRefundTxSigningJob = nil}
+
+  var refundLadder: Spark_FeeBumpLadder {
+    get {_storage._refundLadder ?? Spark_FeeBumpLadder()}
+    set {_uniqueStorage()._refundLadder = newValue}
+  }
+  /// Returns true if `refundLadder` has been explicitly set.
+  var hasRefundLadder: Bool {_storage._refundLadder != nil}
+  /// Clears the value of `refundLadder`. Subsequent reads from it will return its default value.
+  mutating func clearRefundLadder() {_uniqueStorage()._refundLadder = nil}
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -4805,7 +4681,6 @@ struct Spark_CreateTreeRequest: Sendable {
     set {source = .onChainUtxo(newValue)}
   }
 
-  /// The node should contain the tx that spends the source's utxo.
   var node: Spark_CreationNode {
     get {_node ?? Spark_CreationNode()}
     set {_node = newValue}
@@ -4815,7 +4690,6 @@ struct Spark_CreateTreeRequest: Sendable {
   /// Clears the value of `node`. Subsequent reads from it will return its default value.
   mutating func clearNode() {self._node = nil}
 
-  /// The owner of the tree.
   var userIdentityPublicKey: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -4954,7 +4828,6 @@ struct Spark_PreimageRequestWithTransfer: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Preimage request data
   var paymentHash: Data = Data()
 
   var receiverIdentityPubkey: Data = Data()
@@ -4970,7 +4843,6 @@ struct Spark_PreimageRequestWithTransfer: Sendable {
   /// Clears the value of `createdTime`. Subsequent reads from it will return its default value.
   mutating func clearCreatedTime() {self._createdTime = nil}
 
-  /// Associated transfer (if exists)
   var transfer: Spark_Transfer {
     get {_transfer ?? Spark_Transfer()}
     set {_transfer = newValue}
@@ -4980,7 +4852,6 @@ struct Spark_PreimageRequestWithTransfer: Sendable {
   /// Clears the value of `transfer`. Subsequent reads from it will return its default value.
   mutating func clearTransfer() {self._transfer = nil}
 
-  /// Preimage data (if available)
   var preimage: Data {
     get {_preimage ?? Data()}
     set {_preimage = newValue}
@@ -4990,7 +4861,6 @@ struct Spark_PreimageRequestWithTransfer: Sendable {
   /// Clears the value of `preimage`. Subsequent reads from it will return its default value.
   mutating func clearPreimage() {self._preimage = nil}
 
-  /// The identity public key of the sender can potentially be null for old preimage requests.
   var senderIdentityPubkey: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -5020,15 +4890,12 @@ struct Spark_QueryHtlcRequest: Sendable {
   /// Clears the value of `status`. Subsequent reads from it will return its default value.
   mutating func clearStatus() {self._status = nil}
 
-  /// defaults to 100 if not set.
   var limit: Int64 = 0
 
-  /// defaults to 0 if not set.
   var offset: Int64 = 0
 
   var transferIds: [String] = []
 
-  /// defaults to PREIMAGE_REQUEST_ROLE_RECEIVER if not set.
   var matchRole: Spark_PreimageRequestRole = .receiver
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -5045,7 +4912,6 @@ struct Spark_QueryHtlcResponse: Sendable {
 
   var preimageRequests: [Spark_PreimageRequestWithTransfer] = []
 
-  /// defaults to -1 if there are no more results
   var offset: Int64 = 0
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -5063,6 +4929,8 @@ struct Spark_ProvidePreimageRequest: Sendable {
   var preimage: Data = Data()
 
   var identityPublicKey: Data = Data()
+
+  var transferID: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -5125,6 +4993,39 @@ struct Spark_QueryPreimageResponse: Sendable {
   fileprivate var _preimage: Data? = nil
 }
 
+struct Spark_QueryTransferPreimageRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var transferID: String = String()
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+struct Spark_QueryTransferPreimageResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var preimage: Data {
+    get {_preimage ?? Data()}
+    set {_preimage = newValue}
+  }
+  /// Returns true if `preimage` has been explicitly set.
+  var hasPreimage: Bool {self._preimage != nil}
+  /// Clears the value of `preimage`. Subsequent reads from it will return its default value.
+  mutating func clearPreimage() {self._preimage = nil}
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _preimage: Data? = nil
+}
+
 struct Spark_TreeNodeIds: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -5166,7 +5067,6 @@ struct Spark_QueryNodesRequest: Sendable {
 
   var offset: Int64 = 0
 
-  /// Does not check network when querying by node_ids
   var network: Spark_Network = .unspecified
 
   var statuses: [Spark_TreeNodeStatus] = []
@@ -5231,9 +5131,6 @@ struct Spark_CancelTransferResponse: Sendable {
   fileprivate var _transfer: Spark_Transfer? = nil
 }
 
-///*
-/// Returns a list of addresses that can be used in express deposit flow.
-/// Excludes static deposit addresses.
 struct Spark_QueryUnusedDepositAddressesRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -5243,10 +5140,8 @@ struct Spark_QueryUnusedDepositAddressesRequest: Sendable {
 
   var network: Spark_Network = .unspecified
 
-  /// defaults to 100 if not set.
   var limit: Int64 = 0
 
-  /// defaults to 0 if not set.
   var offset: Int64 = 0
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -5267,7 +5162,6 @@ struct Spark_QueryStaticDepositAddressesRequest: Sendable {
 
   var offset: Int64 = 0
 
-  /// Optional filter. When specified, only the DepositAddress with this address is returned.
   var depositAddress: String {
     get {_depositAddress ?? String()}
     set {_depositAddress = newValue}
@@ -5277,7 +5171,6 @@ struct Spark_QueryStaticDepositAddressesRequest: Sendable {
   /// Clears the value of `depositAddress`. Subsequent reads from it will return its default value.
   mutating func clearDepositAddress() {self._depositAddress = nil}
 
-  /// The hash variant to use for computing the proof of possession message hash.
   var hashVariant: Spark_HashVariant = .unspecified
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -5331,7 +5224,6 @@ struct Spark_QueryUnusedDepositAddressesResponse: Sendable {
 
   var depositAddresses: [Spark_DepositAddressQueryResult] = []
 
-  /// defaults to -1 if there are no more results
   var offset: Int64 = 0
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -5403,6 +5295,8 @@ struct Spark_SparkAddress: Sendable {
   var hasSignature: Bool {self._signature != nil}
   /// Clears the value of `signature`. Subsequent reads from it will return its default value.
   mutating func clearSignature() {self._signature = nil}
+
+  var delegatedReceive: Bool = false
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -5516,7 +5410,6 @@ struct Spark_TokensPayment: Sendable {
   /// Clears the value of `tokenIdentifier`. Subsequent reads from it will return its default value.
   mutating func clearTokenIdentifier() {self._tokenIdentifier = nil}
 
-  /// variable length uint128
   var amount: Data {
     get {_amount ?? Data()}
     set {_amount = newValue}
@@ -5548,9 +5441,6 @@ struct Spark_InitiateStaticDepositUtxoRefundRequest: Sendable {
   /// Clears the value of `onChainUtxo`. Subsequent reads from it will return its default value.
   mutating func clearOnChainUtxo() {self._onChainUtxo = nil}
 
-  /// A package that is used for signing L1 Bitcoin transactions using FROST.
-  /// SE consumes it to return SigningResult structure, that is used by the user to
-  /// construct the final signature for the refund Bitcoin transaction.
   var refundTxSigningJob: Spark_SigningJob {
     get {_refundTxSigningJob ?? Spark_SigningJob()}
     set {_refundTxSigningJob = newValue}
@@ -5560,23 +5450,8 @@ struct Spark_InitiateStaticDepositUtxoRefundRequest: Sendable {
   /// Clears the value of `refundTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearRefundTxSigningJob() {self._refundTxSigningJob = nil}
 
-  /// Signature of a user statement that authorises the SE to initiate a static
-  /// deposit utxo refund to the user.
-  ///
-  /// The user statement is constructed by concatenating the following fields in order:
-  /// 1. Action name: "claim_static_deposit" (UTF-8 string)
-  /// 2. Network: lowercase network name (e.g., "bitcoin", "testnet") (UTF-8 string)
-  /// 3. Transaction ID: hex-encoded UTXO transaction ID (UTF-8 string)
-  /// 4. Output index: UTXO output index (vout) as 4-byte unsigned integer (little-endian)
-  /// 5. Request type: 2 for refund (1-byte unsigned integer, little-endian)
-  /// 6. Credit amount: amount of satoshis to credit as 8-byte unsigned integer (little-endian)
-  /// 7. Signing payload: sighash of spend transaction (UTF-8 string)
-  ///
-  /// The concatenated payload is then hashed with SHA-256, and the resulting hash
-  /// is signed using ECDSA with the user's identity private key to produce this signature.
   var userSignature: Data = Data()
 
-  /// Optional: which hash variant was used to create user_signature.
   var hashVariant: Spark_HashVariant = .unspecified
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -5592,7 +5467,6 @@ struct Spark_InitiateStaticDepositUtxoRefundResponse: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The FROST signing results which must be aggregated by the user to complete signing
   var refundTxSigningResult: Spark_SigningResult {
     get {_refundTxSigningResult ?? Spark_SigningResult()}
     set {_refundTxSigningResult = newValue}
@@ -5756,31 +5630,6 @@ struct Spark_ExitingTree: Sendable {
   fileprivate var _userSigningCommitment: Common_SigningCommitment? = nil
 }
 
-struct Spark_ExitSingleNodeTreeSigningResult: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  var treeID: String = String()
-
-  var signingResult: Spark_SigningResult {
-    get {_signingResult ?? Spark_SigningResult()}
-    set {_signingResult = newValue}
-  }
-  /// Returns true if `signingResult` has been explicitly set.
-  var hasSigningResult: Bool {self._signingResult != nil}
-  /// Clears the value of `signingResult`. Subsequent reads from it will return its default value.
-  mutating func clearSigningResult() {self._signingResult = nil}
-
-  var verifyingKey: Data = Data()
-
-  var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  init() {}
-
-  fileprivate var _signingResult: Spark_SigningResult? = nil
-}
-
 struct Spark_BitcoinTransactionOutput: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -5795,49 +5644,13 @@ struct Spark_BitcoinTransactionOutput: Sendable {
   init() {}
 }
 
-struct Spark_ExitSingleNodeTreesRequest: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  var ownerIdentityPublicKey: Data = Data()
-
-  var exitingTrees: [Spark_ExitingTree] = []
-
-  var rawTx: Data = Data()
-
-  var previousOutputs: [Spark_BitcoinTransactionOutput] = []
-
-  var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  init() {}
-}
-
-struct Spark_ExitSingleNodeTreesResponse: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  var signingResults: [Spark_ExitSingleNodeTreeSigningResult] = []
-
-  var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  init() {}
-}
-
 struct Spark_RecoverWatchtowerExitedLeafRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The leaf to recover. Must be owned by the authenticated caller and be
-  /// WATCHTOWER_EXITED, or WATCHTOWER_EXIT_RECOVERED to re-sign.
   var leafID: String = String()
 
-  /// The recovery transaction, plus the caller's FROST nonce commitment. Its
-  /// single input names the outpoint being recovered, which the SE checks
-  /// against its own record of the leaf. The destination is unconstrained: the
-  /// SE's shares are useless without the caller's own.
   var recoveryTxSigningJob: Spark_SigningJob {
     get {_recoveryTxSigningJob ?? Spark_SigningJob()}
     set {_recoveryTxSigningJob = newValue}
@@ -5847,22 +5660,6 @@ struct Spark_RecoverWatchtowerExitedLeafRequest: Sendable {
   /// Clears the value of `recoveryTxSigningJob`. Subsequent reads from it will return its default value.
   mutating func clearRecoveryTxSigningJob() {self._recoveryTxSigningJob = nil}
 
-  /// Signature of a statement authorising this recovery, under the leaf owner's
-  /// identity key. Required in addition to the session: the operator-internal
-  /// channel carrying this to the other SOs has none, so it is the only
-  /// evidence of intent that survives the hop.
-  ///
-  /// The statement is the SHA-256 of, concatenated in order:
-  /// 1. Action name: "recover_watchtower_exited_leaf" (UTF-8 string)
-  /// 2. Network: the upper-case network name, e.g. "MAINNET" or "REGTEST"
-  ///   (UTF-8 string). Note this differs from the lower-case, Bitcoin-style
-  ///   naming the static deposit statements use.
-  /// 3. Leaf ID: the leaf's UUID in canonical hyphenated form (UTF-8 string)
-  /// 4. Signing payload: the recovery transaction's sighash (32 bytes)
-  ///
-  /// Signed with ECDSA using the owner's identity private key. Because the
-  /// sighash is part of the statement, each re-signed transaction needs its own
-  /// signature — an earlier authorisation cannot be replayed onto a new one.
   var userSignature: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -5877,8 +5674,6 @@ struct Spark_RecoverWatchtowerExitedLeafResponse: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The SE's FROST shares over the recovery transaction's sighash. Aggregate
-  /// with the caller's own share under verifying_key to finish the signature.
   var recoveryTxSigningResult: Spark_SigningResult {
     get {_recoveryTxSigningResult ?? Spark_SigningResult()}
     set {_recoveryTxSigningResult = newValue}
@@ -5888,8 +5683,6 @@ struct Spark_RecoverWatchtowerExitedLeafResponse: Sendable {
   /// Clears the value of `recoveryTxSigningResult`. Subsequent reads from it will return its default value.
   mutating func clearRecoveryTxSigningResult() {self._recoveryTxSigningResult = nil}
 
-  /// The leaf's verifying public key: the FROST aggregate of the SE keyshare
-  /// and the owner's signing key, which is what the recovered output pays to.
   var verifyingKey: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -6050,7 +5843,6 @@ struct Spark_QuerySparkInvoicesRequest: Sendable {
 
   var offset: Int64 = 0
 
-  /// returns the status for the provided list of spark invoices.
   var invoice: [String] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -6139,7 +5931,6 @@ struct Spark_InitiateSwapPrimaryTransferRequest: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Transfer with refunds and key tweaks signed
   var transfer: Spark_StartTransferRequest {
     get {_transfer ?? Spark_StartTransferRequest()}
     set {_transfer = newValue}
@@ -6149,8 +5940,6 @@ struct Spark_InitiateSwapPrimaryTransferRequest: Sendable {
   /// Clears the value of `transfer`. Subsequent reads from it will return its default value.
   mutating func clearTransfer() {self._transfer = nil}
 
-  /// Adaptor public keys to verify the signatures of refunds for the primary
-  /// transfer in the swap
   var adaptorPublicKeys: Spark_AdaptorPublicKeyPackage {
     get {_adaptorPublicKeys ?? Spark_AdaptorPublicKeyPackage()}
     set {_adaptorPublicKeys = newValue}
@@ -6191,10 +5980,6 @@ struct Spark_InitiateSwapPrimaryTransferResponse: Sendable {
   fileprivate var _transfer: Spark_Transfer? = nil
 }
 
-/// Adaptor public key is derived from the secret `t` using formula:
-/// ```text
-/// T = t * G
-/// ```
 struct Spark_AdaptorPublicKeyPackage: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -6205,6 +5990,8 @@ struct Spark_AdaptorPublicKeyPackage: Sendable {
   var directAdaptorPublicKey: Data = Data()
 
   var directFromCpfpAdaptorPublicKey: Data = Data()
+
+  var adaptorV2: Bool = false
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -6333,83 +6120,147 @@ struct Spark_QueryWalletSettingResponse: Sendable {
   fileprivate var _walletSetting: Spark_WalletSetting? = nil
 }
 
-/// DelegationGrant is the owner-signed policy object for Spark Pull. It defines a
-/// single delegate key path (one decomposition per leaf) and the set of
-/// authorized spenders (e.g. merchants) allowed to spend on it, each fenced by
-/// its own limits. Every SO validates it independently at signing time.
-///
-/// Authorization is a policy layer: multiple spenders share one delegate path, so
-/// adding merchant N+1 is a metering record, not a new key ceremony. This keeps
-/// the related-key FROST surface bounded to one delegate decomposition per leaf.
-struct Spark_DelegationGrant: Sendable {
+struct Spark_DelegationGrant: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var grantID: String = String()
+  var grantID: String {
+    get {_storage._grantID}
+    set {_uniqueStorage()._grantID = newValue}
+  }
 
-  /// Owner's root identity key. Signs grants, spender changes, and revocations;
-  /// never shared.
-  var ownerIdentityPublicKey: Data = Data()
+  var ownerIdentityPublicKey: Data {
+    get {_storage._ownerIdentityPublicKey}
+    set {_uniqueStorage()._ownerIdentityPublicKey = newValue}
+  }
 
-  /// Authorized spenders on this grant's delegate path, each with its own caps
-  /// and (server-side) meter. max_items is a wire-level hard bound; the
-  /// effective policy cap is the (lower) per-grant spender quota knob.
-  var spenders: [Spark_DelegationSpender] = []
+  var spenders: [Spark_DelegationSpender] {
+    get {_storage._spenders}
+    set {_uniqueStorage()._spenders = newValue}
+  }
 
-  /// Wall-clock expiry, matching existing expiry precedent.
   var expiryTime: SwiftProtobuf.Google_Protobuf_Timestamp {
-    get {_expiryTime ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
-    set {_expiryTime = newValue}
+    get {_storage._expiryTime ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
+    set {_uniqueStorage()._expiryTime = newValue}
   }
   /// Returns true if `expiryTime` has been explicitly set.
-  var hasExpiryTime: Bool {self._expiryTime != nil}
+  var hasExpiryTime: Bool {_storage._expiryTime != nil}
   /// Clears the value of `expiryTime`. Subsequent reads from it will return its default value.
-  mutating func clearExpiryTime() {self._expiryTime = nil}
+  mutating func clearExpiryTime() {_uniqueStorage()._expiryTime = nil}
 
-  var scopeTransfer: Bool = false
+  var scopeTransfer: Bool {
+    get {_storage._scopeTransfer}
+    set {_uniqueStorage()._scopeTransfer = newValue}
+  }
 
-  var scopeRenew: Bool = false
+  var scopeRenew: Bool {
+    get {_storage._scopeRenew}
+    set {_uniqueStorage()._scopeRenew = newValue}
+  }
 
-  var scopeClaim: Bool = false
+  var scopeClaim: Bool {
+    get {_storage._scopeClaim}
+    set {_uniqueStorage()._scopeClaim = newValue}
+  }
 
-  /// Flat fee (sats) the delegate settlement must pay the fee collector.
-  var feeFlatSats: UInt64 = 0
+  var feeFlatSats: UInt64 {
+    get {_storage._feeFlatSats}
+    set {_uniqueStorage()._feeFlatSats = newValue}
+  }
 
   var feeCollectorIdentityPublicKey: Data {
-    get {_feeCollectorIdentityPublicKey ?? Data()}
-    set {_feeCollectorIdentityPublicKey = newValue}
+    get {_storage._feeCollectorIdentityPublicKey ?? Data()}
+    set {_uniqueStorage()._feeCollectorIdentityPublicKey = newValue}
   }
   /// Returns true if `feeCollectorIdentityPublicKey` has been explicitly set.
-  var hasFeeCollectorIdentityPublicKey: Bool {self._feeCollectorIdentityPublicKey != nil}
+  var hasFeeCollectorIdentityPublicKey: Bool {_storage._feeCollectorIdentityPublicKey != nil}
   /// Clears the value of `feeCollectorIdentityPublicKey`. Subsequent reads from it will return its default value.
-  mutating func clearFeeCollectorIdentityPublicKey() {self._feeCollectorIdentityPublicKey = nil}
+  mutating func clearFeeCollectorIdentityPublicKey() {_uniqueStorage()._feeCollectorIdentityPublicKey = nil}
 
-  /// Monotonic version; owner-signed re-versions supersede lower versions.
-  var version: UInt64 = 0
+  var version: UInt64 {
+    get {_storage._version}
+    set {_uniqueStorage()._version = newValue}
+  }
 
-  /// ECDSA DER signature (64-73 bytes) by owner_identity_public_key over the
-  /// grant statement (see common.CreateDelegationGrantStatement).
-  var ownerSignature: Data = Data()
+  var ownerSignature: Data {
+    get {_storage._ownerSignature}
+    set {_uniqueStorage()._ownerSignature = newValue}
+  }
 
-  /// Output-only: server-populated grant status. Ignored on create requests.
-  var status: Spark_DelegationStatus = .unspecified
+  var status: Spark_DelegationStatus {
+    get {_storage._status}
+    set {_uniqueStorage()._status = newValue}
+  }
 
-  /// Bitcoin network this grant applies to. Bound into the signed statement, so
-  /// it must ride the wire message; carried here rather than the request so it
-  /// is echoed back on query.
-  var network: Spark_Network = .unspecified
+  var network: Spark_Network {
+    get {_storage._network}
+    set {_uniqueStorage()._network = newValue}
+  }
+
+  var scopeReceive: Bool {
+    get {_storage._scopeReceive}
+    set {_uniqueStorage()._scopeReceive = newValue}
+  }
+
+  var receiving: Spark_ReceivingTemplate {
+    get {_storage._receiving ?? Spark_ReceivingTemplate()}
+    set {_uniqueStorage()._receiving = newValue}
+  }
+  /// Returns true if `receiving` has been explicitly set.
+  var hasReceiving: Bool {_storage._receiving != nil}
+  /// Clears the value of `receiving`. Subsequent reads from it will return its default value.
+  mutating func clearReceiving() {_uniqueStorage()._receiving = nil}
+
+  var scopeLightningSend: Bool {
+    get {_storage._scopeLightningSend}
+    set {_uniqueStorage()._scopeLightningSend = newValue}
+  }
+
+  var createTime: SwiftProtobuf.Google_Protobuf_Timestamp {
+    get {_storage._createTime ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
+    set {_uniqueStorage()._createTime = newValue}
+  }
+  /// Returns true if `createTime` has been explicitly set.
+  var hasCreateTime: Bool {_storage._createTime != nil}
+  /// Clears the value of `createTime`. Subsequent reads from it will return its default value.
+  mutating func clearCreateTime() {_uniqueStorage()._createTime = nil}
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
 
-  fileprivate var _expiryTime: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
-  fileprivate var _feeCollectorIdentityPublicKey: Data? = nil
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-/// DelegationSpender is one authorized spender on a grant, with its own limits.
-/// The federation meters each spender independently.
+struct Spark_ReceivingTemplate: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var registrationID: String = String()
+
+  var registrationStatementHash: Data = Data()
+
+  var delegateBasePublicKey: Data = Data()
+
+  var cCommitments: [Data] = []
+
+  var cSharePackage: Dictionary<String,Data> = [:]
+
+  var pinnedSspIdentityPublicKey: Data = Data()
+
+  var swapFeeCapPerSwapSats: UInt64 = 0
+
+  var swapFeeBudgetSats: UInt64 = 0
+
+  var swapFeeSpentSats: UInt64 = 0
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
 struct Spark_DelegationSpender: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -6417,28 +6268,16 @@ struct Spark_DelegationSpender: Sendable {
 
   var spenderIdentityPublicKey: Data = Data()
 
-  /// Maximum sats a single delegated transaction by this spender may spend.
-  /// Must be 0 when per_tx_unlimited is true, and > 0 otherwise.
   var perTxCapSats: UInt64 = 0
 
-  /// Maximum sats this spender may spend within rolling_window_seconds.
-  /// Must be 0 when rolling_unlimited is true, and > 0 otherwise.
   var rollingLimitSats: UInt64 = 0
 
   var rollingWindowSeconds: UInt64 = 0
 
-  /// Output-only: server-populated spender status. Ignored on create/add
-  /// requests.
   var status: Spark_DelegationStatus = .unspecified
 
-  /// Waives the per-transaction ceiling for this spender. Bound into the
-  /// owner-signed grant / spender-add statements (v2); absent/false always
-  /// means bounded, so a stripped flag fails closed.
   var perTxUnlimited: Bool = false
 
-  /// Waives the rolling-window ceiling for this spender. The meter still
-  /// records spend within the window for observability. Bound into the
-  /// owner-signed statements (v2) like per_tx_unlimited.
   var rollingUnlimited: Bool = false
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -6497,11 +6336,8 @@ struct Spark_RevokeDelegationGrantRequest: Sendable {
 
   var ownerIdentityPublicKey: Data = Data()
 
-  /// Must match the current grant version; guards against unordered replays.
   var version: UInt64 = 0
 
-  /// ECDSA DER signature (64-73 bytes) by owner_identity_public_key over the
-  /// revoke statement (see common.CreateDelegationRevokeStatement).
   var ownerSignature: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -6537,7 +6373,6 @@ struct Spark_AddDelegationSpenderRequest: Sendable {
 
   var grantID: String = String()
 
-  /// The spender to authorize (caps included; status ignored).
   var spender: Spark_DelegationSpender {
     get {_spender ?? Spark_DelegationSpender()}
     set {_spender = newValue}
@@ -6547,11 +6382,8 @@ struct Spark_AddDelegationSpenderRequest: Sendable {
   /// Clears the value of `spender`. Subsequent reads from it will return its default value.
   mutating func clearSpender() {self._spender = nil}
 
-  /// Monotonic version for this spender change; guards unordered replays.
   var version: UInt64 = 0
 
-  /// ECDSA DER signature (64-73 bytes) by the grant owner over the spender-add
-  /// statement (see common.CreateDelegationSpenderAddStatement).
   var ownerSignature: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -6591,11 +6423,8 @@ struct Spark_RevokeDelegationSpenderRequest: Sendable {
 
   var spenderIdentityPublicKey: Data = Data()
 
-  /// Monotonic version for this spender change; guards unordered replays.
   var version: UInt64 = 0
 
-  /// ECDSA DER signature (64-73 bytes) by the grant owner over the
-  /// spender-revoke statement (see common.CreateDelegationSpenderRevokeStatement).
   var ownerSignature: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -6629,7 +6458,6 @@ struct Spark_QueryDelegationGrantsRequest: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Filter grants by the owner or the delegate identity key.
   var filter: Spark_QueryDelegationGrantsRequest.OneOf_Filter? = nil
 
   var ownerIdentityPublicKey: Data {
@@ -6648,9 +6476,12 @@ struct Spark_QueryDelegationGrantsRequest: Sendable {
     set {filter = .delegateIdentityPublicKey(newValue)}
   }
 
+  var limit: Int64 = 0
+
+  var offset: Int64 = 0
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  /// Filter grants by the owner or the delegate identity key.
   enum OneOf_Filter: Equatable, Sendable {
     case ownerIdentityPublicKey(Data)
     case delegateIdentityPublicKey(Data)
@@ -6660,7 +6491,6 @@ struct Spark_QueryDelegationGrantsRequest: Sendable {
   init() {}
 }
 
-/// DelegationGrantInfo pairs a grant with its current runtime metering state.
 struct Spark_DelegationGrantInfo: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -6675,8 +6505,6 @@ struct Spark_DelegationGrantInfo: Sendable {
   /// Clears the value of `grant`. Subsequent reads from it will return its default value.
   mutating func clearGrant() {self._grant = nil}
 
-  /// Hex-encoded spender identity public key -> sats spent within that
-  /// spender's current rolling window.
   var spentSatsBySpender: Dictionary<String,UInt64> = [:]
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -6693,14 +6521,89 @@ struct Spark_QueryDelegationGrantsResponse: Sendable {
 
   var grants: [Spark_DelegationGrantInfo] = []
 
+  var offset: Int64 = 0
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
 }
 
-/// LeafDecompositionInstall names one leaf and the delegate-path user signing
-/// public key (the "50") to register for it. The matching SE2 share is delivered
-/// encrypted per-SO in InstallLeafDecompositionsRequest.key_tweak_package.
+struct Spark_QueryDelegatedGrantRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var grantID: String = String()
+
+  var limit: Int64 = 0
+
+  var offset: Int64 = 0
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+struct Spark_DelegatedLeaf: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var leaf: Spark_TreeNode {
+    get {_leaf ?? Spark_TreeNode()}
+    set {_leaf = newValue}
+  }
+  /// Returns true if `leaf` has been explicitly set.
+  var hasLeaf: Bool {self._leaf != nil}
+  /// Clears the value of `leaf`. Subsequent reads from it will return its default value.
+  mutating func clearLeaf() {self._leaf = nil}
+
+  var delegateSigningPublicKey: Data = Data()
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _leaf: Spark_TreeNode? = nil
+}
+
+struct Spark_QueryDelegatedGrantResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var grant: Spark_DelegationGrant {
+    get {_grant ?? Spark_DelegationGrant()}
+    set {_grant = newValue}
+  }
+  /// Returns true if `grant` has been explicitly set.
+  var hasGrant: Bool {self._grant != nil}
+  /// Clears the value of `grant`. Subsequent reads from it will return its default value.
+  mutating func clearGrant() {self._grant = nil}
+
+  var spentSatsInWindow: UInt64 = 0
+
+  var windowResetsAt: SwiftProtobuf.Google_Protobuf_Timestamp {
+    get {_windowResetsAt ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
+    set {_windowResetsAt = newValue}
+  }
+  /// Returns true if `windowResetsAt` has been explicitly set.
+  var hasWindowResetsAt: Bool {self._windowResetsAt != nil}
+  /// Clears the value of `windowResetsAt`. Subsequent reads from it will return its default value.
+  mutating func clearWindowResetsAt() {self._windowResetsAt = nil}
+
+  var leaves: [Spark_DelegatedLeaf] = []
+
+  var offset: Int64 = 0
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _grant: Spark_DelegationGrant? = nil
+  fileprivate var _windowResetsAt: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
+}
+
 struct Spark_LeafDecompositionInstall: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -6724,18 +6627,10 @@ struct Spark_InstallLeafDecompositionsRequest: Sendable {
 
   var ownerIdentityPublicKey: Data = Data()
 
-  /// The effective batch cap is the (lower) max_install_batch knob, enforced
-  /// server-side on every SO.
   var installs: [Spark_LeafDecompositionInstall] = []
 
-  /// Map of SO identifier to the ECIES ciphertext of that SO's SendLeafKeyTweaks
-  /// batch for the delegate-path (SE2) share install. Mirrors
-  /// TransferPackage.key_tweak_package: each SO can only decrypt its own slice,
-  /// so the coordinator never sees another SO's plaintext shares.
   var keyTweakPackage: Dictionary<String,Data> = [:]
 
-  /// ECDSA DER signature (64-73 bytes) by owner_identity_public_key over the
-  /// install statement (see common.CreateDecompositionInstallStatement).
   var ownerSignature: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -6743,8 +6638,6 @@ struct Spark_InstallLeafDecompositionsRequest: Sendable {
   init() {}
 }
 
-/// InstallLeafDecompositionProgress reports whether a given operator has
-/// installed its delegate-path share for the request.
 struct Spark_InstallLeafDecompositionProgress: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -6765,6 +6658,422 @@ struct Spark_InstallLeafDecompositionsResponse: Sendable {
   // methods supported on all messages.
 
   var progress: [Spark_InstallLeafDecompositionProgress] = []
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+struct Spark_DecompositionAttestation: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var activeSecondaryCount: UInt32 = 0
+
+  var attestedAt: SwiftProtobuf.Google_Protobuf_Timestamp {
+    get {_attestedAt ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
+    set {_attestedAt = newValue}
+  }
+  /// Returns true if `attestedAt` has been explicitly set.
+  var hasAttestedAt: Bool {self._attestedAt != nil}
+  /// Clears the value of `attestedAt`. Subsequent reads from it will return its default value.
+  mutating func clearAttestedAt() {self._attestedAt = nil}
+
+  var operatorSignature: Data = Data()
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _attestedAt: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
+}
+
+struct Spark_OperatorDecompositionAttestation: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var operatorIdentifier: String = String()
+
+  var attestation: Spark_DecompositionAttestation {
+    get {_attestation ?? Spark_DecompositionAttestation()}
+    set {_attestation = newValue}
+  }
+  /// Returns true if `attestation` has been explicitly set.
+  var hasAttestation: Bool {self._attestation != nil}
+  /// Clears the value of `attestation`. Subsequent reads from it will return its default value.
+  mutating func clearAttestation() {self._attestation = nil}
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _attestation: Spark_DecompositionAttestation? = nil
+}
+
+struct Spark_LeafDecompositionAttestations: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var leafID: String = String()
+
+  var operatorAttestations: [Spark_OperatorDecompositionAttestation] = []
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+struct Spark_RegisterReceiveIdentityRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var registrationID: String = String()
+
+  var network: Spark_Network = .unspecified
+
+  var ownerIdentityPublicKey: Data = Data()
+
+  var receivePublicKey: Data = Data()
+
+  var receiveDelegateHalf: Data = Data()
+
+  var rXCommitments: [Data] = []
+
+  var ownerBasePublicKey: Data = Data()
+
+  var templateEpoch: UInt32 = 0
+
+  var rXSharePackage: Dictionary<String,Data> = [:]
+
+  var ownerSignature: Data = Data()
+
+  var receiveSignature: Data = Data()
+
+  var ownerBaseSignature: Data = Data()
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+struct Spark_ReceiveShare: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var secretShare: Data = Data()
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+struct Spark_RegisterReceiveIdentityResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var identity: Spark_ReceiveIdentity {
+    get {_identity ?? Spark_ReceiveIdentity()}
+    set {_identity = newValue}
+  }
+  /// Returns true if `identity` has been explicitly set.
+  var hasIdentity: Bool {self._identity != nil}
+  /// Clears the value of `identity`. Subsequent reads from it will return its default value.
+  mutating func clearIdentity() {self._identity = nil}
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _identity: Spark_ReceiveIdentity? = nil
+}
+
+struct Spark_ReceiveIdentity: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var registrationID: String = String()
+
+  var network: Spark_Network = .unspecified
+
+  var ownerIdentityPublicKey: Data = Data()
+
+  var receivePublicKey: Data = Data()
+
+  var receiveDelegateHalf: Data = Data()
+
+  var rXCommitments: [Data] = []
+
+  var ownerBasePublicKey: Data = Data()
+
+  var templateEpoch: UInt32 = 0
+
+  var status: Spark_ReceiveIdentityStatus = .unspecified
+
+  var ownerSignature: Data = Data()
+
+  var receiveSignature: Data = Data()
+
+  var ownerBaseSignature: Data = Data()
+
+  var operatorSignatures: Dictionary<String,Data> = [:]
+
+  var flowExecutionID: String = String()
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+struct Spark_QueryReceiveIdentityRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var ownerIdentityPublicKey: Data = Data()
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+struct Spark_QueryReceiveIdentityResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var identity: Spark_ReceiveIdentity {
+    get {_identity ?? Spark_ReceiveIdentity()}
+    set {_identity = newValue}
+  }
+  /// Returns true if `identity` has been explicitly set.
+  var hasIdentity: Bool {self._identity != nil}
+  /// Clears the value of `identity`. Subsequent reads from it will return its default value.
+  mutating func clearIdentity() {self._identity = nil}
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _identity: Spark_ReceiveIdentity? = nil
+}
+
+struct Spark_RequestReceiveDecryptionRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var grantID: String = String()
+
+  var transferID: String = String()
+
+  var leafID: String = String()
+
+  var ciphertextSha256: Data = Data()
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+struct Spark_RequestReceiveDecryptionResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var encryptedPartial: Data = Data()
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+struct Spark_ReceivePartial: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var operatorIdentifier: String = String()
+
+  var ephemeralPoint: Data = Data()
+
+  var partial: Data = Data()
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+struct Spark_QueryDelegatedLandingsRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var scope: Spark_QueryDelegatedLandingsRequest.OneOf_Scope? = nil
+
+  var ownerIdentityPublicKey: Data {
+    get {
+      if case .ownerIdentityPublicKey(let v)? = scope {return v}
+      return Data()
+    }
+    set {scope = .ownerIdentityPublicKey(newValue)}
+  }
+
+  var grantID: String {
+    get {
+      if case .grantID(let v)? = scope {return v}
+      return String()
+    }
+    set {scope = .grantID(newValue)}
+  }
+
+  var limit: UInt32 = 0
+
+  var offset: UInt32 = 0
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  enum OneOf_Scope: Equatable, Sendable {
+    case ownerIdentityPublicKey(Data)
+    case grantID(String)
+
+  }
+
+  init() {}
+}
+
+struct Spark_QueryDelegatedLandingsResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var landings: [Spark_DelegatedLanding] = []
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+struct Spark_DelegatedLanding: @unchecked Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var landingID: String {
+    get {_storage._landingID}
+    set {_uniqueStorage()._landingID = newValue}
+  }
+
+  var grantID: String {
+    get {_storage._grantID}
+    set {_uniqueStorage()._grantID = newValue}
+  }
+
+  var registrationID: String {
+    get {_storage._registrationID}
+    set {_uniqueStorage()._registrationID = newValue}
+  }
+
+  var network: Spark_Network {
+    get {_storage._network}
+    set {_uniqueStorage()._network = newValue}
+  }
+
+  var transferID: String {
+    get {_storage._transferID}
+    set {_uniqueStorage()._transferID = newValue}
+  }
+
+  var leafID: String {
+    get {_storage._leafID}
+    set {_uniqueStorage()._leafID = newValue}
+  }
+
+  var receivePublicKey: Data {
+    get {_storage._receivePublicKey}
+    set {_uniqueStorage()._receivePublicKey = newValue}
+  }
+
+  var templateEpoch: UInt32 {
+    get {_storage._templateEpoch}
+    set {_uniqueStorage()._templateEpoch = newValue}
+  }
+
+  var kind: Spark_LandingKind {
+    get {_storage._kind}
+    set {_uniqueStorage()._kind = newValue}
+  }
+
+  var h: Data {
+    get {_storage._h}
+    set {_uniqueStorage()._h = newValue}
+  }
+
+  var ownerPublicKey: Data {
+    get {_storage._ownerPublicKey}
+    set {_uniqueStorage()._ownerPublicKey = newValue}
+  }
+
+  var delegatePublicKey: Data {
+    get {_storage._delegatePublicKey}
+    set {_uniqueStorage()._delegatePublicKey = newValue}
+  }
+
+  var delegatePath: Bool {
+    get {_storage._delegatePath}
+    set {_uniqueStorage()._delegatePath = newValue}
+  }
+
+  var landedAt: SwiftProtobuf.Google_Protobuf_Timestamp {
+    get {_storage._landedAt ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
+    set {_uniqueStorage()._landedAt = newValue}
+  }
+  /// Returns true if `landedAt` has been explicitly set.
+  var hasLandedAt: Bool {_storage._landedAt != nil}
+  /// Clears the value of `landedAt`. Subsequent reads from it will return its default value.
+  mutating func clearLandedAt() {_uniqueStorage()._landedAt = nil}
+
+  var primaryTransferID: String {
+    get {_storage._primaryTransferID}
+    set {_uniqueStorage()._primaryTransferID = newValue}
+  }
+
+  var slot: UInt32 {
+    get {_storage._slot}
+    set {_uniqueStorage()._slot = newValue}
+  }
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+struct Spark_QueryDelegatedSendOutcomeRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var transferID: String = String()
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+struct Spark_QueryDelegatedSendOutcomeResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var outcome: Spark_DelegatedSendOutcome = .none
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -6807,6 +7116,10 @@ extension Spark_FeeRole: SwiftProtobuf._ProtoNameProviding {
   static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0FEE_ROLE_UNSPECIFIED\0\u{1}FEE_ROLE_AFFILIATE\0\u{1}FEE_ROLE_PARTNER\0\u{1}FEE_ROLE_LS\0")
 }
 
+extension Spark_LandingKind: SwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0LANDING_KIND_UNSPECIFIED\0\u{1}LANDING_KIND_CLAIM\0\u{1}LANDING_KIND_COUNTER\0")
+}
+
 extension Spark_PreimageRequestStatus: SwiftProtobuf._ProtoNameProviding {
   static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PREIMAGE_REQUEST_STATUS_WAITING_FOR_PREIMAGE\0\u{1}PREIMAGE_REQUEST_STATUS_PREIMAGE_SHARED\0\u{1}PREIMAGE_REQUEST_STATUS_RETURNED\0")
 }
@@ -6832,16 +7145,24 @@ extension Spark_InvoiceStatus: SwiftProtobuf._ProtoNameProviding {
 }
 
 extension Spark_TreeNodeStatus: SwiftProtobuf._ProtoNameProviding {
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TREE_NODE_STATUS_CREATING\0\u{1}TREE_NODE_STATUS_AVAILABLE\0\u{1}TREE_NODE_STATUS_FROZEN_BY_ISSUER\0\u{1}TREE_NODE_STATUS_TRANSFER_LOCKED\0\u{1}TREE_NODE_STATUS_SPLIT_LOCKED\0\u{1}TREE_NODE_STATUS_SPLITTED\0\u{1}TREE_NODE_STATUS_AGGREGATED\0\u{1}TREE_NODE_STATUS_ON_CHAIN\0\u{1}TREE_NODE_STATUS_AGGREGATE_LOCK\0\u{1}TREE_NODE_STATUS_EXITED\0\u{1}TREE_NODE_STATUS_RENEW_LOCKED\0\u{1}TREE_NODE_STATUS_UNAVAILABLE\0\u{1}TREE_NODE_STATUS_PARENT_EXITED\0\u{1}TREE_NODE_STATUS_CONSOLIDATED\0\u{1}TREE_NODE_STATUS_WATCHTOWER_EXITED\0\u{1}TREE_NODE_STATUS_WATCHTOWER_EXIT_RECOVERED\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TREE_NODE_STATUS_CREATING\0\u{1}TREE_NODE_STATUS_AVAILABLE\0\u{1}TREE_NODE_STATUS_FROZEN_BY_ISSUER\0\u{1}TREE_NODE_STATUS_TRANSFER_LOCKED\0\u{1}TREE_NODE_STATUS_SPLIT_LOCKED\0\u{1}TREE_NODE_STATUS_SPLITTED\0\u{1}TREE_NODE_STATUS_AGGREGATED\0\u{1}TREE_NODE_STATUS_ON_CHAIN\0\u{1}TREE_NODE_STATUS_AGGREGATE_LOCK\0\u{1}TREE_NODE_STATUS_EXITED\0\u{1}TREE_NODE_STATUS_RENEW_LOCKED\0\u{1}TREE_NODE_STATUS_UNAVAILABLE\0\u{1}TREE_NODE_STATUS_PARENT_EXITED\0\u{1}TREE_NODE_STATUS_CONSOLIDATED\0\u{1}TREE_NODE_STATUS_WATCHTOWER_EXITED\0\u{1}TREE_NODE_STATUS_WATCHTOWER_EXIT_RECOVERED\0\u{1}TREE_NODE_STATUS_RETURNED\0")
 }
 
 extension Spark_DelegationStatus: SwiftProtobuf._ProtoNameProviding {
   static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0DELEGATION_STATUS_UNSPECIFIED\0\u{1}DELEGATION_STATUS_ACTIVE\0\u{1}DELEGATION_STATUS_REVOKED\0")
 }
 
+extension Spark_ReceiveIdentityStatus: SwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0RECEIVE_IDENTITY_STATUS_UNSPECIFIED\0\u{1}RECEIVE_IDENTITY_STATUS_PENDING\0\u{1}RECEIVE_IDENTITY_STATUS_ACTIVE\0\u{1}RECEIVE_IDENTITY_STATUS_RETIRED\0")
+}
+
+extension Spark_DelegatedSendOutcome: SwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0DELEGATED_SEND_OUTCOME_NONE\0\u{1}DELEGATED_SEND_OUTCOME_COMMITTED\0\u{1}DELEGATED_SEND_OUTCOME_ROLLED_BACK\0\u{1}DELEGATED_SEND_OUTCOME_IN_FLIGHT\0")
+}
+
 extension Spark_SubscribeToEventsRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".SubscribeToEventsRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{a}identity_public_key\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{a}identity_public_key\0\u{4}\u{a}include_all_participants\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -6850,6 +7171,7 @@ extension Spark_SubscribeToEventsRequest: SwiftProtobuf.Message, SwiftProtobuf._
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 10: try { try decoder.decodeSingularBytesField(value: &self.identityPublicKey) }()
+      case 20: try { try decoder.decodeSingularBoolField(value: &self.includeAllParticipants) }()
       default: break
       }
     }
@@ -6859,11 +7181,15 @@ extension Spark_SubscribeToEventsRequest: SwiftProtobuf.Message, SwiftProtobuf._
     if !self.identityPublicKey.isEmpty {
       try visitor.visitSingularBytesField(value: self.identityPublicKey, fieldNumber: 10)
     }
+    if self.includeAllParticipants != false {
+      try visitor.visitSingularBoolField(value: self.includeAllParticipants, fieldNumber: 20)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Spark_SubscribeToEventsRequest, rhs: Spark_SubscribeToEventsRequest) -> Bool {
     if lhs.identityPublicKey != rhs.identityPublicKey {return false}
+    if lhs.includeAllParticipants != rhs.includeAllParticipants {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -7632,7 +7958,7 @@ extension Spark_UTXO: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementatio
 
 extension Spark_AddressedUtxo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".AddressedUtxo"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}address\0\u{1}utxo\0\u{3}is_confirmed\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}address\0\u{1}utxo\0\u{3}is_confirmed\0\u{3}amount_sats\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -7643,6 +7969,7 @@ extension Spark_AddressedUtxo: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       case 1: try { try decoder.decodeSingularStringField(value: &self.address) }()
       case 2: try { try decoder.decodeSingularMessageField(value: &self._utxo) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.isConfirmed) }()
+      case 4: try { try decoder.decodeSingularUInt64Field(value: &self.amountSats) }()
       default: break
       }
     }
@@ -7662,6 +7989,9 @@ extension Spark_AddressedUtxo: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     if self.isConfirmed != false {
       try visitor.visitSingularBoolField(value: self.isConfirmed, fieldNumber: 3)
     }
+    if self.amountSats != 0 {
+      try visitor.visitSingularUInt64Field(value: self.amountSats, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -7669,6 +7999,7 @@ extension Spark_AddressedUtxo: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     if lhs.address != rhs.address {return false}
     if lhs._utxo != rhs._utxo {return false}
     if lhs.isConfirmed != rhs.isConfirmed {return false}
+    if lhs.amountSats != rhs.amountSats {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -7858,7 +8189,7 @@ extension Spark_SigningResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension Spark_RenewLeafRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".RenewLeafRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}leaf_id\0\u{3}renew_node_timelock_signing_job\0\u{3}renew_refund_timelock_signing_job\0\u{3}renew_node_zero_timelock_signing_job\0\u{3}delegation_path\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}leaf_id\0\u{3}renew_node_timelock_signing_job\0\u{3}renew_refund_timelock_signing_job\0\u{3}renew_node_zero_timelock_signing_job\0\u{3}delegation_path\0\u{3}decrement_refund_timelock_signing_job\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -7907,6 +8238,19 @@ extension Spark_RenewLeafRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         }
       }()
       case 5: try { try decoder.decodeSingularMessageField(value: &self._delegationPath) }()
+      case 6: try {
+        var v: Spark_DecrementRefundTimelockSigningJob?
+        var hadOneofValue = false
+        if let current = self.signingJobs {
+          hadOneofValue = true
+          if case .decrementRefundTimelockSigningJob(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.signingJobs = .decrementRefundTimelockSigningJob(v)
+        }
+      }()
       default: break
       }
     }
@@ -7933,10 +8277,13 @@ extension Spark_RenewLeafRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       guard case .renewNodeZeroTimelockSigningJob(let v)? = self.signingJobs else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
     }()
-    case nil: break
+    default: break
     }
     try { if let v = self._delegationPath {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    } }()
+    try { if case .decrementRefundTimelockSigningJob(let v)? = self.signingJobs {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
     } }()
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -7982,7 +8329,7 @@ extension Spark_DelegationPathSelector: SwiftProtobuf.Message, SwiftProtobuf._Me
 
 extension Spark_RenewNodeTimelockSigningJob: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".RenewNodeTimelockSigningJob"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}split_node_tx_signing_job\0\u{3}split_node_direct_tx_signing_job\0\u{3}node_tx_signing_job\0\u{3}refund_tx_signing_job\0\u{3}direct_node_tx_signing_job\0\u{3}direct_refund_tx_signing_job\0\u{3}direct_from_cpfp_refund_tx_signing_job\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}split_node_tx_signing_job\0\u{3}split_node_direct_tx_signing_job\0\u{3}node_tx_signing_job\0\u{3}refund_tx_signing_job\0\u{3}direct_node_tx_signing_job\0\u{3}direct_refund_tx_signing_job\0\u{3}direct_from_cpfp_refund_tx_signing_job\0\u{3}direct_node_ladder_signing_jobs\0\u{3}direct_node_ladder_rung_table_version\0")
 
   fileprivate class _StorageClass {
     var _splitNodeTxSigningJob: Spark_UserSignedTxSigningJob? = nil
@@ -7992,6 +8339,8 @@ extension Spark_RenewNodeTimelockSigningJob: SwiftProtobuf.Message, SwiftProtobu
     var _directNodeTxSigningJob: Spark_UserSignedTxSigningJob? = nil
     var _directRefundTxSigningJob: Spark_UserSignedTxSigningJob? = nil
     var _directFromCpfpRefundTxSigningJob: Spark_UserSignedTxSigningJob? = nil
+    var _directNodeLadderSigningJobs: [Spark_UserSignedTxSigningJob] = []
+    var _directNodeLadderRungTableVersion: UInt32 = 0
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -8009,6 +8358,8 @@ extension Spark_RenewNodeTimelockSigningJob: SwiftProtobuf.Message, SwiftProtobu
       _directNodeTxSigningJob = source._directNodeTxSigningJob
       _directRefundTxSigningJob = source._directRefundTxSigningJob
       _directFromCpfpRefundTxSigningJob = source._directFromCpfpRefundTxSigningJob
+      _directNodeLadderSigningJobs = source._directNodeLadderSigningJobs
+      _directNodeLadderRungTableVersion = source._directNodeLadderRungTableVersion
     }
   }
 
@@ -8034,6 +8385,8 @@ extension Spark_RenewNodeTimelockSigningJob: SwiftProtobuf.Message, SwiftProtobu
         case 5: try { try decoder.decodeSingularMessageField(value: &_storage._directNodeTxSigningJob) }()
         case 6: try { try decoder.decodeSingularMessageField(value: &_storage._directRefundTxSigningJob) }()
         case 7: try { try decoder.decodeSingularMessageField(value: &_storage._directFromCpfpRefundTxSigningJob) }()
+        case 8: try { try decoder.decodeRepeatedMessageField(value: &_storage._directNodeLadderSigningJobs) }()
+        case 9: try { try decoder.decodeSingularUInt32Field(value: &_storage._directNodeLadderRungTableVersion) }()
         default: break
         }
       }
@@ -8067,6 +8420,12 @@ extension Spark_RenewNodeTimelockSigningJob: SwiftProtobuf.Message, SwiftProtobu
       try { if let v = _storage._directFromCpfpRefundTxSigningJob {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
       } }()
+      if !_storage._directNodeLadderSigningJobs.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._directNodeLadderSigningJobs, fieldNumber: 8)
+      }
+      if _storage._directNodeLadderRungTableVersion != 0 {
+        try visitor.visitSingularUInt32Field(value: _storage._directNodeLadderRungTableVersion, fieldNumber: 9)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -8083,6 +8442,8 @@ extension Spark_RenewNodeTimelockSigningJob: SwiftProtobuf.Message, SwiftProtobu
         if _storage._directNodeTxSigningJob != rhs_storage._directNodeTxSigningJob {return false}
         if _storage._directRefundTxSigningJob != rhs_storage._directRefundTxSigningJob {return false}
         if _storage._directFromCpfpRefundTxSigningJob != rhs_storage._directFromCpfpRefundTxSigningJob {return false}
+        if _storage._directNodeLadderSigningJobs != rhs_storage._directNodeLadderSigningJobs {return false}
+        if _storage._directNodeLadderRungTableVersion != rhs_storage._directNodeLadderRungTableVersion {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -8094,7 +8455,7 @@ extension Spark_RenewNodeTimelockSigningJob: SwiftProtobuf.Message, SwiftProtobu
 
 extension Spark_RenewRefundTimelockSigningJob: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".RenewRefundTimelockSigningJob"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}node_tx_signing_job\0\u{3}refund_tx_signing_job\0\u{3}direct_node_tx_signing_job\0\u{3}direct_refund_tx_signing_job\0\u{3}direct_from_cpfp_refund_tx_signing_job\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}node_tx_signing_job\0\u{3}refund_tx_signing_job\0\u{3}direct_node_tx_signing_job\0\u{3}direct_refund_tx_signing_job\0\u{3}direct_from_cpfp_refund_tx_signing_job\0\u{3}direct_node_ladder_signing_jobs\0\u{3}direct_node_ladder_rung_table_version\0")
 
   fileprivate class _StorageClass {
     var _nodeTxSigningJob: Spark_UserSignedTxSigningJob? = nil
@@ -8102,6 +8463,8 @@ extension Spark_RenewRefundTimelockSigningJob: SwiftProtobuf.Message, SwiftProto
     var _directNodeTxSigningJob: Spark_UserSignedTxSigningJob? = nil
     var _directRefundTxSigningJob: Spark_UserSignedTxSigningJob? = nil
     var _directFromCpfpRefundTxSigningJob: Spark_UserSignedTxSigningJob? = nil
+    var _directNodeLadderSigningJobs: [Spark_UserSignedTxSigningJob] = []
+    var _directNodeLadderRungTableVersion: UInt32 = 0
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -8117,6 +8480,8 @@ extension Spark_RenewRefundTimelockSigningJob: SwiftProtobuf.Message, SwiftProto
       _directNodeTxSigningJob = source._directNodeTxSigningJob
       _directRefundTxSigningJob = source._directRefundTxSigningJob
       _directFromCpfpRefundTxSigningJob = source._directFromCpfpRefundTxSigningJob
+      _directNodeLadderSigningJobs = source._directNodeLadderSigningJobs
+      _directNodeLadderRungTableVersion = source._directNodeLadderRungTableVersion
     }
   }
 
@@ -8140,6 +8505,8 @@ extension Spark_RenewRefundTimelockSigningJob: SwiftProtobuf.Message, SwiftProto
         case 3: try { try decoder.decodeSingularMessageField(value: &_storage._directNodeTxSigningJob) }()
         case 4: try { try decoder.decodeSingularMessageField(value: &_storage._directRefundTxSigningJob) }()
         case 5: try { try decoder.decodeSingularMessageField(value: &_storage._directFromCpfpRefundTxSigningJob) }()
+        case 6: try { try decoder.decodeRepeatedMessageField(value: &_storage._directNodeLadderSigningJobs) }()
+        case 7: try { try decoder.decodeSingularUInt32Field(value: &_storage._directNodeLadderRungTableVersion) }()
         default: break
         }
       }
@@ -8167,6 +8534,12 @@ extension Spark_RenewRefundTimelockSigningJob: SwiftProtobuf.Message, SwiftProto
       try { if let v = _storage._directFromCpfpRefundTxSigningJob {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
       } }()
+      if !_storage._directNodeLadderSigningJobs.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._directNodeLadderSigningJobs, fieldNumber: 6)
+      }
+      if _storage._directNodeLadderRungTableVersion != 0 {
+        try visitor.visitSingularUInt32Field(value: _storage._directNodeLadderRungTableVersion, fieldNumber: 7)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -8181,6 +8554,92 @@ extension Spark_RenewRefundTimelockSigningJob: SwiftProtobuf.Message, SwiftProto
         if _storage._directNodeTxSigningJob != rhs_storage._directNodeTxSigningJob {return false}
         if _storage._directRefundTxSigningJob != rhs_storage._directRefundTxSigningJob {return false}
         if _storage._directFromCpfpRefundTxSigningJob != rhs_storage._directFromCpfpRefundTxSigningJob {return false}
+        if _storage._directNodeLadderSigningJobs != rhs_storage._directNodeLadderSigningJobs {return false}
+        if _storage._directNodeLadderRungTableVersion != rhs_storage._directNodeLadderRungTableVersion {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_DecrementRefundTimelockSigningJob: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".DecrementRefundTimelockSigningJob"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}refund_tx_signing_job\0\u{3}direct_refund_tx_signing_job\0\u{3}direct_from_cpfp_refund_tx_signing_job\0")
+
+  fileprivate class _StorageClass {
+    var _refundTxSigningJob: Spark_UserSignedTxSigningJob? = nil
+    var _directRefundTxSigningJob: Spark_UserSignedTxSigningJob? = nil
+    var _directFromCpfpRefundTxSigningJob: Spark_UserSignedTxSigningJob? = nil
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _refundTxSigningJob = source._refundTxSigningJob
+      _directRefundTxSigningJob = source._directRefundTxSigningJob
+      _directFromCpfpRefundTxSigningJob = source._directFromCpfpRefundTxSigningJob
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularMessageField(value: &_storage._refundTxSigningJob) }()
+        case 2: try { try decoder.decodeSingularMessageField(value: &_storage._directRefundTxSigningJob) }()
+        case 3: try { try decoder.decodeSingularMessageField(value: &_storage._directFromCpfpRefundTxSigningJob) }()
+        default: break
+        }
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      try { if let v = _storage._refundTxSigningJob {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+      } }()
+      try { if let v = _storage._directRefundTxSigningJob {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+      } }()
+      try { if let v = _storage._directFromCpfpRefundTxSigningJob {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+      } }()
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_DecrementRefundTimelockSigningJob, rhs: Spark_DecrementRefundTimelockSigningJob) -> Bool {
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._refundTxSigningJob != rhs_storage._refundTxSigningJob {return false}
+        if _storage._directRefundTxSigningJob != rhs_storage._directRefundTxSigningJob {return false}
+        if _storage._directFromCpfpRefundTxSigningJob != rhs_storage._directFromCpfpRefundTxSigningJob {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -8192,13 +8651,15 @@ extension Spark_RenewRefundTimelockSigningJob: SwiftProtobuf.Message, SwiftProto
 
 extension Spark_RenewNodeZeroTimelockSigningJob: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".RenewNodeZeroTimelockSigningJob"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}node_tx_signing_job\0\u{3}refund_tx_signing_job\0\u{3}direct_node_tx_signing_job\0\u{4}\u{2}direct_from_cpfp_refund_tx_signing_job\0\u{c}\u{4}\u{1}")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}node_tx_signing_job\0\u{3}refund_tx_signing_job\0\u{3}direct_node_tx_signing_job\0\u{4}\u{2}direct_from_cpfp_refund_tx_signing_job\0\u{3}direct_node_ladder_signing_jobs\0\u{3}direct_node_ladder_rung_table_version\0\u{c}\u{4}\u{1}")
 
   fileprivate class _StorageClass {
     var _nodeTxSigningJob: Spark_UserSignedTxSigningJob? = nil
     var _refundTxSigningJob: Spark_UserSignedTxSigningJob? = nil
     var _directNodeTxSigningJob: Spark_UserSignedTxSigningJob? = nil
     var _directFromCpfpRefundTxSigningJob: Spark_UserSignedTxSigningJob? = nil
+    var _directNodeLadderSigningJobs: [Spark_UserSignedTxSigningJob] = []
+    var _directNodeLadderRungTableVersion: UInt32 = 0
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -8213,6 +8674,8 @@ extension Spark_RenewNodeZeroTimelockSigningJob: SwiftProtobuf.Message, SwiftPro
       _refundTxSigningJob = source._refundTxSigningJob
       _directNodeTxSigningJob = source._directNodeTxSigningJob
       _directFromCpfpRefundTxSigningJob = source._directFromCpfpRefundTxSigningJob
+      _directNodeLadderSigningJobs = source._directNodeLadderSigningJobs
+      _directNodeLadderRungTableVersion = source._directNodeLadderRungTableVersion
     }
   }
 
@@ -8235,6 +8698,8 @@ extension Spark_RenewNodeZeroTimelockSigningJob: SwiftProtobuf.Message, SwiftPro
         case 2: try { try decoder.decodeSingularMessageField(value: &_storage._refundTxSigningJob) }()
         case 3: try { try decoder.decodeSingularMessageField(value: &_storage._directNodeTxSigningJob) }()
         case 5: try { try decoder.decodeSingularMessageField(value: &_storage._directFromCpfpRefundTxSigningJob) }()
+        case 6: try { try decoder.decodeRepeatedMessageField(value: &_storage._directNodeLadderSigningJobs) }()
+        case 7: try { try decoder.decodeSingularUInt32Field(value: &_storage._directNodeLadderRungTableVersion) }()
         default: break
         }
       }
@@ -8259,6 +8724,12 @@ extension Spark_RenewNodeZeroTimelockSigningJob: SwiftProtobuf.Message, SwiftPro
       try { if let v = _storage._directFromCpfpRefundTxSigningJob {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
       } }()
+      if !_storage._directNodeLadderSigningJobs.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._directNodeLadderSigningJobs, fieldNumber: 6)
+      }
+      if _storage._directNodeLadderRungTableVersion != 0 {
+        try visitor.visitSingularUInt32Field(value: _storage._directNodeLadderRungTableVersion, fieldNumber: 7)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -8272,6 +8743,8 @@ extension Spark_RenewNodeZeroTimelockSigningJob: SwiftProtobuf.Message, SwiftPro
         if _storage._refundTxSigningJob != rhs_storage._refundTxSigningJob {return false}
         if _storage._directNodeTxSigningJob != rhs_storage._directNodeTxSigningJob {return false}
         if _storage._directFromCpfpRefundTxSigningJob != rhs_storage._directFromCpfpRefundTxSigningJob {return false}
+        if _storage._directNodeLadderSigningJobs != rhs_storage._directNodeLadderSigningJobs {return false}
+        if _storage._directNodeLadderRungTableVersion != rhs_storage._directNodeLadderRungTableVersion {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -8283,7 +8756,7 @@ extension Spark_RenewNodeZeroTimelockSigningJob: SwiftProtobuf.Message, SwiftPro
 
 extension Spark_RenewLeafResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".RenewLeafResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}renew_node_timelock_result\0\u{3}renew_refund_timelock_result\0\u{3}renew_node_zero_timelock_result\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}renew_node_timelock_result\0\u{3}renew_refund_timelock_result\0\u{3}renew_node_zero_timelock_result\0\u{3}decrement_refund_timelock_result\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -8330,6 +8803,19 @@ extension Spark_RenewLeafResponse: SwiftProtobuf.Message, SwiftProtobuf._Message
           self.renewResult = .renewNodeZeroTimelockResult(v)
         }
       }()
+      case 4: try {
+        var v: Spark_DecrementRefundTimelockResult?
+        var hadOneofValue = false
+        if let current = self.renewResult {
+          hadOneofValue = true
+          if case .decrementRefundTimelockResult(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.renewResult = .decrementRefundTimelockResult(v)
+        }
+      }()
       default: break
       }
     }
@@ -8352,6 +8838,10 @@ extension Spark_RenewLeafResponse: SwiftProtobuf.Message, SwiftProtobuf._Message
     case .renewNodeZeroTimelockResult?: try {
       guard case .renewNodeZeroTimelockResult(let v)? = self.renewResult else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    }()
+    case .decrementRefundTimelockResult?: try {
+      guard case .decrementRefundTimelockResult(let v)? = self.renewResult else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
     }()
     case nil: break
     }
@@ -8471,6 +8961,40 @@ extension Spark_RenewNodeZeroTimelockResult: SwiftProtobuf.Message, SwiftProtobu
 
   static func ==(lhs: Spark_RenewNodeZeroTimelockResult, rhs: Spark_RenewNodeZeroTimelockResult) -> Bool {
     if lhs._splitNode != rhs._splitNode {return false}
+    if lhs._node != rhs._node {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_DecrementRefundTimelockResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".DecrementRefundTimelockResult"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}node\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._node) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._node {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_DecrementRefundTimelockResult, rhs: Spark_DecrementRefundTimelockResult) -> Bool {
     if lhs._node != rhs._node {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -8646,7 +9170,7 @@ extension Spark_NodeSignatures: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension Spark_StartTreeCreationRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".StartTreeCreationRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}identity_public_key\0\u{3}on_chain_utxo\0\u{3}root_tx_signing_job\0\u{3}refund_tx_signing_job\0\u{3}direct_root_tx_signing_job\0\u{3}direct_refund_tx_signing_job\0\u{3}direct_from_cpfp_refund_tx_signing_job\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}identity_public_key\0\u{3}on_chain_utxo\0\u{3}root_tx_signing_job\0\u{3}refund_tx_signing_job\0\u{3}direct_root_tx_signing_job\0\u{3}direct_refund_tx_signing_job\0\u{3}direct_from_cpfp_refund_tx_signing_job\0\u{3}refund_ladder\0")
 
   fileprivate class _StorageClass {
     var _identityPublicKey: Data = Data()
@@ -8656,6 +9180,7 @@ extension Spark_StartTreeCreationRequest: SwiftProtobuf.Message, SwiftProtobuf._
     var _directRootTxSigningJob: Spark_SigningJob? = nil
     var _directRefundTxSigningJob: Spark_SigningJob? = nil
     var _directFromCpfpRefundTxSigningJob: Spark_SigningJob? = nil
+    var _refundLadder: Spark_FeeBumpLadder? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -8673,6 +9198,7 @@ extension Spark_StartTreeCreationRequest: SwiftProtobuf.Message, SwiftProtobuf._
       _directRootTxSigningJob = source._directRootTxSigningJob
       _directRefundTxSigningJob = source._directRefundTxSigningJob
       _directFromCpfpRefundTxSigningJob = source._directFromCpfpRefundTxSigningJob
+      _refundLadder = source._refundLadder
     }
   }
 
@@ -8698,6 +9224,7 @@ extension Spark_StartTreeCreationRequest: SwiftProtobuf.Message, SwiftProtobuf._
         case 5: try { try decoder.decodeSingularMessageField(value: &_storage._directRootTxSigningJob) }()
         case 6: try { try decoder.decodeSingularMessageField(value: &_storage._directRefundTxSigningJob) }()
         case 7: try { try decoder.decodeSingularMessageField(value: &_storage._directFromCpfpRefundTxSigningJob) }()
+        case 8: try { try decoder.decodeSingularMessageField(value: &_storage._refundLadder) }()
         default: break
         }
       }
@@ -8731,6 +9258,9 @@ extension Spark_StartTreeCreationRequest: SwiftProtobuf.Message, SwiftProtobuf._
       try { if let v = _storage._directFromCpfpRefundTxSigningJob {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
       } }()
+      try { if let v = _storage._refundLadder {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -8747,6 +9277,7 @@ extension Spark_StartTreeCreationRequest: SwiftProtobuf.Message, SwiftProtobuf._
         if _storage._directRootTxSigningJob != rhs_storage._directRootTxSigningJob {return false}
         if _storage._directRefundTxSigningJob != rhs_storage._directRefundTxSigningJob {return false}
         if _storage._directFromCpfpRefundTxSigningJob != rhs_storage._directFromCpfpRefundTxSigningJob {return false}
+        if _storage._refundLadder != rhs_storage._refundLadder {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -8797,7 +9328,7 @@ extension Spark_StartTreeCreationResponse: SwiftProtobuf.Message, SwiftProtobuf.
 
 extension Spark_StartDepositTreeCreationRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".StartDepositTreeCreationRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}identity_public_key\0\u{3}on_chain_utxo\0\u{3}root_tx_signing_job\0\u{3}refund_tx_signing_job\0\u{3}direct_root_tx_signing_job\0\u{3}direct_refund_tx_signing_job\0\u{3}direct_from_cpfp_refund_tx_signing_job\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}identity_public_key\0\u{3}on_chain_utxo\0\u{3}root_tx_signing_job\0\u{3}refund_tx_signing_job\0\u{3}direct_root_tx_signing_job\0\u{3}direct_refund_tx_signing_job\0\u{3}direct_from_cpfp_refund_tx_signing_job\0\u{3}refund_ladder\0")
 
   fileprivate class _StorageClass {
     var _identityPublicKey: Data = Data()
@@ -8807,6 +9338,7 @@ extension Spark_StartDepositTreeCreationRequest: SwiftProtobuf.Message, SwiftPro
     var _directRootTxSigningJob: Spark_SigningJob? = nil
     var _directRefundTxSigningJob: Spark_SigningJob? = nil
     var _directFromCpfpRefundTxSigningJob: Spark_SigningJob? = nil
+    var _refundLadder: Spark_FeeBumpLadder? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -8824,6 +9356,7 @@ extension Spark_StartDepositTreeCreationRequest: SwiftProtobuf.Message, SwiftPro
       _directRootTxSigningJob = source._directRootTxSigningJob
       _directRefundTxSigningJob = source._directRefundTxSigningJob
       _directFromCpfpRefundTxSigningJob = source._directFromCpfpRefundTxSigningJob
+      _refundLadder = source._refundLadder
     }
   }
 
@@ -8849,6 +9382,7 @@ extension Spark_StartDepositTreeCreationRequest: SwiftProtobuf.Message, SwiftPro
         case 5: try { try decoder.decodeSingularMessageField(value: &_storage._directRootTxSigningJob) }()
         case 6: try { try decoder.decodeSingularMessageField(value: &_storage._directRefundTxSigningJob) }()
         case 7: try { try decoder.decodeSingularMessageField(value: &_storage._directFromCpfpRefundTxSigningJob) }()
+        case 8: try { try decoder.decodeSingularMessageField(value: &_storage._refundLadder) }()
         default: break
         }
       }
@@ -8882,6 +9416,9 @@ extension Spark_StartDepositTreeCreationRequest: SwiftProtobuf.Message, SwiftPro
       try { if let v = _storage._directFromCpfpRefundTxSigningJob {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
       } }()
+      try { if let v = _storage._refundLadder {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -8898,6 +9435,7 @@ extension Spark_StartDepositTreeCreationRequest: SwiftProtobuf.Message, SwiftPro
         if _storage._directRootTxSigningJob != rhs_storage._directRootTxSigningJob {return false}
         if _storage._directRefundTxSigningJob != rhs_storage._directRefundTxSigningJob {return false}
         if _storage._directFromCpfpRefundTxSigningJob != rhs_storage._directFromCpfpRefundTxSigningJob {return false}
+        if _storage._refundLadder != rhs_storage._refundLadder {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -9087,7 +9625,7 @@ extension Spark_FinalizeDepositTreeCreationResponse: SwiftProtobuf.Message, Swif
 
 extension Spark_TreeNode: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".TreeNode"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}tree_id\0\u{1}value\0\u{3}parent_node_id\0\u{3}node_tx\0\u{3}refund_tx\0\u{1}vout\0\u{3}verifying_public_key\0\u{3}owner_identity_public_key\0\u{3}signing_keyshare\0\u{1}status\0\u{1}network\0\u{3}created_time\0\u{3}updated_time\0\u{3}owner_signing_public_key\0\u{3}direct_tx\0\u{3}direct_refund_tx\0\u{3}direct_from_cpfp_refund_tx\0\u{3}treenode_status\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}tree_id\0\u{1}value\0\u{3}parent_node_id\0\u{3}node_tx\0\u{3}refund_tx\0\u{1}vout\0\u{3}verifying_public_key\0\u{3}owner_identity_public_key\0\u{3}signing_keyshare\0\u{1}status\0\u{1}network\0\u{3}created_time\0\u{3}updated_time\0\u{3}owner_signing_public_key\0\u{3}direct_tx\0\u{3}direct_refund_tx\0\u{3}direct_from_cpfp_refund_tx\0\u{3}treenode_status\0\u{3}decomposition_attestation\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -9109,6 +9647,7 @@ extension Spark_TreeNode: SwiftProtobuf.Message, SwiftProtobuf._MessageImplement
     var _directRefundTx: Data = Data()
     var _directFromCpfpRefundTx: Data = Data()
     var _treenodeStatus: Spark_TreeNodeStatus = .creating
+    var _decompositionAttestation: Spark_DecompositionAttestation? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -9138,6 +9677,7 @@ extension Spark_TreeNode: SwiftProtobuf.Message, SwiftProtobuf._MessageImplement
       _directRefundTx = source._directRefundTx
       _directFromCpfpRefundTx = source._directFromCpfpRefundTx
       _treenodeStatus = source._treenodeStatus
+      _decompositionAttestation = source._decompositionAttestation
     }
   }
 
@@ -9175,6 +9715,7 @@ extension Spark_TreeNode: SwiftProtobuf.Message, SwiftProtobuf._MessageImplement
         case 17: try { try decoder.decodeSingularBytesField(value: &_storage._directRefundTx) }()
         case 18: try { try decoder.decodeSingularBytesField(value: &_storage._directFromCpfpRefundTx) }()
         case 19: try { try decoder.decodeSingularEnumField(value: &_storage._treenodeStatus) }()
+        case 20: try { try decoder.decodeSingularMessageField(value: &_storage._decompositionAttestation) }()
         default: break
         }
       }
@@ -9244,6 +9785,9 @@ extension Spark_TreeNode: SwiftProtobuf.Message, SwiftProtobuf._MessageImplement
       if _storage._treenodeStatus != .creating {
         try visitor.visitSingularEnumField(value: _storage._treenodeStatus, fieldNumber: 19)
       }
+      try { if let v = _storage._decompositionAttestation {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -9272,6 +9816,7 @@ extension Spark_TreeNode: SwiftProtobuf.Message, SwiftProtobuf._MessageImplement
         if _storage._directRefundTx != rhs_storage._directRefundTx {return false}
         if _storage._directFromCpfpRefundTx != rhs_storage._directFromCpfpRefundTx {return false}
         if _storage._treenodeStatus != rhs_storage._treenodeStatus {return false}
+        if _storage._decompositionAttestation != rhs_storage._decompositionAttestation {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -9411,9 +9956,74 @@ extension Spark_SecretProof: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
   }
 }
 
+extension Spark_FeeBumpLadder: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".FeeBumpLadder"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}rung_table_version\0\u{1}rungs\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt32Field(value: &self.rungTableVersion) }()
+      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.rungs) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.rungTableVersion != 0 {
+      try visitor.visitSingularUInt32Field(value: self.rungTableVersion, fieldNumber: 1)
+    }
+    if !self.rungs.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.rungs, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_FeeBumpLadder, rhs: Spark_FeeBumpLadder) -> Bool {
+    if lhs.rungTableVersion != rhs.rungTableVersion {return false}
+    if lhs.rungs != rhs.rungs {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_FeeBumpRung: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".FeeBumpRung"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}signed_tx\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBytesField(value: &self.signedTx) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.signedTx.isEmpty {
+      try visitor.visitSingularBytesField(value: self.signedTx, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_FeeBumpRung, rhs: Spark_FeeBumpRung) -> Bool {
+    if lhs.signedTx != rhs.signedTx {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 extension Spark_LeafRefundTxSigningJob: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".LeafRefundTxSigningJob"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}leaf_id\0\u{3}refund_tx_signing_job\0\u{3}direct_refund_tx_signing_job\0\u{3}direct_from_cpfp_refund_tx_signing_job\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}leaf_id\0\u{3}refund_tx_signing_job\0\u{3}direct_refund_tx_signing_job\0\u{3}direct_from_cpfp_refund_tx_signing_job\0\u{3}refund_ladder\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -9425,6 +10035,7 @@ extension Spark_LeafRefundTxSigningJob: SwiftProtobuf.Message, SwiftProtobuf._Me
       case 2: try { try decoder.decodeSingularMessageField(value: &self._refundTxSigningJob) }()
       case 3: try { try decoder.decodeSingularMessageField(value: &self._directRefundTxSigningJob) }()
       case 4: try { try decoder.decodeSingularMessageField(value: &self._directFromCpfpRefundTxSigningJob) }()
+      case 5: try { try decoder.decodeSingularMessageField(value: &self._refundLadder) }()
       default: break
       }
     }
@@ -9447,6 +10058,9 @@ extension Spark_LeafRefundTxSigningJob: SwiftProtobuf.Message, SwiftProtobuf._Me
     try { if let v = self._directFromCpfpRefundTxSigningJob {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
     } }()
+    try { if let v = self._refundLadder {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -9455,6 +10069,7 @@ extension Spark_LeafRefundTxSigningJob: SwiftProtobuf.Message, SwiftProtobuf._Me
     if lhs._refundTxSigningJob != rhs._refundTxSigningJob {return false}
     if lhs._directRefundTxSigningJob != rhs._directRefundTxSigningJob {return false}
     if lhs._directFromCpfpRefundTxSigningJob != rhs._directFromCpfpRefundTxSigningJob {return false}
+    if lhs._refundLadder != rhs._refundLadder {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -9462,7 +10077,7 @@ extension Spark_LeafRefundTxSigningJob: SwiftProtobuf.Message, SwiftProtobuf._Me
 
 extension Spark_UserSignedTxSigningJob: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".UserSignedTxSigningJob"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}leaf_id\0\u{3}signing_public_key\0\u{3}raw_tx\0\u{3}signing_nonce_commitment\0\u{3}user_signature\0\u{3}signing_commitments\0\u{3}additional_inputs\0\u{3}subuser_contributions\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}leaf_id\0\u{3}signing_public_key\0\u{3}raw_tx\0\u{3}signing_nonce_commitment\0\u{3}user_signature\0\u{3}signing_commitments\0\u{3}additional_inputs\0\u{3}subuser_contributions\0\u{3}refund_ladder\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -9478,6 +10093,7 @@ extension Spark_UserSignedTxSigningJob: SwiftProtobuf.Message, SwiftProtobuf._Me
       case 6: try { try decoder.decodeSingularMessageField(value: &self._signingCommitments) }()
       case 7: try { try decoder.decodeRepeatedMessageField(value: &self.additionalInputs) }()
       case 8: try { try decoder.decodeRepeatedMessageField(value: &self.subuserContributions) }()
+      case 9: try { try decoder.decodeSingularMessageField(value: &self._refundLadder) }()
       default: break
       }
     }
@@ -9512,6 +10128,9 @@ extension Spark_UserSignedTxSigningJob: SwiftProtobuf.Message, SwiftProtobuf._Me
     if !self.subuserContributions.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.subuserContributions, fieldNumber: 8)
     }
+    try { if let v = self._refundLadder {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -9524,6 +10143,7 @@ extension Spark_UserSignedTxSigningJob: SwiftProtobuf.Message, SwiftProtobuf._Me
     if lhs._signingCommitments != rhs._signingCommitments {return false}
     if lhs.additionalInputs != rhs.additionalInputs {return false}
     if lhs.subuserContributions != rhs.subuserContributions {return false}
+    if lhs._refundLadder != rhs._refundLadder {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -10061,7 +10681,7 @@ extension Spark_SendLeafKeyTweaks: SwiftProtobuf.Message, SwiftProtobuf._Message
 
 extension Spark_SendLeafKeyTweak: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".SendLeafKeyTweak"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}leaf_id\0\u{3}secret_share_tweak\0\u{3}pubkey_shares_tweak\0\u{3}secret_cipher\0\u{1}signature\0\u{3}refund_signature\0\u{3}direct_refund_signature\0\u{3}direct_from_cpfp_refund_signature\0\u{3}typed_signature\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}leaf_id\0\u{3}secret_share_tweak\0\u{3}pubkey_shares_tweak\0\u{3}secret_cipher\0\u{1}signature\0\u{3}refund_signature\0\u{3}direct_refund_signature\0\u{3}direct_from_cpfp_refund_signature\0\u{3}typed_signature\0\u{3}payer_proof\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -10097,6 +10717,7 @@ extension Spark_SendLeafKeyTweak: SwiftProtobuf.Message, SwiftProtobuf._MessageI
           self.sig = .typedSignature(v)
         }
       }()
+      case 10: try { try decoder.decodeSingularBytesField(value: &self.payerProof) }()
       default: break
       }
     }
@@ -10134,6 +10755,9 @@ extension Spark_SendLeafKeyTweak: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     try { if case .typedSignature(let v)? = self.sig {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
     } }()
+    if !self.payerProof.isEmpty {
+      try visitor.visitSingularBytesField(value: self.payerProof, fieldNumber: 10)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -10146,6 +10770,7 @@ extension Spark_SendLeafKeyTweak: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     if lhs.refundSignature != rhs.refundSignature {return false}
     if lhs.directRefundSignature != rhs.directRefundSignature {return false}
     if lhs.directFromCpfpRefundSignature != rhs.directFromCpfpRefundSignature {return false}
+    if lhs.payerProof != rhs.payerProof {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -10261,7 +10886,7 @@ extension Spark_MpcTransferPackage: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension Spark_MpcSendLeaf: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".MpcSendLeaf"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}leaf_id\0\u{3}subuser_commitments\0\u{3}secret_cipher\0\u{1}signature\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}leaf_id\0\u{3}subuser_commitments\0\u{3}secret_cipher\0\u{1}signature\0\u{4}\u{4}payer_proof\0\u{c}\u{5}\u{1}\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -10273,6 +10898,7 @@ extension Spark_MpcSendLeaf: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
       case 2: try { try decoder.decodeRepeatedMessageField(value: &self.subuserCommitments) }()
       case 3: try { try decoder.decodeSingularBytesField(value: &self.secretCipher) }()
       case 4: try { try decoder.decodeSingularMessageField(value: &self._signature) }()
+      case 8: try { try decoder.decodeSingularBytesField(value: &self.payerProof) }()
       default: break
       }
     }
@@ -10295,6 +10921,9 @@ extension Spark_MpcSendLeaf: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
     try { if let v = self._signature {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
     } }()
+    if !self.payerProof.isEmpty {
+      try visitor.visitSingularBytesField(value: self.payerProof, fieldNumber: 8)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -10303,6 +10932,7 @@ extension Spark_MpcSendLeaf: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
     if lhs.subuserCommitments != rhs.subuserCommitments {return false}
     if lhs.secretCipher != rhs.secretCipher {return false}
     if lhs._signature != rhs._signature {return false}
+    if lhs.payerProof != rhs.payerProof {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -10825,7 +11455,7 @@ extension Spark_TransferSender: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension Spark_Transfer: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".Transfer"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}sender_identity_public_key\0\u{3}receiver_identity_public_key\0\u{1}status\0\u{3}total_value\0\u{3}expiry_time\0\u{1}leaves\0\u{3}created_time\0\u{3}updated_time\0\u{1}type\0\u{3}spark_invoice\0\u{1}network\0\u{1}receivers\0\u{1}senders\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}sender_identity_public_key\0\u{3}receiver_identity_public_key\0\u{1}status\0\u{3}total_value\0\u{3}expiry_time\0\u{1}leaves\0\u{3}created_time\0\u{3}updated_time\0\u{1}type\0\u{3}spark_invoice\0\u{1}network\0\u{1}receivers\0\u{1}senders\0\u{3}spender_identity_public_key\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -10842,6 +11472,7 @@ extension Spark_Transfer: SwiftProtobuf.Message, SwiftProtobuf._MessageImplement
     var _network: Spark_Network = .unspecified
     var _receivers: [Spark_TransferReceiver] = []
     var _senders: [Spark_TransferSender] = []
+    var _spenderIdentityPublicKey: Data = Data()
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -10866,6 +11497,7 @@ extension Spark_Transfer: SwiftProtobuf.Message, SwiftProtobuf._MessageImplement
       _network = source._network
       _receivers = source._receivers
       _senders = source._senders
+      _spenderIdentityPublicKey = source._spenderIdentityPublicKey
     }
   }
 
@@ -10898,6 +11530,7 @@ extension Spark_Transfer: SwiftProtobuf.Message, SwiftProtobuf._MessageImplement
         case 12: try { try decoder.decodeSingularEnumField(value: &_storage._network) }()
         case 13: try { try decoder.decodeRepeatedMessageField(value: &_storage._receivers) }()
         case 14: try { try decoder.decodeRepeatedMessageField(value: &_storage._senders) }()
+        case 15: try { try decoder.decodeSingularBytesField(value: &_storage._spenderIdentityPublicKey) }()
         default: break
         }
       }
@@ -10952,6 +11585,9 @@ extension Spark_Transfer: SwiftProtobuf.Message, SwiftProtobuf._MessageImplement
       if !_storage._senders.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._senders, fieldNumber: 14)
       }
+      if !_storage._spenderIdentityPublicKey.isEmpty {
+        try visitor.visitSingularBytesField(value: _storage._spenderIdentityPublicKey, fieldNumber: 15)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -10975,6 +11611,7 @@ extension Spark_Transfer: SwiftProtobuf.Message, SwiftProtobuf._MessageImplement
         if _storage._network != rhs_storage._network {return false}
         if _storage._receivers != rhs_storage._receivers {return false}
         if _storage._senders != rhs_storage._senders {return false}
+        if _storage._spenderIdentityPublicKey != rhs_storage._spenderIdentityPublicKey {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -10986,7 +11623,7 @@ extension Spark_Transfer: SwiftProtobuf.Message, SwiftProtobuf._MessageImplement
 
 extension Spark_TransferLeaf: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".TransferLeaf"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}leaf\0\u{3}secret_cipher\0\u{1}signature\0\u{3}intermediate_refund_tx\0\u{3}intermediate_direct_refund_tx\0\u{3}intermediate_direct_from_cpfp_refund_tx\0\u{3}pending_key_tweak_public_key\0\u{3}transfer_receiver_id\0\u{3}transfer_sender_id\0\u{3}typed_signature\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}leaf\0\u{3}secret_cipher\0\u{1}signature\0\u{3}intermediate_refund_tx\0\u{3}intermediate_direct_refund_tx\0\u{3}intermediate_direct_from_cpfp_refund_tx\0\u{3}pending_key_tweak_public_key\0\u{3}transfer_receiver_id\0\u{3}transfer_sender_id\0\u{3}typed_signature\0\u{3}pending_owner_signing_public_key\0\u{3}payer_proof\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -11023,6 +11660,8 @@ extension Spark_TransferLeaf: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
           self.sig = .typedSignature(v)
         }
       }()
+      case 11: try { try decoder.decodeSingularBytesField(value: &self.pendingOwnerSigningPublicKey) }()
+      case 12: try { try decoder.decodeSingularBytesField(value: &self.payerProof) }()
       default: break
       }
     }
@@ -11063,6 +11702,12 @@ extension Spark_TransferLeaf: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
     try { if case .typedSignature(let v)? = self.sig {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
     } }()
+    if !self.pendingOwnerSigningPublicKey.isEmpty {
+      try visitor.visitSingularBytesField(value: self.pendingOwnerSigningPublicKey, fieldNumber: 11)
+    }
+    if !self.payerProof.isEmpty {
+      try visitor.visitSingularBytesField(value: self.payerProof, fieldNumber: 12)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -11076,6 +11721,8 @@ extension Spark_TransferLeaf: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
     if lhs.pendingKeyTweakPublicKey != rhs.pendingKeyTweakPublicKey {return false}
     if lhs.transferReceiverID != rhs.transferReceiverID {return false}
     if lhs.transferSenderID != rhs.transferSenderID {return false}
+    if lhs.pendingOwnerSigningPublicKey != rhs.pendingOwnerSigningPublicKey {return false}
+    if lhs.payerProof != rhs.payerProof {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -11297,7 +11944,7 @@ extension Spark_FeeComponent: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 extension Spark_TransferFilter: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".TransferFilter"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}receiver_identity_public_key\0\u{3}sender_identity_public_key\0\u{3}transfer_ids\0\u{1}network\0\u{1}order\0\u{3}created_after\0\u{3}created_before\0\u{2}!limit\0\u{2}\u{a}offset\0\u{4}\u{a}sender_or_receiver_identity_public_key\0\u{2}\u{a}types\0\u{2}\u{a}statuses\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}receiver_identity_public_key\0\u{3}sender_identity_public_key\0\u{3}transfer_ids\0\u{1}network\0\u{1}order\0\u{3}created_after\0\u{3}created_before\0\u{2}!limit\0\u{2}\u{a}offset\0\u{4}\u{a}sender_or_receiver_identity_public_key\0\u{2}\u{a}types\0\u{2}\u{a}statuses\0\u{4}\u{a}include_all_participants\0\u{4}\u{a}only_spark_invoice_payments\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -11362,6 +12009,8 @@ extension Spark_TransferFilter: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       }()
       case 70: try { try decoder.decodeRepeatedEnumField(value: &self.types) }()
       case 80: try { try decoder.decodeRepeatedEnumField(value: &self.statuses) }()
+      case 90: try { try decoder.decodeSingularBoolField(value: &self.includeAllParticipants) }()
+      case 100: try { try decoder.decodeSingularBoolField(value: &self.onlySparkInvoicePayments) }()
       default: break
       }
     }
@@ -11418,6 +12067,12 @@ extension Spark_TransferFilter: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     if !self.statuses.isEmpty {
       try visitor.visitPackedEnumField(value: self.statuses, fieldNumber: 80)
     }
+    if self.includeAllParticipants != false {
+      try visitor.visitSingularBoolField(value: self.includeAllParticipants, fieldNumber: 90)
+    }
+    if self.onlySparkInvoicePayments != false {
+      try visitor.visitSingularBoolField(value: self.onlySparkInvoicePayments, fieldNumber: 100)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -11429,7 +12084,9 @@ extension Spark_TransferFilter: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     if lhs.types != rhs.types {return false}
     if lhs.network != rhs.network {return false}
     if lhs.statuses != rhs.statuses {return false}
+    if lhs.includeAllParticipants != rhs.includeAllParticipants {return false}
     if lhs.order != rhs.order {return false}
+    if lhs.onlySparkInvoicePayments != rhs.onlySparkInvoicePayments {return false}
     if lhs.timeFilter != rhs.timeFilter {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -11637,7 +12294,7 @@ extension Spark_ClaimPackage: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 extension Spark_ClaimTransferRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".ClaimTransferRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0\u{3}owner_identity_public_key\0\u{3}claim_package\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0\u{3}owner_identity_public_key\0\u{3}claim_package\0\u{1}landing\0\u{3}receive_key_owner_signature\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -11648,6 +12305,8 @@ extension Spark_ClaimTransferRequest: SwiftProtobuf.Message, SwiftProtobuf._Mess
       case 1: try { try decoder.decodeSingularStringField(value: &self.transferID) }()
       case 2: try { try decoder.decodeSingularBytesField(value: &self.ownerIdentityPublicKey) }()
       case 3: try { try decoder.decodeSingularMessageField(value: &self._claimPackage) }()
+      case 4: try { try decoder.decodeSingularMessageField(value: &self._landing) }()
+      case 5: try { try decoder.decodeSingularBytesField(value: &self._receiveKeyOwnerSignature) }()
       default: break
       }
     }
@@ -11667,6 +12326,12 @@ extension Spark_ClaimTransferRequest: SwiftProtobuf.Message, SwiftProtobuf._Mess
     try { if let v = self._claimPackage {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
     } }()
+    try { if let v = self._landing {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    } }()
+    try { if let v = self._receiveKeyOwnerSignature {
+      try visitor.visitSingularBytesField(value: v, fieldNumber: 5)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -11674,6 +12339,48 @@ extension Spark_ClaimTransferRequest: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if lhs.transferID != rhs.transferID {return false}
     if lhs.ownerIdentityPublicKey != rhs.ownerIdentityPublicKey {return false}
     if lhs._claimPackage != rhs._claimPackage {return false}
+    if lhs._landing != rhs._landing {return false}
+    if lhs._receiveKeyOwnerSignature != rhs._receiveKeyOwnerSignature {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_LandingExtension: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".LandingExtension"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}grant_id\0\u{1}kind\0\u{4}\u{3}spender_identity_public_key\0\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.grantID) }()
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
+      case 5: try { try decoder.decodeSingularBytesField(value: &self.spenderIdentityPublicKey) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.grantID.isEmpty {
+      try visitor.visitSingularStringField(value: self.grantID, fieldNumber: 1)
+    }
+    if self.kind != .unspecified {
+      try visitor.visitSingularEnumField(value: self.kind, fieldNumber: 2)
+    }
+    if !self.spenderIdentityPublicKey.isEmpty {
+      try visitor.visitSingularBytesField(value: self.spenderIdentityPublicKey, fieldNumber: 5)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_LandingExtension, rhs: Spark_LandingExtension) -> Bool {
+    if lhs.grantID != rhs.grantID {return false}
+    if lhs.kind != rhs.kind {return false}
+    if lhs.spenderIdentityPublicKey != rhs.spenderIdentityPublicKey {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -11681,7 +12388,7 @@ extension Spark_ClaimTransferRequest: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension Spark_ClaimTransferResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".ClaimTransferResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}transfer\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}transfer\0\u{3}decomposition_attestations\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -11690,6 +12397,7 @@ extension Spark_ClaimTransferResponse: SwiftProtobuf.Message, SwiftProtobuf._Mes
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularMessageField(value: &self._transfer) }()
+      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.decompositionAttestations) }()
       default: break
       }
     }
@@ -11703,11 +12411,15 @@ extension Spark_ClaimTransferResponse: SwiftProtobuf.Message, SwiftProtobuf._Mes
     try { if let v = self._transfer {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
     } }()
+    if !self.decompositionAttestations.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.decompositionAttestations, fieldNumber: 2)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Spark_ClaimTransferResponse, rhs: Spark_ClaimTransferResponse) -> Bool {
     if lhs._transfer != rhs._transfer {return false}
+    if lhs.decompositionAttestations != rhs.decompositionAttestations {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -11823,60 +12535,6 @@ extension Spark_ClaimTransferSignRefundsResponse: SwiftProtobuf.Message, SwiftPr
   }
 }
 
-extension Spark_StorePreimageShareRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".StorePreimageShareRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}payment_hash\0\u{3}preimage_share\0\u{1}threshold\0\u{3}invoice_string\0\u{3}user_identity_public_key\0")
-
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularBytesField(value: &self.paymentHash) }()
-      case 2: try { try decoder.decodeSingularMessageField(value: &self._preimageShare) }()
-      case 3: try { try decoder.decodeSingularUInt32Field(value: &self.threshold) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.invoiceString) }()
-      case 5: try { try decoder.decodeSingularBytesField(value: &self.userIdentityPublicKey) }()
-      default: break
-      }
-    }
-  }
-
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    if !self.paymentHash.isEmpty {
-      try visitor.visitSingularBytesField(value: self.paymentHash, fieldNumber: 1)
-    }
-    try { if let v = self._preimageShare {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-    } }()
-    if self.threshold != 0 {
-      try visitor.visitSingularUInt32Field(value: self.threshold, fieldNumber: 3)
-    }
-    if !self.invoiceString.isEmpty {
-      try visitor.visitSingularStringField(value: self.invoiceString, fieldNumber: 4)
-    }
-    if !self.userIdentityPublicKey.isEmpty {
-      try visitor.visitSingularBytesField(value: self.userIdentityPublicKey, fieldNumber: 5)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  static func ==(lhs: Spark_StorePreimageShareRequest, rhs: Spark_StorePreimageShareRequest) -> Bool {
-    if lhs.paymentHash != rhs.paymentHash {return false}
-    if lhs._preimageShare != rhs._preimageShare {return false}
-    if lhs.threshold != rhs.threshold {return false}
-    if lhs.invoiceString != rhs.invoiceString {return false}
-    if lhs.userIdentityPublicKey != rhs.userIdentityPublicKey {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
 extension Spark_StorePreimageShareV2Request: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".StorePreimageShareV2Request"
   static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}payment_hash\0\u{3}encrypted_preimage_shares\0\u{1}threshold\0\u{3}invoice_string\0\u{3}user_identity_public_key\0\u{b}user_signature\0\u{c}\u{6}\u{1}")
@@ -11959,7 +12617,7 @@ extension Spark_RequestedSigningCommitments: SwiftProtobuf.Message, SwiftProtobu
 
 extension Spark_GetSigningCommitmentsRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".GetSigningCommitmentsRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}node_ids\0\u{1}count\0\u{3}node_id_count\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}node_ids\0\u{1}count\0\u{3}node_id_count\0\u{3}delegation_path\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -11970,12 +12628,17 @@ extension Spark_GetSigningCommitmentsRequest: SwiftProtobuf.Message, SwiftProtob
       case 1: try { try decoder.decodeRepeatedStringField(value: &self.nodeIds) }()
       case 2: try { try decoder.decodeSingularUInt32Field(value: &self.count) }()
       case 3: try { try decoder.decodeSingularUInt32Field(value: &self.nodeIDCount) }()
+      case 4: try { try decoder.decodeSingularMessageField(value: &self._delegationPath) }()
       default: break
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.nodeIds.isEmpty {
       try visitor.visitRepeatedStringField(value: self.nodeIds, fieldNumber: 1)
     }
@@ -11985,6 +12648,9 @@ extension Spark_GetSigningCommitmentsRequest: SwiftProtobuf.Message, SwiftProtob
     if self.nodeIDCount != 0 {
       try visitor.visitSingularUInt32Field(value: self.nodeIDCount, fieldNumber: 3)
     }
+    try { if let v = self._delegationPath {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -11992,6 +12658,7 @@ extension Spark_GetSigningCommitmentsRequest: SwiftProtobuf.Message, SwiftProtob
     if lhs.nodeIds != rhs.nodeIds {return false}
     if lhs.count != rhs.count {return false}
     if lhs.nodeIDCount != rhs.nodeIDCount {return false}
+    if lhs._delegationPath != rhs._delegationPath {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -12660,7 +13327,7 @@ extension Spark_RefreshTimelockResponse: SwiftProtobuf.Message, SwiftProtobuf._M
 
 extension Spark_ExtendLeafRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".ExtendLeafRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}leaf_id\0\u{3}owner_identity_public_key\0\u{3}node_tx_signing_job\0\u{3}refund_tx_signing_job\0\u{3}direct_node_tx_signing_job\0\u{3}direct_refund_tx_signing_job\0\u{3}direct_from_cpfp_refund_tx_signing_job\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}leaf_id\0\u{3}owner_identity_public_key\0\u{3}node_tx_signing_job\0\u{3}refund_tx_signing_job\0\u{3}direct_node_tx_signing_job\0\u{3}direct_refund_tx_signing_job\0\u{3}direct_from_cpfp_refund_tx_signing_job\0\u{3}refund_ladder\0")
 
   fileprivate class _StorageClass {
     var _leafID: String = String()
@@ -12670,6 +13337,7 @@ extension Spark_ExtendLeafRequest: SwiftProtobuf.Message, SwiftProtobuf._Message
     var _directNodeTxSigningJob: Spark_SigningJob? = nil
     var _directRefundTxSigningJob: Spark_SigningJob? = nil
     var _directFromCpfpRefundTxSigningJob: Spark_SigningJob? = nil
+    var _refundLadder: Spark_FeeBumpLadder? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -12687,6 +13355,7 @@ extension Spark_ExtendLeafRequest: SwiftProtobuf.Message, SwiftProtobuf._Message
       _directNodeTxSigningJob = source._directNodeTxSigningJob
       _directRefundTxSigningJob = source._directRefundTxSigningJob
       _directFromCpfpRefundTxSigningJob = source._directFromCpfpRefundTxSigningJob
+      _refundLadder = source._refundLadder
     }
   }
 
@@ -12712,6 +13381,7 @@ extension Spark_ExtendLeafRequest: SwiftProtobuf.Message, SwiftProtobuf._Message
         case 5: try { try decoder.decodeSingularMessageField(value: &_storage._directNodeTxSigningJob) }()
         case 6: try { try decoder.decodeSingularMessageField(value: &_storage._directRefundTxSigningJob) }()
         case 7: try { try decoder.decodeSingularMessageField(value: &_storage._directFromCpfpRefundTxSigningJob) }()
+        case 8: try { try decoder.decodeSingularMessageField(value: &_storage._refundLadder) }()
         default: break
         }
       }
@@ -12745,6 +13415,9 @@ extension Spark_ExtendLeafRequest: SwiftProtobuf.Message, SwiftProtobuf._Message
       try { if let v = _storage._directFromCpfpRefundTxSigningJob {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
       } }()
+      try { if let v = _storage._refundLadder {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -12761,6 +13434,7 @@ extension Spark_ExtendLeafRequest: SwiftProtobuf.Message, SwiftProtobuf._Message
         if _storage._directNodeTxSigningJob != rhs_storage._directNodeTxSigningJob {return false}
         if _storage._directRefundTxSigningJob != rhs_storage._directRefundTxSigningJob {return false}
         if _storage._directFromCpfpRefundTxSigningJob != rhs_storage._directFromCpfpRefundTxSigningJob {return false}
+        if _storage._refundLadder != rhs_storage._refundLadder {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -13101,7 +13775,7 @@ extension Spark_PrepareTreeAddressResponse: SwiftProtobuf.Message, SwiftProtobuf
 
 extension Spark_CreationNode: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".CreationNode"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}node_tx_signing_job\0\u{3}refund_tx_signing_job\0\u{1}children\0\u{3}direct_node_tx_signing_job\0\u{3}direct_refund_tx_signing_job\0\u{3}direct_from_cpfp_refund_tx_signing_job\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}node_tx_signing_job\0\u{3}refund_tx_signing_job\0\u{1}children\0\u{3}direct_node_tx_signing_job\0\u{3}direct_refund_tx_signing_job\0\u{3}direct_from_cpfp_refund_tx_signing_job\0\u{3}refund_ladder\0")
 
   fileprivate class _StorageClass {
     var _nodeTxSigningJob: Spark_SigningJob? = nil
@@ -13110,6 +13784,7 @@ extension Spark_CreationNode: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
     var _directNodeTxSigningJob: Spark_SigningJob? = nil
     var _directRefundTxSigningJob: Spark_SigningJob? = nil
     var _directFromCpfpRefundTxSigningJob: Spark_SigningJob? = nil
+    var _refundLadder: Spark_FeeBumpLadder? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -13126,6 +13801,7 @@ extension Spark_CreationNode: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       _directNodeTxSigningJob = source._directNodeTxSigningJob
       _directRefundTxSigningJob = source._directRefundTxSigningJob
       _directFromCpfpRefundTxSigningJob = source._directFromCpfpRefundTxSigningJob
+      _refundLadder = source._refundLadder
     }
   }
 
@@ -13150,6 +13826,7 @@ extension Spark_CreationNode: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         case 4: try { try decoder.decodeSingularMessageField(value: &_storage._directNodeTxSigningJob) }()
         case 5: try { try decoder.decodeSingularMessageField(value: &_storage._directRefundTxSigningJob) }()
         case 6: try { try decoder.decodeSingularMessageField(value: &_storage._directFromCpfpRefundTxSigningJob) }()
+        case 7: try { try decoder.decodeSingularMessageField(value: &_storage._refundLadder) }()
         default: break
         }
       }
@@ -13180,6 +13857,9 @@ extension Spark_CreationNode: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       try { if let v = _storage._directFromCpfpRefundTxSigningJob {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
       } }()
+      try { if let v = _storage._refundLadder {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -13195,6 +13875,7 @@ extension Spark_CreationNode: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         if _storage._directNodeTxSigningJob != rhs_storage._directNodeTxSigningJob {return false}
         if _storage._directRefundTxSigningJob != rhs_storage._directRefundTxSigningJob {return false}
         if _storage._directFromCpfpRefundTxSigningJob != rhs_storage._directFromCpfpRefundTxSigningJob {return false}
+        if _storage._refundLadder != rhs_storage._refundLadder {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -13667,7 +14348,7 @@ extension Spark_QueryHtlcResponse: SwiftProtobuf.Message, SwiftProtobuf._Message
 
 extension Spark_ProvidePreimageRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".ProvidePreimageRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}payment_hash\0\u{1}preimage\0\u{3}identity_public_key\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}payment_hash\0\u{1}preimage\0\u{3}identity_public_key\0\u{3}transfer_id\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -13678,6 +14359,7 @@ extension Spark_ProvidePreimageRequest: SwiftProtobuf.Message, SwiftProtobuf._Me
       case 1: try { try decoder.decodeSingularBytesField(value: &self.paymentHash) }()
       case 2: try { try decoder.decodeSingularBytesField(value: &self.preimage) }()
       case 3: try { try decoder.decodeSingularBytesField(value: &self.identityPublicKey) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.transferID) }()
       default: break
       }
     }
@@ -13693,6 +14375,9 @@ extension Spark_ProvidePreimageRequest: SwiftProtobuf.Message, SwiftProtobuf._Me
     if !self.identityPublicKey.isEmpty {
       try visitor.visitSingularBytesField(value: self.identityPublicKey, fieldNumber: 3)
     }
+    if !self.transferID.isEmpty {
+      try visitor.visitSingularStringField(value: self.transferID, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -13700,6 +14385,7 @@ extension Spark_ProvidePreimageRequest: SwiftProtobuf.Message, SwiftProtobuf._Me
     if lhs.paymentHash != rhs.paymentHash {return false}
     if lhs.preimage != rhs.preimage {return false}
     if lhs.identityPublicKey != rhs.identityPublicKey {return false}
+    if lhs.transferID != rhs.transferID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -13802,6 +14488,70 @@ extension Spark_QueryPreimageResponse: SwiftProtobuf.Message, SwiftProtobuf._Mes
   }
 
   static func ==(lhs: Spark_QueryPreimageResponse, rhs: Spark_QueryPreimageResponse) -> Bool {
+    if lhs._preimage != rhs._preimage {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_QueryTransferPreimageRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".QueryTransferPreimageRequest"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.transferID) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.transferID.isEmpty {
+      try visitor.visitSingularStringField(value: self.transferID, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_QueryTransferPreimageRequest, rhs: Spark_QueryTransferPreimageRequest) -> Bool {
+    if lhs.transferID != rhs.transferID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_QueryTransferPreimageResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".QueryTransferPreimageResponse"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}preimage\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBytesField(value: &self._preimage) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._preimage {
+      try visitor.visitSingularBytesField(value: v, fieldNumber: 1)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_QueryTransferPreimageResponse, rhs: Spark_QueryTransferPreimageResponse) -> Bool {
     if lhs._preimage != rhs._preimage {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -14324,7 +15074,7 @@ extension Spark_QueryBalanceResponse: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension Spark_SparkAddress: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".SparkAddress"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}identity_public_key\0\u{3}spark_invoice_fields\0\u{1}signature\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}identity_public_key\0\u{3}spark_invoice_fields\0\u{1}signature\0\u{3}delegated_receive\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -14335,6 +15085,7 @@ extension Spark_SparkAddress: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       case 1: try { try decoder.decodeSingularBytesField(value: &self.identityPublicKey) }()
       case 2: try { try decoder.decodeSingularMessageField(value: &self._sparkInvoiceFields) }()
       case 3: try { try decoder.decodeSingularBytesField(value: &self._signature) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.delegatedReceive) }()
       default: break
       }
     }
@@ -14354,6 +15105,9 @@ extension Spark_SparkAddress: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
     try { if let v = self._signature {
       try visitor.visitSingularBytesField(value: v, fieldNumber: 3)
     } }()
+    if self.delegatedReceive != false {
+      try visitor.visitSingularBoolField(value: self.delegatedReceive, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -14361,6 +15115,7 @@ extension Spark_SparkAddress: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
     if lhs.identityPublicKey != rhs.identityPublicKey {return false}
     if lhs._sparkInvoiceFields != rhs._sparkInvoiceFields {return false}
     if lhs._signature != rhs._signature {return false}
+    if lhs.delegatedReceive != rhs.delegatedReceive {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -14794,50 +15549,6 @@ extension Spark_ExitingTree: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
   }
 }
 
-extension Spark_ExitSingleNodeTreeSigningResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".ExitSingleNodeTreeSigningResult"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}tree_id\0\u{3}signing_result\0\u{3}verifying_key\0")
-
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.treeID) }()
-      case 2: try { try decoder.decodeSingularMessageField(value: &self._signingResult) }()
-      case 3: try { try decoder.decodeSingularBytesField(value: &self.verifyingKey) }()
-      default: break
-      }
-    }
-  }
-
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    if !self.treeID.isEmpty {
-      try visitor.visitSingularStringField(value: self.treeID, fieldNumber: 1)
-    }
-    try { if let v = self._signingResult {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-    } }()
-    if !self.verifyingKey.isEmpty {
-      try visitor.visitSingularBytesField(value: self.verifyingKey, fieldNumber: 3)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  static func ==(lhs: Spark_ExitSingleNodeTreeSigningResult, rhs: Spark_ExitSingleNodeTreeSigningResult) -> Bool {
-    if lhs.treeID != rhs.treeID {return false}
-    if lhs._signingResult != rhs._signingResult {return false}
-    if lhs.verifyingKey != rhs.verifyingKey {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
 extension Spark_BitcoinTransactionOutput: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".BitcoinTransactionOutput"
   static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}value\0\u{3}pk_script\0")
@@ -14868,81 +15579,6 @@ extension Spark_BitcoinTransactionOutput: SwiftProtobuf.Message, SwiftProtobuf._
   static func ==(lhs: Spark_BitcoinTransactionOutput, rhs: Spark_BitcoinTransactionOutput) -> Bool {
     if lhs.value != rhs.value {return false}
     if lhs.pkScript != rhs.pkScript {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension Spark_ExitSingleNodeTreesRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".ExitSingleNodeTreesRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}owner_identity_public_key\0\u{3}exiting_trees\0\u{3}raw_tx\0\u{3}previous_outputs\0")
-
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularBytesField(value: &self.ownerIdentityPublicKey) }()
-      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.exitingTrees) }()
-      case 3: try { try decoder.decodeSingularBytesField(value: &self.rawTx) }()
-      case 4: try { try decoder.decodeRepeatedMessageField(value: &self.previousOutputs) }()
-      default: break
-      }
-    }
-  }
-
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.ownerIdentityPublicKey.isEmpty {
-      try visitor.visitSingularBytesField(value: self.ownerIdentityPublicKey, fieldNumber: 1)
-    }
-    if !self.exitingTrees.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.exitingTrees, fieldNumber: 2)
-    }
-    if !self.rawTx.isEmpty {
-      try visitor.visitSingularBytesField(value: self.rawTx, fieldNumber: 3)
-    }
-    if !self.previousOutputs.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.previousOutputs, fieldNumber: 4)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  static func ==(lhs: Spark_ExitSingleNodeTreesRequest, rhs: Spark_ExitSingleNodeTreesRequest) -> Bool {
-    if lhs.ownerIdentityPublicKey != rhs.ownerIdentityPublicKey {return false}
-    if lhs.exitingTrees != rhs.exitingTrees {return false}
-    if lhs.rawTx != rhs.rawTx {return false}
-    if lhs.previousOutputs != rhs.previousOutputs {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension Spark_ExitSingleNodeTreesResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".ExitSingleNodeTreesResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}signing_results\0")
-
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.signingResults) }()
-      default: break
-      }
-    }
-  }
-
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.signingResults.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.signingResults, fieldNumber: 1)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  static func ==(lhs: Spark_ExitSingleNodeTreesResponse, rhs: Spark_ExitSingleNodeTreesResponse) -> Bool {
-    if lhs.signingResults != rhs.signingResults {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -15641,7 +16277,7 @@ extension Spark_InitiateSwapPrimaryTransferResponse: SwiftProtobuf.Message, Swif
 
 extension Spark_AdaptorPublicKeyPackage: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".AdaptorPublicKeyPackage"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}adaptor_public_key\0\u{3}direct_adaptor_public_key\0\u{3}direct_from_cpfp_adaptor_public_key\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}adaptor_public_key\0\u{3}direct_adaptor_public_key\0\u{3}direct_from_cpfp_adaptor_public_key\0\u{3}adaptor_v2\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -15652,6 +16288,7 @@ extension Spark_AdaptorPublicKeyPackage: SwiftProtobuf.Message, SwiftProtobuf._M
       case 1: try { try decoder.decodeSingularBytesField(value: &self.adaptorPublicKey) }()
       case 2: try { try decoder.decodeSingularBytesField(value: &self.directAdaptorPublicKey) }()
       case 3: try { try decoder.decodeSingularBytesField(value: &self.directFromCpfpAdaptorPublicKey) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.adaptorV2) }()
       default: break
       }
     }
@@ -15667,6 +16304,9 @@ extension Spark_AdaptorPublicKeyPackage: SwiftProtobuf.Message, SwiftProtobuf._M
     if !self.directFromCpfpAdaptorPublicKey.isEmpty {
       try visitor.visitSingularBytesField(value: self.directFromCpfpAdaptorPublicKey, fieldNumber: 3)
     }
+    if self.adaptorV2 != false {
+      try visitor.visitSingularBoolField(value: self.adaptorV2, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -15674,6 +16314,7 @@ extension Spark_AdaptorPublicKeyPackage: SwiftProtobuf.Message, SwiftProtobuf._M
     if lhs.adaptorPublicKey != rhs.adaptorPublicKey {return false}
     if lhs.directAdaptorPublicKey != rhs.directAdaptorPublicKey {return false}
     if lhs.directFromCpfpAdaptorPublicKey != rhs.directFromCpfpAdaptorPublicKey {return false}
+    if lhs.adaptorV2 != rhs.adaptorV2 {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -15874,7 +16515,189 @@ extension Spark_QueryWalletSettingResponse: SwiftProtobuf.Message, SwiftProtobuf
 
 extension Spark_DelegationGrant: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".DelegationGrant"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}grant_id\0\u{3}owner_identity_public_key\0\u{1}spenders\0\u{3}expiry_time\0\u{3}scope_transfer\0\u{3}scope_renew\0\u{3}scope_claim\0\u{3}fee_flat_sats\0\u{3}fee_collector_identity_public_key\0\u{1}version\0\u{3}owner_signature\0\u{1}status\0\u{1}network\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}grant_id\0\u{3}owner_identity_public_key\0\u{1}spenders\0\u{3}expiry_time\0\u{3}scope_transfer\0\u{3}scope_renew\0\u{3}scope_claim\0\u{3}fee_flat_sats\0\u{3}fee_collector_identity_public_key\0\u{1}version\0\u{3}owner_signature\0\u{1}status\0\u{1}network\0\u{3}scope_receive\0\u{1}receiving\0\u{3}scope_lightning_send\0\u{3}create_time\0")
+
+  fileprivate class _StorageClass {
+    var _grantID: String = String()
+    var _ownerIdentityPublicKey: Data = Data()
+    var _spenders: [Spark_DelegationSpender] = []
+    var _expiryTime: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
+    var _scopeTransfer: Bool = false
+    var _scopeRenew: Bool = false
+    var _scopeClaim: Bool = false
+    var _feeFlatSats: UInt64 = 0
+    var _feeCollectorIdentityPublicKey: Data? = nil
+    var _version: UInt64 = 0
+    var _ownerSignature: Data = Data()
+    var _status: Spark_DelegationStatus = .unspecified
+    var _network: Spark_Network = .unspecified
+    var _scopeReceive: Bool = false
+    var _receiving: Spark_ReceivingTemplate? = nil
+    var _scopeLightningSend: Bool = false
+    var _createTime: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _grantID = source._grantID
+      _ownerIdentityPublicKey = source._ownerIdentityPublicKey
+      _spenders = source._spenders
+      _expiryTime = source._expiryTime
+      _scopeTransfer = source._scopeTransfer
+      _scopeRenew = source._scopeRenew
+      _scopeClaim = source._scopeClaim
+      _feeFlatSats = source._feeFlatSats
+      _feeCollectorIdentityPublicKey = source._feeCollectorIdentityPublicKey
+      _version = source._version
+      _ownerSignature = source._ownerSignature
+      _status = source._status
+      _network = source._network
+      _scopeReceive = source._scopeReceive
+      _receiving = source._receiving
+      _scopeLightningSend = source._scopeLightningSend
+      _createTime = source._createTime
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularStringField(value: &_storage._grantID) }()
+        case 2: try { try decoder.decodeSingularBytesField(value: &_storage._ownerIdentityPublicKey) }()
+        case 3: try { try decoder.decodeRepeatedMessageField(value: &_storage._spenders) }()
+        case 4: try { try decoder.decodeSingularMessageField(value: &_storage._expiryTime) }()
+        case 5: try { try decoder.decodeSingularBoolField(value: &_storage._scopeTransfer) }()
+        case 6: try { try decoder.decodeSingularBoolField(value: &_storage._scopeRenew) }()
+        case 7: try { try decoder.decodeSingularBoolField(value: &_storage._scopeClaim) }()
+        case 8: try { try decoder.decodeSingularUInt64Field(value: &_storage._feeFlatSats) }()
+        case 9: try { try decoder.decodeSingularBytesField(value: &_storage._feeCollectorIdentityPublicKey) }()
+        case 10: try { try decoder.decodeSingularUInt64Field(value: &_storage._version) }()
+        case 11: try { try decoder.decodeSingularBytesField(value: &_storage._ownerSignature) }()
+        case 12: try { try decoder.decodeSingularEnumField(value: &_storage._status) }()
+        case 13: try { try decoder.decodeSingularEnumField(value: &_storage._network) }()
+        case 14: try { try decoder.decodeSingularBoolField(value: &_storage._scopeReceive) }()
+        case 15: try { try decoder.decodeSingularMessageField(value: &_storage._receiving) }()
+        case 16: try { try decoder.decodeSingularBoolField(value: &_storage._scopeLightningSend) }()
+        case 17: try { try decoder.decodeSingularMessageField(value: &_storage._createTime) }()
+        default: break
+        }
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if !_storage._grantID.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._grantID, fieldNumber: 1)
+      }
+      if !_storage._ownerIdentityPublicKey.isEmpty {
+        try visitor.visitSingularBytesField(value: _storage._ownerIdentityPublicKey, fieldNumber: 2)
+      }
+      if !_storage._spenders.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._spenders, fieldNumber: 3)
+      }
+      try { if let v = _storage._expiryTime {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+      } }()
+      if _storage._scopeTransfer != false {
+        try visitor.visitSingularBoolField(value: _storage._scopeTransfer, fieldNumber: 5)
+      }
+      if _storage._scopeRenew != false {
+        try visitor.visitSingularBoolField(value: _storage._scopeRenew, fieldNumber: 6)
+      }
+      if _storage._scopeClaim != false {
+        try visitor.visitSingularBoolField(value: _storage._scopeClaim, fieldNumber: 7)
+      }
+      if _storage._feeFlatSats != 0 {
+        try visitor.visitSingularUInt64Field(value: _storage._feeFlatSats, fieldNumber: 8)
+      }
+      try { if let v = _storage._feeCollectorIdentityPublicKey {
+        try visitor.visitSingularBytesField(value: v, fieldNumber: 9)
+      } }()
+      if _storage._version != 0 {
+        try visitor.visitSingularUInt64Field(value: _storage._version, fieldNumber: 10)
+      }
+      if !_storage._ownerSignature.isEmpty {
+        try visitor.visitSingularBytesField(value: _storage._ownerSignature, fieldNumber: 11)
+      }
+      if _storage._status != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._status, fieldNumber: 12)
+      }
+      if _storage._network != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._network, fieldNumber: 13)
+      }
+      if _storage._scopeReceive != false {
+        try visitor.visitSingularBoolField(value: _storage._scopeReceive, fieldNumber: 14)
+      }
+      try { if let v = _storage._receiving {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
+      } }()
+      if _storage._scopeLightningSend != false {
+        try visitor.visitSingularBoolField(value: _storage._scopeLightningSend, fieldNumber: 16)
+      }
+      try { if let v = _storage._createTime {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+      } }()
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_DelegationGrant, rhs: Spark_DelegationGrant) -> Bool {
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._grantID != rhs_storage._grantID {return false}
+        if _storage._ownerIdentityPublicKey != rhs_storage._ownerIdentityPublicKey {return false}
+        if _storage._spenders != rhs_storage._spenders {return false}
+        if _storage._expiryTime != rhs_storage._expiryTime {return false}
+        if _storage._scopeTransfer != rhs_storage._scopeTransfer {return false}
+        if _storage._scopeRenew != rhs_storage._scopeRenew {return false}
+        if _storage._scopeClaim != rhs_storage._scopeClaim {return false}
+        if _storage._feeFlatSats != rhs_storage._feeFlatSats {return false}
+        if _storage._feeCollectorIdentityPublicKey != rhs_storage._feeCollectorIdentityPublicKey {return false}
+        if _storage._version != rhs_storage._version {return false}
+        if _storage._ownerSignature != rhs_storage._ownerSignature {return false}
+        if _storage._status != rhs_storage._status {return false}
+        if _storage._network != rhs_storage._network {return false}
+        if _storage._scopeReceive != rhs_storage._scopeReceive {return false}
+        if _storage._receiving != rhs_storage._receiving {return false}
+        if _storage._scopeLightningSend != rhs_storage._scopeLightningSend {return false}
+        if _storage._createTime != rhs_storage._createTime {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_ReceivingTemplate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".ReceivingTemplate"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}registration_id\0\u{3}registration_statement_hash\0\u{3}delegate_base_public_key\0\u{3}c_commitments\0\u{3}c_share_package\0\u{3}pinned_ssp_identity_public_key\0\u{3}swap_fee_cap_per_swap_sats\0\u{3}swap_fee_budget_sats\0\u{3}swap_fee_spent_sats\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -15882,85 +16705,61 @@ extension Spark_DelegationGrant: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.grantID) }()
-      case 2: try { try decoder.decodeSingularBytesField(value: &self.ownerIdentityPublicKey) }()
-      case 3: try { try decoder.decodeRepeatedMessageField(value: &self.spenders) }()
-      case 4: try { try decoder.decodeSingularMessageField(value: &self._expiryTime) }()
-      case 5: try { try decoder.decodeSingularBoolField(value: &self.scopeTransfer) }()
-      case 6: try { try decoder.decodeSingularBoolField(value: &self.scopeRenew) }()
-      case 7: try { try decoder.decodeSingularBoolField(value: &self.scopeClaim) }()
-      case 8: try { try decoder.decodeSingularUInt64Field(value: &self.feeFlatSats) }()
-      case 9: try { try decoder.decodeSingularBytesField(value: &self._feeCollectorIdentityPublicKey) }()
-      case 10: try { try decoder.decodeSingularUInt64Field(value: &self.version) }()
-      case 11: try { try decoder.decodeSingularBytesField(value: &self.ownerSignature) }()
-      case 12: try { try decoder.decodeSingularEnumField(value: &self.status) }()
-      case 13: try { try decoder.decodeSingularEnumField(value: &self.network) }()
+      case 1: try { try decoder.decodeSingularStringField(value: &self.registrationID) }()
+      case 2: try { try decoder.decodeSingularBytesField(value: &self.registrationStatementHash) }()
+      case 3: try { try decoder.decodeSingularBytesField(value: &self.delegateBasePublicKey) }()
+      case 4: try { try decoder.decodeRepeatedBytesField(value: &self.cCommitments) }()
+      case 5: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufBytes>.self, value: &self.cSharePackage) }()
+      case 6: try { try decoder.decodeSingularBytesField(value: &self.pinnedSspIdentityPublicKey) }()
+      case 7: try { try decoder.decodeSingularUInt64Field(value: &self.swapFeeCapPerSwapSats) }()
+      case 8: try { try decoder.decodeSingularUInt64Field(value: &self.swapFeeBudgetSats) }()
+      case 9: try { try decoder.decodeSingularUInt64Field(value: &self.swapFeeSpentSats) }()
       default: break
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    if !self.grantID.isEmpty {
-      try visitor.visitSingularStringField(value: self.grantID, fieldNumber: 1)
+    if !self.registrationID.isEmpty {
+      try visitor.visitSingularStringField(value: self.registrationID, fieldNumber: 1)
     }
-    if !self.ownerIdentityPublicKey.isEmpty {
-      try visitor.visitSingularBytesField(value: self.ownerIdentityPublicKey, fieldNumber: 2)
+    if !self.registrationStatementHash.isEmpty {
+      try visitor.visitSingularBytesField(value: self.registrationStatementHash, fieldNumber: 2)
     }
-    if !self.spenders.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.spenders, fieldNumber: 3)
+    if !self.delegateBasePublicKey.isEmpty {
+      try visitor.visitSingularBytesField(value: self.delegateBasePublicKey, fieldNumber: 3)
     }
-    try { if let v = self._expiryTime {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
-    } }()
-    if self.scopeTransfer != false {
-      try visitor.visitSingularBoolField(value: self.scopeTransfer, fieldNumber: 5)
+    if !self.cCommitments.isEmpty {
+      try visitor.visitRepeatedBytesField(value: self.cCommitments, fieldNumber: 4)
     }
-    if self.scopeRenew != false {
-      try visitor.visitSingularBoolField(value: self.scopeRenew, fieldNumber: 6)
+    if !self.cSharePackage.isEmpty {
+      try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufBytes>.self, value: self.cSharePackage, fieldNumber: 5)
     }
-    if self.scopeClaim != false {
-      try visitor.visitSingularBoolField(value: self.scopeClaim, fieldNumber: 7)
+    if !self.pinnedSspIdentityPublicKey.isEmpty {
+      try visitor.visitSingularBytesField(value: self.pinnedSspIdentityPublicKey, fieldNumber: 6)
     }
-    if self.feeFlatSats != 0 {
-      try visitor.visitSingularUInt64Field(value: self.feeFlatSats, fieldNumber: 8)
+    if self.swapFeeCapPerSwapSats != 0 {
+      try visitor.visitSingularUInt64Field(value: self.swapFeeCapPerSwapSats, fieldNumber: 7)
     }
-    try { if let v = self._feeCollectorIdentityPublicKey {
-      try visitor.visitSingularBytesField(value: v, fieldNumber: 9)
-    } }()
-    if self.version != 0 {
-      try visitor.visitSingularUInt64Field(value: self.version, fieldNumber: 10)
+    if self.swapFeeBudgetSats != 0 {
+      try visitor.visitSingularUInt64Field(value: self.swapFeeBudgetSats, fieldNumber: 8)
     }
-    if !self.ownerSignature.isEmpty {
-      try visitor.visitSingularBytesField(value: self.ownerSignature, fieldNumber: 11)
-    }
-    if self.status != .unspecified {
-      try visitor.visitSingularEnumField(value: self.status, fieldNumber: 12)
-    }
-    if self.network != .unspecified {
-      try visitor.visitSingularEnumField(value: self.network, fieldNumber: 13)
+    if self.swapFeeSpentSats != 0 {
+      try visitor.visitSingularUInt64Field(value: self.swapFeeSpentSats, fieldNumber: 9)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Spark_DelegationGrant, rhs: Spark_DelegationGrant) -> Bool {
-    if lhs.grantID != rhs.grantID {return false}
-    if lhs.ownerIdentityPublicKey != rhs.ownerIdentityPublicKey {return false}
-    if lhs.spenders != rhs.spenders {return false}
-    if lhs._expiryTime != rhs._expiryTime {return false}
-    if lhs.scopeTransfer != rhs.scopeTransfer {return false}
-    if lhs.scopeRenew != rhs.scopeRenew {return false}
-    if lhs.scopeClaim != rhs.scopeClaim {return false}
-    if lhs.feeFlatSats != rhs.feeFlatSats {return false}
-    if lhs._feeCollectorIdentityPublicKey != rhs._feeCollectorIdentityPublicKey {return false}
-    if lhs.version != rhs.version {return false}
-    if lhs.ownerSignature != rhs.ownerSignature {return false}
-    if lhs.status != rhs.status {return false}
-    if lhs.network != rhs.network {return false}
+  static func ==(lhs: Spark_ReceivingTemplate, rhs: Spark_ReceivingTemplate) -> Bool {
+    if lhs.registrationID != rhs.registrationID {return false}
+    if lhs.registrationStatementHash != rhs.registrationStatementHash {return false}
+    if lhs.delegateBasePublicKey != rhs.delegateBasePublicKey {return false}
+    if lhs.cCommitments != rhs.cCommitments {return false}
+    if lhs.cSharePackage != rhs.cSharePackage {return false}
+    if lhs.pinnedSspIdentityPublicKey != rhs.pinnedSspIdentityPublicKey {return false}
+    if lhs.swapFeeCapPerSwapSats != rhs.swapFeeCapPerSwapSats {return false}
+    if lhs.swapFeeBudgetSats != rhs.swapFeeBudgetSats {return false}
+    if lhs.swapFeeSpentSats != rhs.swapFeeSpentSats {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -16337,7 +17136,7 @@ extension Spark_RevokeDelegationSpenderResponse: SwiftProtobuf.Message, SwiftPro
 
 extension Spark_QueryDelegationGrantsRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".QueryDelegationGrantsRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}owner_identity_public_key\0\u{3}delegate_identity_public_key\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}owner_identity_public_key\0\u{3}delegate_identity_public_key\0\u{1}limit\0\u{1}offset\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -16361,6 +17160,8 @@ extension Spark_QueryDelegationGrantsRequest: SwiftProtobuf.Message, SwiftProtob
           self.filter = .delegateIdentityPublicKey(v)
         }
       }()
+      case 3: try { try decoder.decodeSingularInt64Field(value: &self.limit) }()
+      case 4: try { try decoder.decodeSingularInt64Field(value: &self.offset) }()
       default: break
       }
     }
@@ -16382,11 +17183,19 @@ extension Spark_QueryDelegationGrantsRequest: SwiftProtobuf.Message, SwiftProtob
     }()
     case nil: break
     }
+    if self.limit != 0 {
+      try visitor.visitSingularInt64Field(value: self.limit, fieldNumber: 3)
+    }
+    if self.offset != 0 {
+      try visitor.visitSingularInt64Field(value: self.offset, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Spark_QueryDelegationGrantsRequest, rhs: Spark_QueryDelegationGrantsRequest) -> Bool {
     if lhs.filter != rhs.filter {return false}
+    if lhs.limit != rhs.limit {return false}
+    if lhs.offset != rhs.offset {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -16433,7 +17242,7 @@ extension Spark_DelegationGrantInfo: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
 extension Spark_QueryDelegationGrantsResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".QueryDelegationGrantsResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}grants\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}grants\0\u{1}offset\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -16442,6 +17251,7 @@ extension Spark_QueryDelegationGrantsResponse: SwiftProtobuf.Message, SwiftProto
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeRepeatedMessageField(value: &self.grants) }()
+      case 2: try { try decoder.decodeSingularInt64Field(value: &self.offset) }()
       default: break
       }
     }
@@ -16451,11 +17261,148 @@ extension Spark_QueryDelegationGrantsResponse: SwiftProtobuf.Message, SwiftProto
     if !self.grants.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.grants, fieldNumber: 1)
     }
+    if self.offset != 0 {
+      try visitor.visitSingularInt64Field(value: self.offset, fieldNumber: 2)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Spark_QueryDelegationGrantsResponse, rhs: Spark_QueryDelegationGrantsResponse) -> Bool {
     if lhs.grants != rhs.grants {return false}
+    if lhs.offset != rhs.offset {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_QueryDelegatedGrantRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".QueryDelegatedGrantRequest"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}grant_id\0\u{1}limit\0\u{1}offset\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.grantID) }()
+      case 2: try { try decoder.decodeSingularInt64Field(value: &self.limit) }()
+      case 3: try { try decoder.decodeSingularInt64Field(value: &self.offset) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.grantID.isEmpty {
+      try visitor.visitSingularStringField(value: self.grantID, fieldNumber: 1)
+    }
+    if self.limit != 0 {
+      try visitor.visitSingularInt64Field(value: self.limit, fieldNumber: 2)
+    }
+    if self.offset != 0 {
+      try visitor.visitSingularInt64Field(value: self.offset, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_QueryDelegatedGrantRequest, rhs: Spark_QueryDelegatedGrantRequest) -> Bool {
+    if lhs.grantID != rhs.grantID {return false}
+    if lhs.limit != rhs.limit {return false}
+    if lhs.offset != rhs.offset {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_DelegatedLeaf: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".DelegatedLeaf"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}leaf\0\u{3}delegate_signing_public_key\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._leaf) }()
+      case 2: try { try decoder.decodeSingularBytesField(value: &self.delegateSigningPublicKey) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._leaf {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    if !self.delegateSigningPublicKey.isEmpty {
+      try visitor.visitSingularBytesField(value: self.delegateSigningPublicKey, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_DelegatedLeaf, rhs: Spark_DelegatedLeaf) -> Bool {
+    if lhs._leaf != rhs._leaf {return false}
+    if lhs.delegateSigningPublicKey != rhs.delegateSigningPublicKey {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_QueryDelegatedGrantResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".QueryDelegatedGrantResponse"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}grant\0\u{3}spent_sats_in_window\0\u{3}window_resets_at\0\u{1}leaves\0\u{1}offset\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._grant) }()
+      case 2: try { try decoder.decodeSingularUInt64Field(value: &self.spentSatsInWindow) }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._windowResetsAt) }()
+      case 4: try { try decoder.decodeRepeatedMessageField(value: &self.leaves) }()
+      case 5: try { try decoder.decodeSingularInt64Field(value: &self.offset) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._grant {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    if self.spentSatsInWindow != 0 {
+      try visitor.visitSingularUInt64Field(value: self.spentSatsInWindow, fieldNumber: 2)
+    }
+    try { if let v = self._windowResetsAt {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    } }()
+    if !self.leaves.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.leaves, fieldNumber: 4)
+    }
+    if self.offset != 0 {
+      try visitor.visitSingularInt64Field(value: self.offset, fieldNumber: 5)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_QueryDelegatedGrantResponse, rhs: Spark_QueryDelegatedGrantResponse) -> Bool {
+    if lhs._grant != rhs._grant {return false}
+    if lhs.spentSatsInWindow != rhs.spentSatsInWindow {return false}
+    if lhs._windowResetsAt != rhs._windowResetsAt {return false}
+    if lhs.leaves != rhs.leaves {return false}
+    if lhs.offset != rhs.offset {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -16606,6 +17553,879 @@ extension Spark_InstallLeafDecompositionsResponse: SwiftProtobuf.Message, SwiftP
 
   static func ==(lhs: Spark_InstallLeafDecompositionsResponse, rhs: Spark_InstallLeafDecompositionsResponse) -> Bool {
     if lhs.progress != rhs.progress {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_DecompositionAttestation: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".DecompositionAttestation"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}active_secondary_count\0\u{3}attested_at\0\u{3}operator_signature\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt32Field(value: &self.activeSecondaryCount) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._attestedAt) }()
+      case 3: try { try decoder.decodeSingularBytesField(value: &self.operatorSignature) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.activeSecondaryCount != 0 {
+      try visitor.visitSingularUInt32Field(value: self.activeSecondaryCount, fieldNumber: 1)
+    }
+    try { if let v = self._attestedAt {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    if !self.operatorSignature.isEmpty {
+      try visitor.visitSingularBytesField(value: self.operatorSignature, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_DecompositionAttestation, rhs: Spark_DecompositionAttestation) -> Bool {
+    if lhs.activeSecondaryCount != rhs.activeSecondaryCount {return false}
+    if lhs._attestedAt != rhs._attestedAt {return false}
+    if lhs.operatorSignature != rhs.operatorSignature {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_OperatorDecompositionAttestation: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".OperatorDecompositionAttestation"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}operator_identifier\0\u{1}attestation\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.operatorIdentifier) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._attestation) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.operatorIdentifier.isEmpty {
+      try visitor.visitSingularStringField(value: self.operatorIdentifier, fieldNumber: 1)
+    }
+    try { if let v = self._attestation {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_OperatorDecompositionAttestation, rhs: Spark_OperatorDecompositionAttestation) -> Bool {
+    if lhs.operatorIdentifier != rhs.operatorIdentifier {return false}
+    if lhs._attestation != rhs._attestation {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_LeafDecompositionAttestations: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".LeafDecompositionAttestations"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}leaf_id\0\u{3}operator_attestations\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.leafID) }()
+      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.operatorAttestations) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.leafID.isEmpty {
+      try visitor.visitSingularStringField(value: self.leafID, fieldNumber: 1)
+    }
+    if !self.operatorAttestations.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.operatorAttestations, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_LeafDecompositionAttestations, rhs: Spark_LeafDecompositionAttestations) -> Bool {
+    if lhs.leafID != rhs.leafID {return false}
+    if lhs.operatorAttestations != rhs.operatorAttestations {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_RegisterReceiveIdentityRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".RegisterReceiveIdentityRequest"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}registration_id\0\u{1}network\0\u{3}owner_identity_public_key\0\u{3}receive_public_key\0\u{3}receive_delegate_half\0\u{3}r_x_commitments\0\u{3}owner_base_public_key\0\u{3}template_epoch\0\u{3}r_x_share_package\0\u{3}owner_signature\0\u{3}receive_signature\0\u{3}owner_base_signature\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.registrationID) }()
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.network) }()
+      case 3: try { try decoder.decodeSingularBytesField(value: &self.ownerIdentityPublicKey) }()
+      case 4: try { try decoder.decodeSingularBytesField(value: &self.receivePublicKey) }()
+      case 5: try { try decoder.decodeSingularBytesField(value: &self.receiveDelegateHalf) }()
+      case 6: try { try decoder.decodeRepeatedBytesField(value: &self.rXCommitments) }()
+      case 7: try { try decoder.decodeSingularBytesField(value: &self.ownerBasePublicKey) }()
+      case 8: try { try decoder.decodeSingularUInt32Field(value: &self.templateEpoch) }()
+      case 9: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufBytes>.self, value: &self.rXSharePackage) }()
+      case 10: try { try decoder.decodeSingularBytesField(value: &self.ownerSignature) }()
+      case 11: try { try decoder.decodeSingularBytesField(value: &self.receiveSignature) }()
+      case 12: try { try decoder.decodeSingularBytesField(value: &self.ownerBaseSignature) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.registrationID.isEmpty {
+      try visitor.visitSingularStringField(value: self.registrationID, fieldNumber: 1)
+    }
+    if self.network != .unspecified {
+      try visitor.visitSingularEnumField(value: self.network, fieldNumber: 2)
+    }
+    if !self.ownerIdentityPublicKey.isEmpty {
+      try visitor.visitSingularBytesField(value: self.ownerIdentityPublicKey, fieldNumber: 3)
+    }
+    if !self.receivePublicKey.isEmpty {
+      try visitor.visitSingularBytesField(value: self.receivePublicKey, fieldNumber: 4)
+    }
+    if !self.receiveDelegateHalf.isEmpty {
+      try visitor.visitSingularBytesField(value: self.receiveDelegateHalf, fieldNumber: 5)
+    }
+    if !self.rXCommitments.isEmpty {
+      try visitor.visitRepeatedBytesField(value: self.rXCommitments, fieldNumber: 6)
+    }
+    if !self.ownerBasePublicKey.isEmpty {
+      try visitor.visitSingularBytesField(value: self.ownerBasePublicKey, fieldNumber: 7)
+    }
+    if self.templateEpoch != 0 {
+      try visitor.visitSingularUInt32Field(value: self.templateEpoch, fieldNumber: 8)
+    }
+    if !self.rXSharePackage.isEmpty {
+      try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufBytes>.self, value: self.rXSharePackage, fieldNumber: 9)
+    }
+    if !self.ownerSignature.isEmpty {
+      try visitor.visitSingularBytesField(value: self.ownerSignature, fieldNumber: 10)
+    }
+    if !self.receiveSignature.isEmpty {
+      try visitor.visitSingularBytesField(value: self.receiveSignature, fieldNumber: 11)
+    }
+    if !self.ownerBaseSignature.isEmpty {
+      try visitor.visitSingularBytesField(value: self.ownerBaseSignature, fieldNumber: 12)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_RegisterReceiveIdentityRequest, rhs: Spark_RegisterReceiveIdentityRequest) -> Bool {
+    if lhs.registrationID != rhs.registrationID {return false}
+    if lhs.network != rhs.network {return false}
+    if lhs.ownerIdentityPublicKey != rhs.ownerIdentityPublicKey {return false}
+    if lhs.receivePublicKey != rhs.receivePublicKey {return false}
+    if lhs.receiveDelegateHalf != rhs.receiveDelegateHalf {return false}
+    if lhs.rXCommitments != rhs.rXCommitments {return false}
+    if lhs.ownerBasePublicKey != rhs.ownerBasePublicKey {return false}
+    if lhs.templateEpoch != rhs.templateEpoch {return false}
+    if lhs.rXSharePackage != rhs.rXSharePackage {return false}
+    if lhs.ownerSignature != rhs.ownerSignature {return false}
+    if lhs.receiveSignature != rhs.receiveSignature {return false}
+    if lhs.ownerBaseSignature != rhs.ownerBaseSignature {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_ReceiveShare: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".ReceiveShare"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}secret_share\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBytesField(value: &self.secretShare) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.secretShare.isEmpty {
+      try visitor.visitSingularBytesField(value: self.secretShare, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_ReceiveShare, rhs: Spark_ReceiveShare) -> Bool {
+    if lhs.secretShare != rhs.secretShare {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_RegisterReceiveIdentityResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".RegisterReceiveIdentityResponse"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}identity\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._identity) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._identity {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_RegisterReceiveIdentityResponse, rhs: Spark_RegisterReceiveIdentityResponse) -> Bool {
+    if lhs._identity != rhs._identity {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_ReceiveIdentity: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".ReceiveIdentity"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}registration_id\0\u{1}network\0\u{3}owner_identity_public_key\0\u{3}receive_public_key\0\u{3}receive_delegate_half\0\u{3}r_x_commitments\0\u{3}owner_base_public_key\0\u{3}template_epoch\0\u{1}status\0\u{3}owner_signature\0\u{3}receive_signature\0\u{3}owner_base_signature\0\u{3}operator_signatures\0\u{3}flow_execution_id\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.registrationID) }()
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.network) }()
+      case 3: try { try decoder.decodeSingularBytesField(value: &self.ownerIdentityPublicKey) }()
+      case 4: try { try decoder.decodeSingularBytesField(value: &self.receivePublicKey) }()
+      case 5: try { try decoder.decodeSingularBytesField(value: &self.receiveDelegateHalf) }()
+      case 6: try { try decoder.decodeRepeatedBytesField(value: &self.rXCommitments) }()
+      case 7: try { try decoder.decodeSingularBytesField(value: &self.ownerBasePublicKey) }()
+      case 8: try { try decoder.decodeSingularUInt32Field(value: &self.templateEpoch) }()
+      case 9: try { try decoder.decodeSingularEnumField(value: &self.status) }()
+      case 10: try { try decoder.decodeSingularBytesField(value: &self.ownerSignature) }()
+      case 11: try { try decoder.decodeSingularBytesField(value: &self.receiveSignature) }()
+      case 12: try { try decoder.decodeSingularBytesField(value: &self.ownerBaseSignature) }()
+      case 13: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufBytes>.self, value: &self.operatorSignatures) }()
+      case 14: try { try decoder.decodeSingularStringField(value: &self.flowExecutionID) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.registrationID.isEmpty {
+      try visitor.visitSingularStringField(value: self.registrationID, fieldNumber: 1)
+    }
+    if self.network != .unspecified {
+      try visitor.visitSingularEnumField(value: self.network, fieldNumber: 2)
+    }
+    if !self.ownerIdentityPublicKey.isEmpty {
+      try visitor.visitSingularBytesField(value: self.ownerIdentityPublicKey, fieldNumber: 3)
+    }
+    if !self.receivePublicKey.isEmpty {
+      try visitor.visitSingularBytesField(value: self.receivePublicKey, fieldNumber: 4)
+    }
+    if !self.receiveDelegateHalf.isEmpty {
+      try visitor.visitSingularBytesField(value: self.receiveDelegateHalf, fieldNumber: 5)
+    }
+    if !self.rXCommitments.isEmpty {
+      try visitor.visitRepeatedBytesField(value: self.rXCommitments, fieldNumber: 6)
+    }
+    if !self.ownerBasePublicKey.isEmpty {
+      try visitor.visitSingularBytesField(value: self.ownerBasePublicKey, fieldNumber: 7)
+    }
+    if self.templateEpoch != 0 {
+      try visitor.visitSingularUInt32Field(value: self.templateEpoch, fieldNumber: 8)
+    }
+    if self.status != .unspecified {
+      try visitor.visitSingularEnumField(value: self.status, fieldNumber: 9)
+    }
+    if !self.ownerSignature.isEmpty {
+      try visitor.visitSingularBytesField(value: self.ownerSignature, fieldNumber: 10)
+    }
+    if !self.receiveSignature.isEmpty {
+      try visitor.visitSingularBytesField(value: self.receiveSignature, fieldNumber: 11)
+    }
+    if !self.ownerBaseSignature.isEmpty {
+      try visitor.visitSingularBytesField(value: self.ownerBaseSignature, fieldNumber: 12)
+    }
+    if !self.operatorSignatures.isEmpty {
+      try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufBytes>.self, value: self.operatorSignatures, fieldNumber: 13)
+    }
+    if !self.flowExecutionID.isEmpty {
+      try visitor.visitSingularStringField(value: self.flowExecutionID, fieldNumber: 14)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_ReceiveIdentity, rhs: Spark_ReceiveIdentity) -> Bool {
+    if lhs.registrationID != rhs.registrationID {return false}
+    if lhs.network != rhs.network {return false}
+    if lhs.ownerIdentityPublicKey != rhs.ownerIdentityPublicKey {return false}
+    if lhs.receivePublicKey != rhs.receivePublicKey {return false}
+    if lhs.receiveDelegateHalf != rhs.receiveDelegateHalf {return false}
+    if lhs.rXCommitments != rhs.rXCommitments {return false}
+    if lhs.ownerBasePublicKey != rhs.ownerBasePublicKey {return false}
+    if lhs.templateEpoch != rhs.templateEpoch {return false}
+    if lhs.status != rhs.status {return false}
+    if lhs.ownerSignature != rhs.ownerSignature {return false}
+    if lhs.receiveSignature != rhs.receiveSignature {return false}
+    if lhs.ownerBaseSignature != rhs.ownerBaseSignature {return false}
+    if lhs.operatorSignatures != rhs.operatorSignatures {return false}
+    if lhs.flowExecutionID != rhs.flowExecutionID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_QueryReceiveIdentityRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".QueryReceiveIdentityRequest"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}owner_identity_public_key\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBytesField(value: &self.ownerIdentityPublicKey) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.ownerIdentityPublicKey.isEmpty {
+      try visitor.visitSingularBytesField(value: self.ownerIdentityPublicKey, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_QueryReceiveIdentityRequest, rhs: Spark_QueryReceiveIdentityRequest) -> Bool {
+    if lhs.ownerIdentityPublicKey != rhs.ownerIdentityPublicKey {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_QueryReceiveIdentityResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".QueryReceiveIdentityResponse"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}identity\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._identity) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._identity {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_QueryReceiveIdentityResponse, rhs: Spark_QueryReceiveIdentityResponse) -> Bool {
+    if lhs._identity != rhs._identity {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_RequestReceiveDecryptionRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".RequestReceiveDecryptionRequest"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}grant_id\0\u{3}transfer_id\0\u{3}leaf_id\0\u{3}ciphertext_sha256\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.grantID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.transferID) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.leafID) }()
+      case 4: try { try decoder.decodeSingularBytesField(value: &self.ciphertextSha256) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.grantID.isEmpty {
+      try visitor.visitSingularStringField(value: self.grantID, fieldNumber: 1)
+    }
+    if !self.transferID.isEmpty {
+      try visitor.visitSingularStringField(value: self.transferID, fieldNumber: 2)
+    }
+    if !self.leafID.isEmpty {
+      try visitor.visitSingularStringField(value: self.leafID, fieldNumber: 3)
+    }
+    if !self.ciphertextSha256.isEmpty {
+      try visitor.visitSingularBytesField(value: self.ciphertextSha256, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_RequestReceiveDecryptionRequest, rhs: Spark_RequestReceiveDecryptionRequest) -> Bool {
+    if lhs.grantID != rhs.grantID {return false}
+    if lhs.transferID != rhs.transferID {return false}
+    if lhs.leafID != rhs.leafID {return false}
+    if lhs.ciphertextSha256 != rhs.ciphertextSha256 {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_RequestReceiveDecryptionResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".RequestReceiveDecryptionResponse"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}encrypted_partial\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBytesField(value: &self.encryptedPartial) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.encryptedPartial.isEmpty {
+      try visitor.visitSingularBytesField(value: self.encryptedPartial, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_RequestReceiveDecryptionResponse, rhs: Spark_RequestReceiveDecryptionResponse) -> Bool {
+    if lhs.encryptedPartial != rhs.encryptedPartial {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_ReceivePartial: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".ReceivePartial"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}operator_identifier\0\u{3}ephemeral_point\0\u{1}partial\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.operatorIdentifier) }()
+      case 2: try { try decoder.decodeSingularBytesField(value: &self.ephemeralPoint) }()
+      case 3: try { try decoder.decodeSingularBytesField(value: &self.partial) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.operatorIdentifier.isEmpty {
+      try visitor.visitSingularStringField(value: self.operatorIdentifier, fieldNumber: 1)
+    }
+    if !self.ephemeralPoint.isEmpty {
+      try visitor.visitSingularBytesField(value: self.ephemeralPoint, fieldNumber: 2)
+    }
+    if !self.partial.isEmpty {
+      try visitor.visitSingularBytesField(value: self.partial, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_ReceivePartial, rhs: Spark_ReceivePartial) -> Bool {
+    if lhs.operatorIdentifier != rhs.operatorIdentifier {return false}
+    if lhs.ephemeralPoint != rhs.ephemeralPoint {return false}
+    if lhs.partial != rhs.partial {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_QueryDelegatedLandingsRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".QueryDelegatedLandingsRequest"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}owner_identity_public_key\0\u{3}grant_id\0\u{1}limit\0\u{1}offset\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try {
+        var v: Data?
+        try decoder.decodeSingularBytesField(value: &v)
+        if let v = v {
+          if self.scope != nil {try decoder.handleConflictingOneOf()}
+          self.scope = .ownerIdentityPublicKey(v)
+        }
+      }()
+      case 2: try {
+        var v: String?
+        try decoder.decodeSingularStringField(value: &v)
+        if let v = v {
+          if self.scope != nil {try decoder.handleConflictingOneOf()}
+          self.scope = .grantID(v)
+        }
+      }()
+      case 3: try { try decoder.decodeSingularUInt32Field(value: &self.limit) }()
+      case 4: try { try decoder.decodeSingularUInt32Field(value: &self.offset) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    switch self.scope {
+    case .ownerIdentityPublicKey?: try {
+      guard case .ownerIdentityPublicKey(let v)? = self.scope else { preconditionFailure() }
+      try visitor.visitSingularBytesField(value: v, fieldNumber: 1)
+    }()
+    case .grantID?: try {
+      guard case .grantID(let v)? = self.scope else { preconditionFailure() }
+      try visitor.visitSingularStringField(value: v, fieldNumber: 2)
+    }()
+    case nil: break
+    }
+    if self.limit != 0 {
+      try visitor.visitSingularUInt32Field(value: self.limit, fieldNumber: 3)
+    }
+    if self.offset != 0 {
+      try visitor.visitSingularUInt32Field(value: self.offset, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_QueryDelegatedLandingsRequest, rhs: Spark_QueryDelegatedLandingsRequest) -> Bool {
+    if lhs.scope != rhs.scope {return false}
+    if lhs.limit != rhs.limit {return false}
+    if lhs.offset != rhs.offset {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_QueryDelegatedLandingsResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".QueryDelegatedLandingsResponse"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}landings\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.landings) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.landings.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.landings, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_QueryDelegatedLandingsResponse, rhs: Spark_QueryDelegatedLandingsResponse) -> Bool {
+    if lhs.landings != rhs.landings {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_DelegatedLanding: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".DelegatedLanding"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}landing_id\0\u{3}grant_id\0\u{3}registration_id\0\u{1}network\0\u{3}transfer_id\0\u{3}leaf_id\0\u{3}receive_public_key\0\u{3}template_epoch\0\u{1}kind\0\u{1}h\0\u{3}owner_public_key\0\u{3}delegate_public_key\0\u{3}delegate_path\0\u{3}landed_at\0\u{3}primary_transfer_id\0\u{1}slot\0")
+
+  fileprivate class _StorageClass {
+    var _landingID: String = String()
+    var _grantID: String = String()
+    var _registrationID: String = String()
+    var _network: Spark_Network = .unspecified
+    var _transferID: String = String()
+    var _leafID: String = String()
+    var _receivePublicKey: Data = Data()
+    var _templateEpoch: UInt32 = 0
+    var _kind: Spark_LandingKind = .unspecified
+    var _h: Data = Data()
+    var _ownerPublicKey: Data = Data()
+    var _delegatePublicKey: Data = Data()
+    var _delegatePath: Bool = false
+    var _landedAt: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
+    var _primaryTransferID: String = String()
+    var _slot: UInt32 = 0
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _landingID = source._landingID
+      _grantID = source._grantID
+      _registrationID = source._registrationID
+      _network = source._network
+      _transferID = source._transferID
+      _leafID = source._leafID
+      _receivePublicKey = source._receivePublicKey
+      _templateEpoch = source._templateEpoch
+      _kind = source._kind
+      _h = source._h
+      _ownerPublicKey = source._ownerPublicKey
+      _delegatePublicKey = source._delegatePublicKey
+      _delegatePath = source._delegatePath
+      _landedAt = source._landedAt
+      _primaryTransferID = source._primaryTransferID
+      _slot = source._slot
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularStringField(value: &_storage._landingID) }()
+        case 2: try { try decoder.decodeSingularStringField(value: &_storage._grantID) }()
+        case 3: try { try decoder.decodeSingularStringField(value: &_storage._registrationID) }()
+        case 4: try { try decoder.decodeSingularEnumField(value: &_storage._network) }()
+        case 5: try { try decoder.decodeSingularStringField(value: &_storage._transferID) }()
+        case 6: try { try decoder.decodeSingularStringField(value: &_storage._leafID) }()
+        case 7: try { try decoder.decodeSingularBytesField(value: &_storage._receivePublicKey) }()
+        case 8: try { try decoder.decodeSingularUInt32Field(value: &_storage._templateEpoch) }()
+        case 9: try { try decoder.decodeSingularEnumField(value: &_storage._kind) }()
+        case 10: try { try decoder.decodeSingularBytesField(value: &_storage._h) }()
+        case 11: try { try decoder.decodeSingularBytesField(value: &_storage._ownerPublicKey) }()
+        case 12: try { try decoder.decodeSingularBytesField(value: &_storage._delegatePublicKey) }()
+        case 13: try { try decoder.decodeSingularBoolField(value: &_storage._delegatePath) }()
+        case 14: try { try decoder.decodeSingularMessageField(value: &_storage._landedAt) }()
+        case 15: try { try decoder.decodeSingularStringField(value: &_storage._primaryTransferID) }()
+        case 16: try { try decoder.decodeSingularUInt32Field(value: &_storage._slot) }()
+        default: break
+        }
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if !_storage._landingID.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._landingID, fieldNumber: 1)
+      }
+      if !_storage._grantID.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._grantID, fieldNumber: 2)
+      }
+      if !_storage._registrationID.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._registrationID, fieldNumber: 3)
+      }
+      if _storage._network != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._network, fieldNumber: 4)
+      }
+      if !_storage._transferID.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._transferID, fieldNumber: 5)
+      }
+      if !_storage._leafID.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._leafID, fieldNumber: 6)
+      }
+      if !_storage._receivePublicKey.isEmpty {
+        try visitor.visitSingularBytesField(value: _storage._receivePublicKey, fieldNumber: 7)
+      }
+      if _storage._templateEpoch != 0 {
+        try visitor.visitSingularUInt32Field(value: _storage._templateEpoch, fieldNumber: 8)
+      }
+      if _storage._kind != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._kind, fieldNumber: 9)
+      }
+      if !_storage._h.isEmpty {
+        try visitor.visitSingularBytesField(value: _storage._h, fieldNumber: 10)
+      }
+      if !_storage._ownerPublicKey.isEmpty {
+        try visitor.visitSingularBytesField(value: _storage._ownerPublicKey, fieldNumber: 11)
+      }
+      if !_storage._delegatePublicKey.isEmpty {
+        try visitor.visitSingularBytesField(value: _storage._delegatePublicKey, fieldNumber: 12)
+      }
+      if _storage._delegatePath != false {
+        try visitor.visitSingularBoolField(value: _storage._delegatePath, fieldNumber: 13)
+      }
+      try { if let v = _storage._landedAt {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+      } }()
+      if !_storage._primaryTransferID.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._primaryTransferID, fieldNumber: 15)
+      }
+      if _storage._slot != 0 {
+        try visitor.visitSingularUInt32Field(value: _storage._slot, fieldNumber: 16)
+      }
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_DelegatedLanding, rhs: Spark_DelegatedLanding) -> Bool {
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._landingID != rhs_storage._landingID {return false}
+        if _storage._grantID != rhs_storage._grantID {return false}
+        if _storage._registrationID != rhs_storage._registrationID {return false}
+        if _storage._network != rhs_storage._network {return false}
+        if _storage._transferID != rhs_storage._transferID {return false}
+        if _storage._leafID != rhs_storage._leafID {return false}
+        if _storage._receivePublicKey != rhs_storage._receivePublicKey {return false}
+        if _storage._templateEpoch != rhs_storage._templateEpoch {return false}
+        if _storage._kind != rhs_storage._kind {return false}
+        if _storage._h != rhs_storage._h {return false}
+        if _storage._ownerPublicKey != rhs_storage._ownerPublicKey {return false}
+        if _storage._delegatePublicKey != rhs_storage._delegatePublicKey {return false}
+        if _storage._delegatePath != rhs_storage._delegatePath {return false}
+        if _storage._landedAt != rhs_storage._landedAt {return false}
+        if _storage._primaryTransferID != rhs_storage._primaryTransferID {return false}
+        if _storage._slot != rhs_storage._slot {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_QueryDelegatedSendOutcomeRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".QueryDelegatedSendOutcomeRequest"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.transferID) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.transferID.isEmpty {
+      try visitor.visitSingularStringField(value: self.transferID, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_QueryDelegatedSendOutcomeRequest, rhs: Spark_QueryDelegatedSendOutcomeRequest) -> Bool {
+    if lhs.transferID != rhs.transferID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Spark_QueryDelegatedSendOutcomeResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".QueryDelegatedSendOutcomeResponse"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}outcome\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.outcome) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.outcome != .none {
+      try visitor.visitSingularEnumField(value: self.outcome, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Spark_QueryDelegatedSendOutcomeResponse, rhs: Spark_QueryDelegatedSendOutcomeResponse) -> Bool {
+    if lhs.outcome != rhs.outcome {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

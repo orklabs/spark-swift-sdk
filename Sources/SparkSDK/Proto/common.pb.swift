@@ -71,15 +71,10 @@ enum Common_SignatureIntent: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
-/// The scheme used to produce a Signature.
 enum Common_SignatureScheme: SwiftProtobuf.Enum, Swift.CaseIterable {
   typealias RawValue = Int
   case unspecified // = 0
-
-  /// secp256k1 ECDSA, strict DER encoding (variable length).
   case ecdsa // = 1
-
-  /// BIP-340 Schnorr over secp256k1, 64 bytes.
   case schnorr // = 2
   case UNRECOGNIZED(Int)
 
@@ -114,8 +109,6 @@ enum Common_SignatureScheme: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
-///
-/// A map from a string to a bytes. It's a workaround to have map arrays in proto.
 struct Common_PackageMap: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -128,18 +121,13 @@ struct Common_PackageMap: Sendable {
   init() {}
 }
 
-///
-/// A commitment for frost signing.
-/// It's a pair of public keys (points) in secp256k1 curve.
 struct Common_SigningCommitment: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The public key for hiding. 33 bytes.
   var hiding: Data = Data()
 
-  /// The public key for binding. 33 bytes.
   var binding: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -159,7 +147,6 @@ struct Common_SigningResult: Sendable {
   init() {}
 }
 
-/// A signature tagged with the scheme used to produce it, which determines how to verify it.
 struct Common_Signature: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

@@ -59,10 +59,11 @@ spark-swift-sdk/
 │   ├── TokenTests.swift          # Unit tests for token helpers
 │   ├── IntegrationTests.swift    # Hits live Spark mainnet — requires .env
 │   └── TestConfig.swift          # Loads mnemonics from env / .env
-├── Protos/                       # .proto source-of-truth
+├── Protos/                       # Protocol descriptor set, source of Sources/SparkSDK/Proto
 ├── Frameworks/                   # spark_frostFFI.xcframework (binary)
 └── scripts/
-    └── build-xcframework.sh      # Rebuilds the FROST xcframework
+    ├── build-xcframework.sh      # Rebuilds the FROST xcframework
+    └── vendor-protos.sh          # Vendors the protos and regenerates the Swift code
 ```
 
 ## Building
@@ -118,29 +119,27 @@ See `Tests/SparkSDKTests/TestConfig.swift` for the full list of optional variabl
 
 ## Regenerating Protobufs
 
-The files in `Sources/SparkSDK/Proto/` are generated. The `.proto` source-of-truth lives
-in `Protos/` and is mirrored from [`buildonspark/spark`](https://github.com/buildonspark/spark)
-(`protos/`, currently at `0b3a32a`, 2026-08-24).
+The files in `Sources/SparkSDK/Proto/` are generated from `Protos/spark_descriptors.pb`, the
+protos of the reference TypeScript SDK's npm package as a `FileDescriptorSet` (currently
+`@buildonspark/spark-sdk` 0.17.0; provenance in `Protos/README.md`). The `buildonspark/spark`
+GitHub mirror, where `.proto` files used to come from, has not synced since 2026-08-24.
 
-To regenerate (grpc-swift 2's plugin is `protoc-gen-grpc-swift-2`; `validate/validate.proto`
-only supplies options and is not generated):
+To update to a newer package (grpc-swift 2's plug-in is `protoc-gen-grpc-swift-2`):
 
 ```bash
-brew install protobuf swift-protobuf grpc-swift
-protoc \
-  --plugin=protoc-gen-grpc-swift="$(which protoc-gen-grpc-swift-2)" \
-  --swift_out=Sources/SparkSDK/Proto \
-  --grpc-swift_out=Sources/SparkSDK/Proto \
-  --proto_path=Protos \
-  Protos/spark.proto Protos/common.proto Protos/spark_authn.proto Protos/spark_token.proto Protos/multisig.proto
+brew install protobuf swift-protobuf protoc-gen-grpc-swift
+npm pack @buildonspark/spark-sdk@<version>
+./scripts/vendor-protos.sh buildonspark-spark-sdk-<version>.tgz
 ```
 
-If you change a `.proto` and submit it for review, please also commit the regenerated
-`.swift` files in the same PR.
+`npm pack` checks the tarball against the registry's integrity hash; the script only reads it.
+Run the script without an argument to regenerate from the vendored descriptor set. Record the
+new version and hashes in `Protos/README.md`, and commit the descriptor set together with the
+regenerated `.swift` files.
 
 `Tests/SparkSDKTests/Vectors/` holds the operators' cross-language hash vectors
-(`spark/testdata/*.json` at the same commit), which `ProtoHashTests` checks the Swift protohash
-against. Copy them again, unchanged, whenever the protos are re-vendored.
+(`spark/testdata/*.json` at `0b3a32a`, the mirror's last commit), which `ProtoHashTests` checks
+the Swift protohash against. The npm package does not ship them.
 
 ## Rebuilding the FROST xcframework
 

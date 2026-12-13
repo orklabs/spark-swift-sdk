@@ -199,10 +199,6 @@ enum SparkToken_TokenAllowanceStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
   case active // = 1
   case revoked // = 2
   case exhausted // = 3
-
-  /// The owner-signed expiry has passed and an operator retired the grant. Spends past the
-  /// expiry are refused regardless of stored status; this value exists so a retired grant
-  /// stops occupying the owner's quota and uniqueness slots.
   case expired // = 4
   case UNRECOGNIZED(Int)
 
@@ -243,8 +239,6 @@ enum SparkToken_TokenAllowanceStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
-/// This proto is constructed by the wallet to specify leaves it wants to spend
-/// as part of the token transaction.
 struct SparkToken_TokenOutputToSpend: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -276,9 +270,6 @@ struct SparkToken_TokenMintInput: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Deprecated: The SO now uses token_identifier to look up the issuer public key
-  /// from the TokenCreate record. This field is still included in the transaction hash,
-  /// so it must be set correctly, but will be removed in a future version bump.
   var issuerPublicKey: Data = Data()
 
   var tokenIdentifier: Data {
@@ -304,15 +295,12 @@ struct SparkToken_TokenCreateInput: Sendable {
 
   var issuerPublicKey: Data = Data()
 
-  /// No minimum length because a single utf-8 character can be 3 bytes.
   var tokenName: String = String()
 
-  /// No minimum length because a single utf-8 character can be 3 bytes.
   var tokenTicker: String = String()
 
   var decimals: UInt32 = 0
 
-  /// Decoded uint128
   var maxSupply: Data = Data()
 
   var isFreezable: Bool = false
@@ -326,7 +314,6 @@ struct SparkToken_TokenCreateInput: Sendable {
   /// Clears the value of `creationEntityPublicKey`. Subsequent reads from it will return its default value.
   mutating func clearCreationEntityPublicKey() {self._creationEntityPublicKey = nil}
 
-  /// If any of the fields below are provided, use protohash to generate the token_identifier
   var extraMetadata: Data {
     get {_extraMetadata ?? Data()}
     set {_extraMetadata = newValue}
@@ -344,10 +331,6 @@ struct SparkToken_TokenCreateInput: Sendable {
   fileprivate var _extraMetadata: Data? = nil
 }
 
-/// This proto is constructed by the wallet to specify outputs it wants to create
-/// as part of a token transaction. Output id and revocation public key should
-/// remain unfilled so that the SE can fill them as part of the
-/// StartTokenTransaction() call.
 struct SparkToken_TokenOutput: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -409,11 +392,8 @@ struct SparkToken_TokenOutput: Sendable {
   /// Clears the value of `tokenIdentifier`. Subsequent reads from it will return its default value.
   mutating func clearTokenIdentifier() {self._tokenIdentifier = nil}
 
-  /// Decoded uint128
   var tokenAmount: Data = Data()
 
-  /// SE Schnorr signature enabling offline L1 withdrawal.
-  /// Only present in query responses; empty until SE signing is implemented.
   var seWithdrawalSignature: Data {
     get {_seWithdrawalSignature ?? Data()}
     set {_seWithdrawalSignature = newValue}
@@ -459,7 +439,6 @@ struct SparkToken_PartialTokenOutput: Sendable {
 
   var tokenIdentifier: Data = Data()
 
-  /// Decoded uint128
   var tokenAmount: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -490,18 +469,11 @@ struct SparkToken_FinalTokenOutput: Sendable {
   fileprivate var _partialTokenOutput: SparkToken_PartialTokenOutput? = nil
 }
 
-/// This proto is constructed by the wallet and is the core transaction data
-/// structure. This proto is deterministically hashed to generate the
-/// token_transaction_hash that is cooperatively signed by the SO group to
-/// confirm a token transaction.
 struct SparkToken_TokenTransaction: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// For mint transactions issuer_public_key will be specified without any
-  /// outputs_to_spend. For transfer transactions the token amount in the input
-  /// leaves must match the token amount in the output leaves.
   var version: UInt32 {
     get {_storage._version}
     set {_uniqueStorage()._version = newValue}
@@ -546,9 +518,6 @@ struct SparkToken_TokenTransaction: @unchecked Sendable {
     set {_uniqueStorage()._sparkOperatorIdentityPublicKeys = newValue}
   }
 
-  /// Server-set expiry time. The server calculates this by adding the client's
-  /// requested validity_duration_seconds to the server's current time when
-  /// creating the final transaction.
   var expiryTime: SwiftProtobuf.Google_Protobuf_Timestamp {
     get {_storage._expiryTime ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
     set {_uniqueStorage()._expiryTime = newValue}
@@ -563,9 +532,6 @@ struct SparkToken_TokenTransaction: @unchecked Sendable {
     set {_uniqueStorage()._network = newValue}
   }
 
-  /// The timestamp of when the client created the transaction. This is used to
-  /// determine which transaction should win in a race condition. Earlier
-  /// timestamps win over later ones.
   var clientCreatedTimestamp: SwiftProtobuf.Google_Protobuf_Timestamp {
     get {_storage._clientCreatedTimestamp ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
     set {_uniqueStorage()._clientCreatedTimestamp = newValue}
@@ -575,14 +541,11 @@ struct SparkToken_TokenTransaction: @unchecked Sendable {
   /// Clears the value of `clientCreatedTimestamp`. Subsequent reads from it will return its default value.
   mutating func clearClientCreatedTimestamp() {_uniqueStorage()._clientCreatedTimestamp = nil}
 
-  /// The spark invoices this transaction fulfills.
   var invoiceAttachments: [SparkToken_InvoiceAttachment] {
     get {_storage._invoiceAttachments}
     set {_uniqueStorage()._invoiceAttachments = newValue}
   }
 
-  /// Should NOT be set explicitly on V2 transactions (protected with validation).
-  /// Provided here to enable cross-conversion between v3 token transaction protos during migration.
   var validityDurationSeconds: UInt64 {
     get {_storage._validityDurationSeconds ?? 0}
     set {_uniqueStorage()._validityDurationSeconds = newValue}
@@ -592,8 +555,6 @@ struct SparkToken_TokenTransaction: @unchecked Sendable {
   /// Clears the value of `validityDurationSeconds`. Subsequent reads from it will return its default value.
   mutating func clearValidityDurationSeconds() {_uniqueStorage()._validityDurationSeconds = nil}
 
-  /// Optional client-specified deadline for transaction execution.
-  /// Carried through from PartialTokenTransaction.execute_before during conversion.
   var executeBefore: SwiftProtobuf.Google_Protobuf_Timestamp {
     get {_storage._executeBefore ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
     set {_uniqueStorage()._executeBefore = newValue}
@@ -626,9 +587,6 @@ struct SparkToken_TokenTransactionMetadata: Sendable {
 
   var network: Spark_Network = .unspecified
 
-  /// The timestamp of when the client created the transaction. This is used to
-  /// determine which transaction should win in a race condition. Earlier
-  /// timestamps win over later ones.
   var clientCreatedTimestamp: SwiftProtobuf.Google_Protobuf_Timestamp {
     get {_clientCreatedTimestamp ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
     set {_clientCreatedTimestamp = newValue}
@@ -638,12 +596,8 @@ struct SparkToken_TokenTransactionMetadata: Sendable {
   /// Clears the value of `clientCreatedTimestamp`. Subsequent reads from it will return its default value.
   mutating func clearClientCreatedTimestamp() {self._clientCreatedTimestamp = nil}
 
-  /// How long the transaction should be valid for, in seconds.
-  /// The server will set the actual expiry_time in the final transaction based
-  /// on this duration. Must be within [1, 300] seconds.
   var validityDurationSeconds: UInt64 = 0
 
-  /// The spark invoices this transaction fulfills.
   var invoiceAttachments: [SparkToken_InvoiceAttachment] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -706,10 +660,6 @@ struct SparkToken_PartialTokenTransaction: @unchecked Sendable {
     set {_uniqueStorage()._partialTokenOutputs = newValue}
   }
 
-  /// Optional client-specified deadline for transaction execution.
-  /// If set, the server must reject the transaction if current time > execute_before.
-  /// Must be after client_created_timestamp, within a configurable max window,
-  /// and truncated to microsecond precision.
   var executeBefore: SwiftProtobuf.Google_Protobuf_Timestamp {
     get {_storage._executeBefore ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
     set {_uniqueStorage()._executeBefore = newValue}
@@ -786,9 +736,6 @@ struct SparkToken_FinalTokenTransaction: @unchecked Sendable {
     set {_uniqueStorage()._finalTokenOutputs = newValue}
   }
 
-  /// Optional client-specified deadline for transaction execution.
-  /// Included in the final hash to prevent malleability - an attacker cannot
-  /// change the deadline without invalidating operator signatures.
   var executeBefore: SwiftProtobuf.Google_Protobuf_Timestamp {
     get {_storage._executeBefore ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
     set {_uniqueStorage()._executeBefore = newValue}
@@ -824,10 +771,6 @@ struct SparkToken_InvoiceAttachment: Sendable {
   init() {}
 }
 
-/// A spender's authorization to spend an input TTXO under a delegated
-/// allowance. Cited in place of the owner's own signature; the SO validates
-/// spender_signature against the spender key recorded in the referenced
-/// allowance rather than against the TTXO owner key.
 struct SparkToken_AllowanceSignature: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -856,7 +799,6 @@ struct SparkToken_SignatureWithIndex: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Deprecated: use authority_signatures instead.
   var signature: Data {
     get {_signature ?? Data()}
     set {_signature = newValue}
@@ -866,10 +808,8 @@ struct SparkToken_SignatureWithIndex: Sendable {
   /// Clears the value of `signature`. Subsequent reads from it will return its default value.
   mutating func clearSignature() {self._signature = nil}
 
-  /// The index of the TTXO associated with this signature.
   var inputIndex: UInt32 = 0
 
-  /// Supports single-key, multisig, or delegated allowance signatures.
   var authoritySignatures: SparkToken_SignatureWithIndex.OneOf_AuthoritySignatures? = nil
 
   var singleSignature: Multisig_KeyedSignature {
@@ -898,7 +838,6 @@ struct SparkToken_SignatureWithIndex: Sendable {
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  /// Supports single-key, multisig, or delegated allowance signatures.
   enum OneOf_AuthoritySignatures: Equatable, Sendable {
     case singleSignature(Multisig_KeyedSignature)
     case multisigSignatures(Multisig_MultisigSignatureSet)
@@ -909,115 +848,6 @@ struct SparkToken_SignatureWithIndex: Sendable {
   init() {}
 
   fileprivate var _signature: Data? = nil
-}
-
-/// A group of signatures for the input TTXOs binding them to the final token
-/// transaction hash. This bundle of signatures is specific to a given operator.
-struct SparkToken_InputTtxoSignaturesPerOperator: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  var ttxoSignatures: [SparkToken_SignatureWithIndex] = []
-
-  var operatorIdentityPublicKey: Data = Data()
-
-  var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  init() {}
-}
-
-/// === Start Transaction ===
-struct SparkToken_StartTransactionRequest: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  var identityPublicKey: Data = Data()
-
-  var partialTokenTransaction: SparkToken_TokenTransaction {
-    get {_partialTokenTransaction ?? SparkToken_TokenTransaction()}
-    set {_partialTokenTransaction = newValue}
-  }
-  /// Returns true if `partialTokenTransaction` has been explicitly set.
-  var hasPartialTokenTransaction: Bool {self._partialTokenTransaction != nil}
-  /// Clears the value of `partialTokenTransaction`. Subsequent reads from it will return its default value.
-  mutating func clearPartialTokenTransaction() {self._partialTokenTransaction = nil}
-
-  /// Filled by signing the partial token transaction hash with the
-  /// owner/issuer private key. For mint transactions this will be one
-  /// signature for the input issuer_public_key. For transfer transactions this
-  /// will be one signature for each input to be sepnt.
-  var partialTokenTransactionOwnerSignatures: [SparkToken_SignatureWithIndex] = []
-
-  /// How long the transaction should be valid for, in seconds.
-  /// The server will set the actual expiry_time in the final transaction based
-  /// on this duration. Must be within [1, 300] seconds.
-  var validityDurationSeconds: UInt64 = 0
-
-  var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  init() {}
-
-  fileprivate var _partialTokenTransaction: SparkToken_TokenTransaction? = nil
-}
-
-struct SparkToken_StartTransactionResponse: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  var finalTokenTransaction: SparkToken_TokenTransaction {
-    get {_finalTokenTransaction ?? SparkToken_TokenTransaction()}
-    set {_finalTokenTransaction = newValue}
-  }
-  /// Returns true if `finalTokenTransaction` has been explicitly set.
-  var hasFinalTokenTransaction: Bool {self._finalTokenTransaction != nil}
-  /// Clears the value of `finalTokenTransaction`. Subsequent reads from it will return its default value.
-  mutating func clearFinalTokenTransaction() {self._finalTokenTransaction = nil}
-
-  var keyshareInfo: Spark_SigningKeyshare {
-    get {_keyshareInfo ?? Spark_SigningKeyshare()}
-    set {_keyshareInfo = newValue}
-  }
-  /// Returns true if `keyshareInfo` has been explicitly set.
-  var hasKeyshareInfo: Bool {self._keyshareInfo != nil}
-  /// Clears the value of `keyshareInfo`. Subsequent reads from it will return its default value.
-  mutating func clearKeyshareInfo() {self._keyshareInfo = nil}
-
-  var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  init() {}
-
-  fileprivate var _finalTokenTransaction: SparkToken_TokenTransaction? = nil
-  fileprivate var _keyshareInfo: Spark_SigningKeyshare? = nil
-}
-
-struct SparkToken_CommitTransactionRequest: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  var finalTokenTransaction: SparkToken_TokenTransaction {
-    get {_finalTokenTransaction ?? SparkToken_TokenTransaction()}
-    set {_finalTokenTransaction = newValue}
-  }
-  /// Returns true if `finalTokenTransaction` has been explicitly set.
-  var hasFinalTokenTransaction: Bool {self._finalTokenTransaction != nil}
-  /// Clears the value of `finalTokenTransaction`. Subsequent reads from it will return its default value.
-  mutating func clearFinalTokenTransaction() {self._finalTokenTransaction = nil}
-
-  var finalTokenTransactionHash: Data = Data()
-
-  var inputTtxoSignaturesPerOperator: [SparkToken_InputTtxoSignaturesPerOperator] = []
-
-  var ownerIdentityPublicKey: Data = Data()
-
-  var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  init() {}
-
-  fileprivate var _finalTokenTransaction: SparkToken_TokenTransaction? = nil
 }
 
 struct SparkToken_CommitProgress: Sendable {
@@ -1032,40 +862,6 @@ struct SparkToken_CommitProgress: Sendable {
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
-}
-
-struct SparkToken_CommitTransactionResponse: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  var commitStatus: SparkToken_CommitStatus = .commitUnspecified
-
-  var commitProgress: SparkToken_CommitProgress {
-    get {_commitProgress ?? SparkToken_CommitProgress()}
-    set {_commitProgress = newValue}
-  }
-  /// Returns true if `commitProgress` has been explicitly set.
-  var hasCommitProgress: Bool {self._commitProgress != nil}
-  /// Clears the value of `commitProgress`. Subsequent reads from it will return its default value.
-  mutating func clearCommitProgress() {self._commitProgress = nil}
-
-  /// The raw token identifier is returned on create transactions
-  var tokenIdentifier: Data {
-    get {_tokenIdentifier ?? Data()}
-    set {_tokenIdentifier = newValue}
-  }
-  /// Returns true if `tokenIdentifier` has been explicitly set.
-  var hasTokenIdentifier: Bool {self._tokenIdentifier != nil}
-  /// Clears the value of `tokenIdentifier`. Subsequent reads from it will return its default value.
-  mutating func clearTokenIdentifier() {self._tokenIdentifier = nil}
-
-  var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  init() {}
-
-  fileprivate var _commitProgress: SparkToken_CommitProgress? = nil
-  fileprivate var _tokenIdentifier: Data? = nil
 }
 
 struct SparkToken_BroadcastTransactionRequest: Sendable {
@@ -1084,10 +880,6 @@ struct SparkToken_BroadcastTransactionRequest: Sendable {
   /// Clears the value of `partialTokenTransaction`. Subsequent reads from it will return its default value.
   mutating func clearPartialTokenTransaction() {self._partialTokenTransaction = nil}
 
-  /// Filled by signing the partial token transaction hash with the
-  /// owner/issuer private key. For mint transactions this will be one
-  /// signature for the input issuer_public_key. For transfer transactions this
-  /// will be one signature for each input to be spent.
   var tokenTransactionOwnerSignatures: [SparkToken_SignatureWithIndex] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1122,7 +914,6 @@ struct SparkToken_BroadcastTransactionResponse: Sendable {
   /// Clears the value of `commitProgress`. Subsequent reads from it will return its default value.
   mutating func clearCommitProgress() {self._commitProgress = nil}
 
-  /// The raw token identifier is returned on create transactions
   var tokenIdentifier: Data {
     get {_tokenIdentifier ?? Data()}
     set {_tokenIdentifier = newValue}
@@ -1168,7 +959,6 @@ struct SparkToken_TokenMetadata: Sendable {
 
   var decimals: UInt32 = 0
 
-  /// Decoded uint128
   var maxSupply: Data = Data()
 
   var isFreezable: Bool = false
@@ -1220,14 +1010,12 @@ struct SparkToken_QueryTokenOutputsRequest: Sendable {
 
   var ownerPublicKeys: [Data] = []
 
-  /// Optionally provide issuer public keys or token identifiers. If both are not set return outputs for all tokens.
   var issuerPublicKeys: [Data] = []
 
   var tokenIdentifiers: [Data] = []
 
   var network: Spark_Network = .unspecified
 
-  /// For pagination
   var pageRequest: Spark_PageRequest {
     get {_pageRequest ?? Spark_PageRequest()}
     set {_pageRequest = newValue}
@@ -1244,7 +1032,6 @@ struct SparkToken_QueryTokenOutputsRequest: Sendable {
   fileprivate var _pageRequest: Spark_PageRequest? = nil
 }
 
-/// Request constraints are combined using an AND relation.
 struct SparkToken_QueryTokenTransactionsRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1268,19 +1055,14 @@ struct SparkToken_QueryTokenTransactionsRequest: Sendable {
     set {queryType = .byFilters(newValue)}
   }
 
-  /// Returns transactions that have one of these output ids in the input or output.
   var outputIds: [String] = []
 
-  /// Returns transactions that have this owner public key as the sender or receiver in one or more of the outputs.
   var ownerPublicKeys: [Data] = []
 
-  /// Returns transactions that are related to this token public key.
   var issuerPublicKeys: [Data] = []
 
-  /// Returns transactions that are related to this token identifier.
   var tokenIdentifiers: [Data] = []
 
-  /// Returns transactions that match the provided transaction hashes.
   var tokenTransactionHashes: [Data] = []
 
   var order: Spark_Order = .descending
@@ -1317,19 +1099,14 @@ struct SparkToken_QueryTokenTransactionsByFilters: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Returns transactions that have one of these output ids in the input or output.
   var outputIds: [String] = []
 
-  /// Returns transactions that have this owner public key as the sender or receiver in one or more of the output leaves.
   var ownerPublicKeys: [Data] = []
 
-  /// Returns transactions that are related to this token public key.
   var issuerPublicKeys: [Data] = []
 
-  /// Returns transactions that are related to this token identifier.
   var tokenIdentifiers: [Data] = []
 
-  /// For cursor-based pagination
   var pageRequest: Spark_PageRequest {
     get {_pageRequest ?? Spark_PageRequest()}
     set {_pageRequest = newValue}
@@ -1470,10 +1247,6 @@ struct SparkToken_TokenTransactionWithStatus: Sendable {
   /// Clears the value of `confirmationMetadata`. Subsequent reads from it will return its default value.
   mutating func clearConfirmationMetadata() {self._confirmationMetadata = nil}
 
-  /// In rare cases the above reconstructed token transaction may not match the original token transaction due to:
-  /// a) a pre-empted transfer transaction having its input TTXOs remapped to the newer transaction
-  /// b) proto migrations or field deprecations resulting in missing/swapped fields (eg. token public key -> token identifier)
-  /// Include the original hash to ensure clients can reconcile this transaction with the original if needed.
   var tokenTransactionHash: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1522,7 +1295,6 @@ struct SparkToken_FreezeTokensPayload: Sendable {
 
   var operatorIdentityPublicKey: Data = Data()
 
-  /// Set to false when requesting a freeze.
   var shouldUnfreeze: Bool = false
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1548,7 +1320,6 @@ struct SparkToken_FreezeTokensRequest: Sendable {
   /// Clears the value of `freezeTokensPayload`. Subsequent reads from it will return its default value.
   mutating func clearFreezeTokensPayload() {self._freezeTokensPayload = nil}
 
-  /// This is a Schnorr or ECDSA DER signature which can be between 64 and 73 bytes.
   var issuerSignature: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1558,7 +1329,6 @@ struct SparkToken_FreezeTokensRequest: Sendable {
   fileprivate var _freezeTokensPayload: SparkToken_FreezeTokensPayload? = nil
 }
 
-/// Reference to a token output by its outpoint (transaction hash + vout).
 struct SparkToken_TokenOutputRef: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1573,7 +1343,6 @@ struct SparkToken_TokenOutputRef: Sendable {
   init() {}
 }
 
-/// FreezeProgress tracks the coordinated freeze status across operators.
 struct SparkToken_FreezeProgress: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1591,12 +1360,9 @@ struct SparkToken_FreezeTokensResponse: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Deprecated: Use impacted_token_outputs instead. UUIDs are SO-local and differ across SOs.
-  ///
   /// NOTE: This field was marked as deprecated in the .proto file.
   var impactedOutputIds: [String] = []
 
-  /// Decoded uint128
   var impactedTokenAmount: Data = Data()
 
   var impactedTokenOutputs: [SparkToken_TokenOutputRef] = []
@@ -1617,10 +1383,6 @@ struct SparkToken_FreezeTokensResponse: Sendable {
   fileprivate var _freezeProgress: SparkToken_FreezeProgress? = nil
 }
 
-/// Owner-signed policy object granting a spender bounded authority to spend the
-/// owner's token outputs. Replicated to every SO, which independently enforces
-/// it at prepare. Deterministically hashed to produce the message the owner
-/// signs; see HashCreateTokenAllowancePayload.
 struct SparkToken_TokenAllowancePayload: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1628,7 +1390,6 @@ struct SparkToken_TokenAllowancePayload: Sendable {
 
   var version: UInt32 = 0
 
-  /// Client-generated UUID (16 bytes) identifying the allowance across all SOs.
   var allowanceID: Data = Data()
 
   var ownerPublicKey: Data = Data()
@@ -1637,15 +1398,10 @@ struct SparkToken_TokenAllowancePayload: Sendable {
 
   var tokenIdentifier: Data = Data()
 
-  /// Maximum value a single delegated transaction may move; uint128 big-endian.
   var perTransactionCap: Data = Data()
 
-  /// Cumulative value the spender may move over the allowance lifetime; uint128 big-endian.
   var totalLimit: Data = Data()
 
-  /// Recipient keys the spender may pay. Empty permits any recipient. Capped
-  /// at 256 entries: generous for real merchant/payout sets while bounding
-  /// stored row size and the per-spend allowlist scan (DoS hardening).
   var recipientAllowlist: [Data] = []
 
   var expiryTime: SwiftProtobuf.Google_Protobuf_Timestamp {
@@ -1657,22 +1413,12 @@ struct SparkToken_TokenAllowancePayload: Sendable {
   /// Clears the value of `expiryTime`. Subsequent reads from it will return its default value.
   mutating func clearExpiryTime() {self._expiryTime = nil}
 
-  /// Fees are deliberately absent from the owner-signed grant: a pull settles at
-  /// face value, so the owner's debit always equals the authorized pull amount.
-  /// TODO(spark-pull): add the merchant-side network-fee layer (fee carved from
-  /// the merchant's proceeds at a network-set rate; no owner approval).
   var network: Spark_Network = .unspecified
 
-  /// Wallet-provided creation timestamp in milliseconds, used to order updates.
   var ownerProvidedTimestamp: UInt64 = 0
 
-  /// Waives the per-transaction ceiling. Requires a per_transaction_cap of all
-  /// zero bytes; the statement hash always binds this flag. Absent/false always
-  /// means bounded, so a stripped flag fails closed.
   var perTransactionUnlimited: Bool = false
 
-  /// Waives the lifetime total ceiling. Same zero-cap rule as
-  /// per_transaction_unlimited; spent_amount still accumulates for observability.
   var totalUnlimited: Bool = false
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1696,7 +1442,6 @@ struct SparkToken_CreateTokenAllowanceRequest: Sendable {
   /// Clears the value of `allowancePayload`. Subsequent reads from it will return its default value.
   mutating func clearAllowancePayload() {self._allowancePayload = nil}
 
-  /// Schnorr or ECDSA DER signature (64-73 bytes) by the owner over the payload hash.
   var ownerSignature: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1706,7 +1451,6 @@ struct SparkToken_CreateTokenAllowanceRequest: Sendable {
   fileprivate var _allowancePayload: SparkToken_TokenAllowancePayload? = nil
 }
 
-/// AllowanceProgress tracks the coordinated allowance status across operators.
 struct SparkToken_AllowanceProgress: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1751,7 +1495,6 @@ struct SparkToken_RevokeTokenAllowancePayload: Sendable {
 
   var ownerPublicKey: Data = Data()
 
-  /// Wallet-provided revoke timestamp in milliseconds, used to order updates.
   var ownerProvidedTimestamp: UInt64 = 0
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1773,7 +1516,6 @@ struct SparkToken_RevokeTokenAllowanceRequest: Sendable {
   /// Clears the value of `revokeAllowancePayload`. Subsequent reads from it will return its default value.
   mutating func clearRevokeAllowancePayload() {self._revokeAllowancePayload = nil}
 
-  /// Schnorr or ECDSA DER signature (64-73 bytes) by the owner over the payload hash.
   var ownerSignature: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1818,7 +1560,6 @@ struct SparkToken_TokenAllowanceInfo: @unchecked Sendable {
   /// Clears the value of `allowancePayload`. Subsequent reads from it will return its default value.
   mutating func clearAllowancePayload() {_uniqueStorage()._allowancePayload = nil}
 
-  /// Decoded uint128
   var spentAmount: Data {
     get {_storage._spentAmount}
     set {_uniqueStorage()._spentAmount = newValue}
@@ -1829,32 +1570,21 @@ struct SparkToken_TokenAllowanceInfo: @unchecked Sendable {
     set {_uniqueStorage()._status = newValue}
   }
 
-  /// The owner's signature over the create statement hash. Lets clients
-  /// recompute HashCreateTokenAllowancePayload from the returned payload and
-  /// verify the owner authored these policy terms - the queried SO cannot
-  /// fabricate or alter grant terms.
   var ownerSignature: Data {
     get {_storage._ownerSignature}
     set {_uniqueStorage()._ownerSignature = newValue}
   }
 
-  /// The owner's signature over the revoke statement hash, present once the
-  /// allowance is REVOKED. Together with owner_provided_revoke_timestamp and
-  /// revoke_version, clients can reconstruct RevokeTokenAllowancePayload,
-  /// recompute HashRevokeTokenAllowancePayload, and verify the owner
-  /// authorized the revocation.
   var revokeSignature: Data {
     get {_storage._revokeSignature}
     set {_uniqueStorage()._revokeSignature = newValue}
   }
 
-  /// Wallet-provided revoke timestamp in milliseconds, set once REVOKED.
   var ownerProvidedRevokeTimestamp: UInt64 {
     get {_storage._ownerProvidedRevokeTimestamp}
     set {_uniqueStorage()._ownerProvidedRevokeTimestamp = newValue}
   }
 
-  /// Version of the revoke payload the owner signed, set once REVOKED.
   var revokeVersion: UInt32 {
     get {_storage._revokeVersion}
     set {_uniqueStorage()._revokeVersion = newValue}
@@ -1867,7 +1597,6 @@ struct SparkToken_TokenAllowanceInfo: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-/// Request constraints are combined using an AND relation.
 struct SparkToken_QueryTokenAllowancesRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1900,13 +1629,10 @@ struct SparkToken_QueryTokenAllowancesRequest: Sendable {
   /// Clears the value of `tokenIdentifier`. Subsequent reads from it will return its default value.
   mutating func clearTokenIdentifier() {self._tokenIdentifier = nil}
 
-  /// When false, only ACTIVE allowances are returned.
   var includeInactive: Bool = false
 
-  /// Page size; defaults to 100 if not set, values above 100 are clamped to 100.
   var limit: Int64 = 0
 
-  /// defaults to 0 if not set.
   var offset: Int64 = 0
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1925,7 +1651,6 @@ struct SparkToken_QueryTokenAllowancesResponse: Sendable {
 
   var allowances: [SparkToken_TokenAllowanceInfo] = []
 
-  /// defaults to -1 if there are no more results
   var offset: Int64 = 0
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -2993,178 +2718,6 @@ extension SparkToken_SignatureWithIndex: SwiftProtobuf.Message, SwiftProtobuf._M
   }
 }
 
-extension SparkToken_InputTtxoSignaturesPerOperator: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".InputTtxoSignaturesPerOperator"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}ttxo_signatures\0\u{3}operator_identity_public_key\0")
-
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.ttxoSignatures) }()
-      case 2: try { try decoder.decodeSingularBytesField(value: &self.operatorIdentityPublicKey) }()
-      default: break
-      }
-    }
-  }
-
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.ttxoSignatures.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.ttxoSignatures, fieldNumber: 1)
-    }
-    if !self.operatorIdentityPublicKey.isEmpty {
-      try visitor.visitSingularBytesField(value: self.operatorIdentityPublicKey, fieldNumber: 2)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  static func ==(lhs: SparkToken_InputTtxoSignaturesPerOperator, rhs: SparkToken_InputTtxoSignaturesPerOperator) -> Bool {
-    if lhs.ttxoSignatures != rhs.ttxoSignatures {return false}
-    if lhs.operatorIdentityPublicKey != rhs.operatorIdentityPublicKey {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension SparkToken_StartTransactionRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".StartTransactionRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}identity_public_key\0\u{3}partial_token_transaction\0\u{3}partial_token_transaction_owner_signatures\0\u{3}validity_duration_seconds\0")
-
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularBytesField(value: &self.identityPublicKey) }()
-      case 2: try { try decoder.decodeSingularMessageField(value: &self._partialTokenTransaction) }()
-      case 3: try { try decoder.decodeRepeatedMessageField(value: &self.partialTokenTransactionOwnerSignatures) }()
-      case 4: try { try decoder.decodeSingularUInt64Field(value: &self.validityDurationSeconds) }()
-      default: break
-      }
-    }
-  }
-
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    if !self.identityPublicKey.isEmpty {
-      try visitor.visitSingularBytesField(value: self.identityPublicKey, fieldNumber: 1)
-    }
-    try { if let v = self._partialTokenTransaction {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-    } }()
-    if !self.partialTokenTransactionOwnerSignatures.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.partialTokenTransactionOwnerSignatures, fieldNumber: 3)
-    }
-    if self.validityDurationSeconds != 0 {
-      try visitor.visitSingularUInt64Field(value: self.validityDurationSeconds, fieldNumber: 4)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  static func ==(lhs: SparkToken_StartTransactionRequest, rhs: SparkToken_StartTransactionRequest) -> Bool {
-    if lhs.identityPublicKey != rhs.identityPublicKey {return false}
-    if lhs._partialTokenTransaction != rhs._partialTokenTransaction {return false}
-    if lhs.partialTokenTransactionOwnerSignatures != rhs.partialTokenTransactionOwnerSignatures {return false}
-    if lhs.validityDurationSeconds != rhs.validityDurationSeconds {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension SparkToken_StartTransactionResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".StartTransactionResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}final_token_transaction\0\u{3}keyshare_info\0")
-
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._finalTokenTransaction) }()
-      case 2: try { try decoder.decodeSingularMessageField(value: &self._keyshareInfo) }()
-      default: break
-      }
-    }
-  }
-
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    try { if let v = self._finalTokenTransaction {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-    } }()
-    try { if let v = self._keyshareInfo {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-    } }()
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  static func ==(lhs: SparkToken_StartTransactionResponse, rhs: SparkToken_StartTransactionResponse) -> Bool {
-    if lhs._finalTokenTransaction != rhs._finalTokenTransaction {return false}
-    if lhs._keyshareInfo != rhs._keyshareInfo {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension SparkToken_CommitTransactionRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".CommitTransactionRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}final_token_transaction\0\u{3}final_token_transaction_hash\0\u{3}input_ttxo_signatures_per_operator\0\u{3}owner_identity_public_key\0")
-
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._finalTokenTransaction) }()
-      case 2: try { try decoder.decodeSingularBytesField(value: &self.finalTokenTransactionHash) }()
-      case 3: try { try decoder.decodeRepeatedMessageField(value: &self.inputTtxoSignaturesPerOperator) }()
-      case 4: try { try decoder.decodeSingularBytesField(value: &self.ownerIdentityPublicKey) }()
-      default: break
-      }
-    }
-  }
-
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    try { if let v = self._finalTokenTransaction {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-    } }()
-    if !self.finalTokenTransactionHash.isEmpty {
-      try visitor.visitSingularBytesField(value: self.finalTokenTransactionHash, fieldNumber: 2)
-    }
-    if !self.inputTtxoSignaturesPerOperator.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.inputTtxoSignaturesPerOperator, fieldNumber: 3)
-    }
-    if !self.ownerIdentityPublicKey.isEmpty {
-      try visitor.visitSingularBytesField(value: self.ownerIdentityPublicKey, fieldNumber: 4)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  static func ==(lhs: SparkToken_CommitTransactionRequest, rhs: SparkToken_CommitTransactionRequest) -> Bool {
-    if lhs._finalTokenTransaction != rhs._finalTokenTransaction {return false}
-    if lhs.finalTokenTransactionHash != rhs.finalTokenTransactionHash {return false}
-    if lhs.inputTtxoSignaturesPerOperator != rhs.inputTtxoSignaturesPerOperator {return false}
-    if lhs.ownerIdentityPublicKey != rhs.ownerIdentityPublicKey {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
 extension SparkToken_CommitProgress: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".CommitProgress"
   static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}committed_operator_public_keys\0\u{3}uncommitted_operator_public_keys\0")
@@ -3195,50 +2748,6 @@ extension SparkToken_CommitProgress: SwiftProtobuf.Message, SwiftProtobuf._Messa
   static func ==(lhs: SparkToken_CommitProgress, rhs: SparkToken_CommitProgress) -> Bool {
     if lhs.committedOperatorPublicKeys != rhs.committedOperatorPublicKeys {return false}
     if lhs.uncommittedOperatorPublicKeys != rhs.uncommittedOperatorPublicKeys {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension SparkToken_CommitTransactionResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".CommitTransactionResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}commit_status\0\u{3}commit_progress\0\u{3}token_identifier\0")
-
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularEnumField(value: &self.commitStatus) }()
-      case 2: try { try decoder.decodeSingularMessageField(value: &self._commitProgress) }()
-      case 3: try { try decoder.decodeSingularBytesField(value: &self._tokenIdentifier) }()
-      default: break
-      }
-    }
-  }
-
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    if self.commitStatus != .commitUnspecified {
-      try visitor.visitSingularEnumField(value: self.commitStatus, fieldNumber: 1)
-    }
-    try { if let v = self._commitProgress {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-    } }()
-    try { if let v = self._tokenIdentifier {
-      try visitor.visitSingularBytesField(value: v, fieldNumber: 3)
-    } }()
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  static func ==(lhs: SparkToken_CommitTransactionResponse, rhs: SparkToken_CommitTransactionResponse) -> Bool {
-    if lhs.commitStatus != rhs.commitStatus {return false}
-    if lhs._commitProgress != rhs._commitProgress {return false}
-    if lhs._tokenIdentifier != rhs._tokenIdentifier {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

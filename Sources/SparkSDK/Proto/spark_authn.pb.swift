@@ -21,22 +21,17 @@ fileprivate struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobuf.ProtobufAP
   typealias Version = _2
 }
 
-/// Challenge represents the core challenge data
 struct SparkAuthn_Challenge: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Protocol version for backward compatibility
   var version: Int32 = 0
 
-  /// Timestamp when challenge was issued (UTC Unix seconds)
   var timestamp: Int64 = 0
 
-  /// Random nonce to prevent replay attacks (32 bytes)
   var nonce: Data = Data()
 
-  /// The public key this challenge is intended for (uncompressed secp256k1 public key)
   var publicKey: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -44,16 +39,13 @@ struct SparkAuthn_Challenge: Sendable {
   init() {}
 }
 
-/// ProtectedChallenge wraps a Challenge with a server HMAC
 struct SparkAuthn_ProtectedChallenge: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Protocol version for backward compatibility
   var version: Int32 = 0
 
-  /// The core challenge data
   var challenge: SparkAuthn_Challenge {
     get {_challenge ?? SparkAuthn_Challenge()}
     set {_challenge = newValue}
@@ -63,7 +55,6 @@ struct SparkAuthn_ProtectedChallenge: Sendable {
   /// Clears the value of `challenge`. Subsequent reads from it will return its default value.
   mutating func clearChallenge() {self._challenge = nil}
 
-  /// Server's HMAC of the Challenge
   var serverHmac: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -73,13 +64,11 @@ struct SparkAuthn_ProtectedChallenge: Sendable {
   fileprivate var _challenge: SparkAuthn_Challenge? = nil
 }
 
-/// Request to initiate an authentication challenge
 struct SparkAuthn_GetChallengeRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Client's public key (uncompressed secp256k1 public key)
   var publicKey: Data = Data()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -87,13 +76,11 @@ struct SparkAuthn_GetChallengeRequest: Sendable {
   init() {}
 }
 
-/// Response containing the protected challenge
 struct SparkAuthn_GetChallengeResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The protected challenge from the server
   var protectedChallenge: SparkAuthn_ProtectedChallenge {
     get {_protectedChallenge ?? SparkAuthn_ProtectedChallenge()}
     set {_protectedChallenge = newValue}
@@ -110,13 +97,11 @@ struct SparkAuthn_GetChallengeResponse: Sendable {
   fileprivate var _protectedChallenge: SparkAuthn_ProtectedChallenge? = nil
 }
 
-/// Request to verify a signed challenge
 struct SparkAuthn_VerifyChallengeRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The protected challenge from the server
   var protectedChallenge: SparkAuthn_ProtectedChallenge {
     get {_protectedChallenge ?? SparkAuthn_ProtectedChallenge()}
     set {_protectedChallenge = newValue}
@@ -126,11 +111,11 @@ struct SparkAuthn_VerifyChallengeRequest: Sendable {
   /// Clears the value of `protectedChallenge`. Subsequent reads from it will return its default value.
   mutating func clearProtectedChallenge() {self._protectedChallenge = nil}
 
-  /// Client's secp256k1 signature of the Challenge
   var signature: Data = Data()
 
-  /// Client's public key (uncompressed secp256k1 public key)
   var publicKey: Data = Data()
+
+  var requestRefreshToken: Bool = false
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -139,21 +124,80 @@ struct SparkAuthn_VerifyChallengeRequest: Sendable {
   fileprivate var _protectedChallenge: SparkAuthn_ProtectedChallenge? = nil
 }
 
-/// Response after successful authentication
 struct SparkAuthn_VerifyChallengeResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Session token for subsequent API calls
   var sessionToken: String = String()
 
-  /// Token expiration timestamp (UTC Unix seconds)
   var expirationTimestamp: Int64 = 0
+
+  var refreshToken: String = String()
+
+  var refreshTokenExpiration: SwiftProtobuf.Google_Protobuf_Timestamp {
+    get {_refreshTokenExpiration ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
+    set {_refreshTokenExpiration = newValue}
+  }
+  /// Returns true if `refreshTokenExpiration` has been explicitly set.
+  var hasRefreshTokenExpiration: Bool {self._refreshTokenExpiration != nil}
+  /// Clears the value of `refreshTokenExpiration`. Subsequent reads from it will return its default value.
+  mutating func clearRefreshTokenExpiration() {self._refreshTokenExpiration = nil}
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
+
+  fileprivate var _refreshTokenExpiration: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
+}
+
+struct SparkAuthn_RefreshSessionRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var refreshToken: String = String()
+
+  var refreshAttemptID: String = String()
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+struct SparkAuthn_RefreshSessionResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var sessionToken: String = String()
+
+  var expiration: SwiftProtobuf.Google_Protobuf_Timestamp {
+    get {_expiration ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
+    set {_expiration = newValue}
+  }
+  /// Returns true if `expiration` has been explicitly set.
+  var hasExpiration: Bool {self._expiration != nil}
+  /// Clears the value of `expiration`. Subsequent reads from it will return its default value.
+  mutating func clearExpiration() {self._expiration = nil}
+
+  var refreshToken: String = String()
+
+  var refreshTokenExpiration: SwiftProtobuf.Google_Protobuf_Timestamp {
+    get {_refreshTokenExpiration ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
+    set {_refreshTokenExpiration = newValue}
+  }
+  /// Returns true if `refreshTokenExpiration` has been explicitly set.
+  var hasRefreshTokenExpiration: Bool {self._refreshTokenExpiration != nil}
+  /// Clears the value of `refreshTokenExpiration`. Subsequent reads from it will return its default value.
+  mutating func clearRefreshTokenExpiration() {self._refreshTokenExpiration = nil}
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _expiration: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
+  fileprivate var _refreshTokenExpiration: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
 }
 
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
@@ -315,7 +359,7 @@ extension SparkAuthn_GetChallengeResponse: SwiftProtobuf.Message, SwiftProtobuf.
 
 extension SparkAuthn_VerifyChallengeRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".VerifyChallengeRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}protected_challenge\0\u{1}signature\0\u{3}public_key\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}protected_challenge\0\u{1}signature\0\u{3}public_key\0\u{3}request_refresh_token\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -326,6 +370,7 @@ extension SparkAuthn_VerifyChallengeRequest: SwiftProtobuf.Message, SwiftProtobu
       case 1: try { try decoder.decodeSingularMessageField(value: &self._protectedChallenge) }()
       case 2: try { try decoder.decodeSingularBytesField(value: &self.signature) }()
       case 3: try { try decoder.decodeSingularBytesField(value: &self.publicKey) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.requestRefreshToken) }()
       default: break
       }
     }
@@ -345,6 +390,9 @@ extension SparkAuthn_VerifyChallengeRequest: SwiftProtobuf.Message, SwiftProtobu
     if !self.publicKey.isEmpty {
       try visitor.visitSingularBytesField(value: self.publicKey, fieldNumber: 3)
     }
+    if self.requestRefreshToken != false {
+      try visitor.visitSingularBoolField(value: self.requestRefreshToken, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -352,6 +400,7 @@ extension SparkAuthn_VerifyChallengeRequest: SwiftProtobuf.Message, SwiftProtobu
     if lhs._protectedChallenge != rhs._protectedChallenge {return false}
     if lhs.signature != rhs.signature {return false}
     if lhs.publicKey != rhs.publicKey {return false}
+    if lhs.requestRefreshToken != rhs.requestRefreshToken {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -359,7 +408,7 @@ extension SparkAuthn_VerifyChallengeRequest: SwiftProtobuf.Message, SwiftProtobu
 
 extension SparkAuthn_VerifyChallengeResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".VerifyChallengeResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_token\0\u{3}expiration_timestamp\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_token\0\u{3}expiration_timestamp\0\u{3}refresh_token\0\u{3}refresh_token_expiration\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -369,24 +418,122 @@ extension SparkAuthn_VerifyChallengeResponse: SwiftProtobuf.Message, SwiftProtob
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.sessionToken) }()
       case 2: try { try decoder.decodeSingularInt64Field(value: &self.expirationTimestamp) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.refreshToken) }()
+      case 4: try { try decoder.decodeSingularMessageField(value: &self._refreshTokenExpiration) }()
       default: break
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.sessionToken.isEmpty {
       try visitor.visitSingularStringField(value: self.sessionToken, fieldNumber: 1)
     }
     if self.expirationTimestamp != 0 {
       try visitor.visitSingularInt64Field(value: self.expirationTimestamp, fieldNumber: 2)
     }
+    if !self.refreshToken.isEmpty {
+      try visitor.visitSingularStringField(value: self.refreshToken, fieldNumber: 3)
+    }
+    try { if let v = self._refreshTokenExpiration {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: SparkAuthn_VerifyChallengeResponse, rhs: SparkAuthn_VerifyChallengeResponse) -> Bool {
     if lhs.sessionToken != rhs.sessionToken {return false}
     if lhs.expirationTimestamp != rhs.expirationTimestamp {return false}
+    if lhs.refreshToken != rhs.refreshToken {return false}
+    if lhs._refreshTokenExpiration != rhs._refreshTokenExpiration {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension SparkAuthn_RefreshSessionRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".RefreshSessionRequest"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}refresh_token\0\u{3}refresh_attempt_id\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.refreshToken) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.refreshAttemptID) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.refreshToken.isEmpty {
+      try visitor.visitSingularStringField(value: self.refreshToken, fieldNumber: 1)
+    }
+    if !self.refreshAttemptID.isEmpty {
+      try visitor.visitSingularStringField(value: self.refreshAttemptID, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: SparkAuthn_RefreshSessionRequest, rhs: SparkAuthn_RefreshSessionRequest) -> Bool {
+    if lhs.refreshToken != rhs.refreshToken {return false}
+    if lhs.refreshAttemptID != rhs.refreshAttemptID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension SparkAuthn_RefreshSessionResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".RefreshSessionResponse"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_token\0\u{1}expiration\0\u{3}refresh_token\0\u{3}refresh_token_expiration\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.sessionToken) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._expiration) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.refreshToken) }()
+      case 4: try { try decoder.decodeSingularMessageField(value: &self._refreshTokenExpiration) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.sessionToken.isEmpty {
+      try visitor.visitSingularStringField(value: self.sessionToken, fieldNumber: 1)
+    }
+    try { if let v = self._expiration {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    if !self.refreshToken.isEmpty {
+      try visitor.visitSingularStringField(value: self.refreshToken, fieldNumber: 3)
+    }
+    try { if let v = self._refreshTokenExpiration {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: SparkAuthn_RefreshSessionResponse, rhs: SparkAuthn_RefreshSessionResponse) -> Bool {
+    if lhs.sessionToken != rhs.sessionToken {return false}
+    if lhs._expiration != rhs._expiration {return false}
+    if lhs.refreshToken != rhs.refreshToken {return false}
+    if lhs._refreshTokenExpiration != rhs._refreshTokenExpiration {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

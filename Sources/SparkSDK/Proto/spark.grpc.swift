@@ -57,18 +57,6 @@ internal enum Spark_SparkService: Sendable {
                 method: "rotate_static_deposit_address"
             )
         }
-        /// Namespace for "start_deposit_tree_creation" metadata.
-        internal enum start_deposit_tree_creation: Sendable {
-            /// Request type for "start_deposit_tree_creation".
-            internal typealias Input = Spark_StartDepositTreeCreationRequest
-            /// Response type for "start_deposit_tree_creation".
-            internal typealias Output = Spark_StartDepositTreeCreationResponse
-            /// Descriptor for "start_deposit_tree_creation".
-            internal static let descriptor = GRPCCore.MethodDescriptor(
-                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "spark.SparkService"),
-                method: "start_deposit_tree_creation"
-            )
-        }
         /// Namespace for "finalize_deposit_tree_creation" metadata.
         internal enum finalize_deposit_tree_creation: Sendable {
             /// Request type for "finalize_deposit_tree_creation".
@@ -79,18 +67,6 @@ internal enum Spark_SparkService: Sendable {
             internal static let descriptor = GRPCCore.MethodDescriptor(
                 service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "spark.SparkService"),
                 method: "finalize_deposit_tree_creation"
-            )
-        }
-        /// Namespace for "finalize_transfer_with_transfer_package" metadata.
-        internal enum finalize_transfer_with_transfer_package: Sendable {
-            /// Request type for "finalize_transfer_with_transfer_package".
-            internal typealias Input = Spark_FinalizeTransferWithTransferPackageRequest
-            /// Response type for "finalize_transfer_with_transfer_package".
-            internal typealias Output = Spark_FinalizeTransferResponse
-            /// Descriptor for "finalize_transfer_with_transfer_package".
-            internal static let descriptor = GRPCCore.MethodDescriptor(
-                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "spark.SparkService"),
-                method: "finalize_transfer_with_transfer_package"
             )
         }
         /// Namespace for "query_pending_transfers" metadata.
@@ -127,30 +103,6 @@ internal enum Spark_SparkService: Sendable {
             internal static let descriptor = GRPCCore.MethodDescriptor(
                 service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "spark.SparkService"),
                 method: "query_transfers_by_id"
-            )
-        }
-        /// Namespace for "claim_transfer_tweak_keys" metadata.
-        internal enum claim_transfer_tweak_keys: Sendable {
-            /// Request type for "claim_transfer_tweak_keys".
-            internal typealias Input = Spark_ClaimTransferTweakKeysRequest
-            /// Response type for "claim_transfer_tweak_keys".
-            internal typealias Output = SwiftProtobuf.Google_Protobuf_Empty
-            /// Descriptor for "claim_transfer_tweak_keys".
-            internal static let descriptor = GRPCCore.MethodDescriptor(
-                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "spark.SparkService"),
-                method: "claim_transfer_tweak_keys"
-            )
-        }
-        /// Namespace for "store_preimage_share" metadata.
-        internal enum store_preimage_share: Sendable {
-            /// Request type for "store_preimage_share".
-            internal typealias Input = Spark_StorePreimageShareRequest
-            /// Response type for "store_preimage_share".
-            internal typealias Output = SwiftProtobuf.Google_Protobuf_Empty
-            /// Descriptor for "store_preimage_share".
-            internal static let descriptor = GRPCCore.MethodDescriptor(
-                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "spark.SparkService"),
-                method: "store_preimage_share"
             )
         }
         /// Namespace for "store_preimage_share_v2" metadata.
@@ -199,6 +151,18 @@ internal enum Spark_SparkService: Sendable {
             internal static let descriptor = GRPCCore.MethodDescriptor(
                 service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "spark.SparkService"),
                 method: "query_preimage"
+            )
+        }
+        /// Namespace for "query_transfer_preimage" metadata.
+        internal enum query_transfer_preimage: Sendable {
+            /// Request type for "query_transfer_preimage".
+            internal typealias Input = Spark_QueryTransferPreimageRequest
+            /// Response type for "query_transfer_preimage".
+            internal typealias Output = Spark_QueryTransferPreimageResponse
+            /// Descriptor for "query_transfer_preimage".
+            internal static let descriptor = GRPCCore.MethodDescriptor(
+                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "spark.SparkService"),
+                method: "query_transfer_preimage"
             )
         }
         /// Namespace for "query_htlc" metadata.
@@ -309,18 +273,6 @@ internal enum Spark_SparkService: Sendable {
                 method: "initiate_static_deposit_utxo_refund"
             )
         }
-        /// Namespace for "exit_single_node_trees" metadata.
-        internal enum exit_single_node_trees: Sendable {
-            /// Request type for "exit_single_node_trees".
-            internal typealias Input = Spark_ExitSingleNodeTreesRequest
-            /// Response type for "exit_single_node_trees".
-            internal typealias Output = Spark_ExitSingleNodeTreesResponse
-            /// Descriptor for "exit_single_node_trees".
-            internal static let descriptor = GRPCCore.MethodDescriptor(
-                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "spark.SparkService"),
-                method: "exit_single_node_trees"
-            )
-        }
         /// Namespace for "recover_watchtower_exited_leaf" metadata.
         internal enum recover_watchtower_exited_leaf: Sendable {
             /// Request type for "recover_watchtower_exited_leaf".
@@ -343,42 +295,6 @@ internal enum Spark_SparkService: Sendable {
             internal static let descriptor = GRPCCore.MethodDescriptor(
                 service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "spark.SparkService"),
                 method: "cooperative_exit_v2"
-            )
-        }
-        /// Namespace for "claim_transfer_sign_refunds_v2" metadata.
-        internal enum claim_transfer_sign_refunds_v2: Sendable {
-            /// Request type for "claim_transfer_sign_refunds_v2".
-            internal typealias Input = Spark_ClaimTransferSignRefundsRequest
-            /// Response type for "claim_transfer_sign_refunds_v2".
-            internal typealias Output = Spark_ClaimTransferSignRefundsResponse
-            /// Descriptor for "claim_transfer_sign_refunds_v2".
-            internal static let descriptor = GRPCCore.MethodDescriptor(
-                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "spark.SparkService"),
-                method: "claim_transfer_sign_refunds_v2"
-            )
-        }
-        /// Namespace for "finalize_node_signatures_v2" metadata.
-        internal enum finalize_node_signatures_v2: Sendable {
-            /// Request type for "finalize_node_signatures_v2".
-            internal typealias Input = Spark_FinalizeNodeSignaturesRequest
-            /// Response type for "finalize_node_signatures_v2".
-            internal typealias Output = Spark_FinalizeNodeSignaturesResponse
-            /// Descriptor for "finalize_node_signatures_v2".
-            internal static let descriptor = GRPCCore.MethodDescriptor(
-                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "spark.SparkService"),
-                method: "finalize_node_signatures_v2"
-            )
-        }
-        /// Namespace for "initiate_preimage_swap_v2" metadata.
-        internal enum initiate_preimage_swap_v2: Sendable {
-            /// Request type for "initiate_preimage_swap_v2".
-            internal typealias Input = Spark_InitiatePreimageSwapRequest
-            /// Response type for "initiate_preimage_swap_v2".
-            internal typealias Output = Spark_InitiatePreimageSwapResponse
-            /// Descriptor for "initiate_preimage_swap_v2".
-            internal static let descriptor = GRPCCore.MethodDescriptor(
-                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "spark.SparkService"),
-                method: "initiate_preimage_swap_v2"
             )
         }
         /// Namespace for "initiate_preimage_swap_v3" metadata.
@@ -597,23 +513,92 @@ internal enum Spark_SparkService: Sendable {
                 method: "revoke_delegation_spender"
             )
         }
+        /// Namespace for "register_receive_identity" metadata.
+        internal enum register_receive_identity: Sendable {
+            /// Request type for "register_receive_identity".
+            internal typealias Input = Spark_RegisterReceiveIdentityRequest
+            /// Response type for "register_receive_identity".
+            internal typealias Output = Spark_RegisterReceiveIdentityResponse
+            /// Descriptor for "register_receive_identity".
+            internal static let descriptor = GRPCCore.MethodDescriptor(
+                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "spark.SparkService"),
+                method: "register_receive_identity"
+            )
+        }
+        /// Namespace for "query_receive_identity" metadata.
+        internal enum query_receive_identity: Sendable {
+            /// Request type for "query_receive_identity".
+            internal typealias Input = Spark_QueryReceiveIdentityRequest
+            /// Response type for "query_receive_identity".
+            internal typealias Output = Spark_QueryReceiveIdentityResponse
+            /// Descriptor for "query_receive_identity".
+            internal static let descriptor = GRPCCore.MethodDescriptor(
+                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "spark.SparkService"),
+                method: "query_receive_identity"
+            )
+        }
+        /// Namespace for "request_receive_decryption" metadata.
+        internal enum request_receive_decryption: Sendable {
+            /// Request type for "request_receive_decryption".
+            internal typealias Input = Spark_RequestReceiveDecryptionRequest
+            /// Response type for "request_receive_decryption".
+            internal typealias Output = Spark_RequestReceiveDecryptionResponse
+            /// Descriptor for "request_receive_decryption".
+            internal static let descriptor = GRPCCore.MethodDescriptor(
+                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "spark.SparkService"),
+                method: "request_receive_decryption"
+            )
+        }
+        /// Namespace for "query_delegated_landings" metadata.
+        internal enum query_delegated_landings: Sendable {
+            /// Request type for "query_delegated_landings".
+            internal typealias Input = Spark_QueryDelegatedLandingsRequest
+            /// Response type for "query_delegated_landings".
+            internal typealias Output = Spark_QueryDelegatedLandingsResponse
+            /// Descriptor for "query_delegated_landings".
+            internal static let descriptor = GRPCCore.MethodDescriptor(
+                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "spark.SparkService"),
+                method: "query_delegated_landings"
+            )
+        }
+        /// Namespace for "query_delegated_grant" metadata.
+        internal enum query_delegated_grant: Sendable {
+            /// Request type for "query_delegated_grant".
+            internal typealias Input = Spark_QueryDelegatedGrantRequest
+            /// Response type for "query_delegated_grant".
+            internal typealias Output = Spark_QueryDelegatedGrantResponse
+            /// Descriptor for "query_delegated_grant".
+            internal static let descriptor = GRPCCore.MethodDescriptor(
+                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "spark.SparkService"),
+                method: "query_delegated_grant"
+            )
+        }
+        /// Namespace for "query_delegated_send_outcome" metadata.
+        internal enum query_delegated_send_outcome: Sendable {
+            /// Request type for "query_delegated_send_outcome".
+            internal typealias Input = Spark_QueryDelegatedSendOutcomeRequest
+            /// Response type for "query_delegated_send_outcome".
+            internal typealias Output = Spark_QueryDelegatedSendOutcomeResponse
+            /// Descriptor for "query_delegated_send_outcome".
+            internal static let descriptor = GRPCCore.MethodDescriptor(
+                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "spark.SparkService"),
+                method: "query_delegated_send_outcome"
+            )
+        }
         /// Descriptors for all methods in the "spark.SparkService" service.
         internal static let descriptors: [GRPCCore.MethodDescriptor] = [
             generate_deposit_address.descriptor,
             generate_static_deposit_address.descriptor,
             rotate_static_deposit_address.descriptor,
-            start_deposit_tree_creation.descriptor,
             finalize_deposit_tree_creation.descriptor,
-            finalize_transfer_with_transfer_package.descriptor,
             query_pending_transfers.descriptor,
             query_all_transfers.descriptor,
             query_transfers_by_id.descriptor,
-            claim_transfer_tweak_keys.descriptor,
-            store_preimage_share.descriptor,
             store_preimage_share_v2.descriptor,
             get_signing_commitments.descriptor,
             provide_preimage.descriptor,
             query_preimage.descriptor,
+            query_transfer_preimage.descriptor,
             query_htlc.descriptor,
             renew_leaf.descriptor,
             get_signing_operator_list.descriptor,
@@ -623,12 +608,8 @@ internal enum Spark_SparkService: Sendable {
             query_static_deposit_addresses.descriptor,
             subscribe_to_events.descriptor,
             initiate_static_deposit_utxo_refund.descriptor,
-            exit_single_node_trees.descriptor,
             recover_watchtower_exited_leaf.descriptor,
             cooperative_exit_v2.descriptor,
-            claim_transfer_sign_refunds_v2.descriptor,
-            finalize_node_signatures_v2.descriptor,
-            initiate_preimage_swap_v2.descriptor,
             initiate_preimage_swap_v3.descriptor,
             initiate_preimage_swap_v4.descriptor,
             start_transfer_v2.descriptor,
@@ -646,7 +627,13 @@ internal enum Spark_SparkService: Sendable {
             query_delegation_grants.descriptor,
             install_leaf_decompositions.descriptor,
             add_delegation_spender.descriptor,
-            revoke_delegation_spender.descriptor
+            revoke_delegation_spender.descriptor,
+            register_receive_identity.descriptor,
+            query_receive_identity.descriptor,
+            request_receive_decryption.descriptor,
+            query_delegated_landings.descriptor,
+            query_delegated_grant.descriptor,
+            query_delegated_send_outcome.descriptor
         ]
     }
 }
@@ -688,10 +675,6 @@ extension Spark_SparkService {
 
         /// Handle the "generate_static_deposit_address" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Generates a new static deposit address of the user or returns the existing one for the specified network.
-        ///
         /// - Parameters:
         ///   - request: A streaming request of `Spark_GenerateStaticDepositAddressRequest` messages.
         ///   - context: Context providing information about the RPC.
@@ -706,10 +689,6 @@ extension Spark_SparkService {
 
         /// Handle the "rotate_static_deposit_address" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Archives the current default static deposit address and generates a new one for the user.
-        ///
         /// - Parameters:
         ///   - request: A streaming request of `Spark_RotateStaticDepositAddressRequest` messages.
         ///   - context: Context providing information about the RPC.
@@ -722,25 +701,7 @@ extension Spark_SparkService {
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.StreamingServerResponse<Spark_RotateStaticDepositAddressResponse>
 
-        /// Handle the "start_deposit_tree_creation" method.
-        ///
-        /// - Parameters:
-        ///   - request: A streaming request of `Spark_StartDepositTreeCreationRequest` messages.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A streaming response of `Spark_StartDepositTreeCreationResponse` messages.
-        func start_deposit_tree_creation(
-            request: GRPCCore.StreamingServerRequest<Spark_StartDepositTreeCreationRequest>,
-            context: GRPCCore.ServerContext
-        ) async throws -> GRPCCore.StreamingServerResponse<Spark_StartDepositTreeCreationResponse>
-
         /// Handle the "finalize_deposit_tree_creation" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Creates a deposit tree with the commitments from get_signing_commitments, after they are signed. Fails if the tree already exists.
         ///
         /// - Parameters:
         ///   - request: A streaming request of `Spark_FinalizeDepositTreeCreationRequest` messages.
@@ -753,20 +714,6 @@ extension Spark_SparkService {
             request: GRPCCore.StreamingServerRequest<Spark_FinalizeDepositTreeCreationRequest>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.StreamingServerResponse<Spark_FinalizeDepositTreeCreationResponse>
-
-        /// Handle the "finalize_transfer_with_transfer_package" method.
-        ///
-        /// - Parameters:
-        ///   - request: A streaming request of `Spark_FinalizeTransferWithTransferPackageRequest` messages.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A streaming response of `Spark_FinalizeTransferResponse` messages.
-        func finalize_transfer_with_transfer_package(
-            request: GRPCCore.StreamingServerRequest<Spark_FinalizeTransferWithTransferPackageRequest>,
-            context: GRPCCore.ServerContext
-        ) async throws -> GRPCCore.StreamingServerResponse<Spark_FinalizeTransferResponse>
 
         /// Handle the "query_pending_transfers" method.
         ///
@@ -810,34 +757,6 @@ extension Spark_SparkService {
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.StreamingServerResponse<Spark_QueryTransfersResponse>
 
-        /// Handle the "claim_transfer_tweak_keys" method.
-        ///
-        /// - Parameters:
-        ///   - request: A streaming request of `Spark_ClaimTransferTweakKeysRequest` messages.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A streaming response of `SwiftProtobuf.Google_Protobuf_Empty` messages.
-        func claim_transfer_tweak_keys(
-            request: GRPCCore.StreamingServerRequest<Spark_ClaimTransferTweakKeysRequest>,
-            context: GRPCCore.ServerContext
-        ) async throws -> GRPCCore.StreamingServerResponse<SwiftProtobuf.Google_Protobuf_Empty>
-
-        /// Handle the "store_preimage_share" method.
-        ///
-        /// - Parameters:
-        ///   - request: A streaming request of `Spark_StorePreimageShareRequest` messages.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A streaming response of `SwiftProtobuf.Google_Protobuf_Empty` messages.
-        func store_preimage_share(
-            request: GRPCCore.StreamingServerRequest<Spark_StorePreimageShareRequest>,
-            context: GRPCCore.ServerContext
-        ) async throws -> GRPCCore.StreamingServerResponse<SwiftProtobuf.Google_Protobuf_Empty>
-
         /// Handle the "store_preimage_share_v2" method.
         ///
         /// - Parameters:
@@ -853,11 +772,6 @@ extension Spark_SparkService {
         ) async throws -> GRPCCore.StreamingServerResponse<SwiftProtobuf.Google_Protobuf_Empty>
 
         /// Handle the "get_signing_commitments" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Gets a specified number of signing commmitments for a set of nodes, which can be used as
-        /// > part of a transfer package.
         ///
         /// - Parameters:
         ///   - request: A streaming request of `Spark_GetSigningCommitmentsRequest` messages.
@@ -887,10 +801,6 @@ extension Spark_SparkService {
 
         /// Handle the "query_preimage" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Used to check if a user has provided the preimage for a HODL invoice in lightning receive flow.
-        ///
         /// - Parameters:
         ///   - request: A streaming request of `Spark_QueryPreimageRequest` messages.
         ///   - context: Context providing information about the RPC.
@@ -902,6 +812,20 @@ extension Spark_SparkService {
             request: GRPCCore.StreamingServerRequest<Spark_QueryPreimageRequest>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.StreamingServerResponse<Spark_QueryPreimageResponse>
+
+        /// Handle the "query_transfer_preimage" method.
+        ///
+        /// - Parameters:
+        ///   - request: A streaming request of `Spark_QueryTransferPreimageRequest` messages.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A streaming response of `Spark_QueryTransferPreimageResponse` messages.
+        func query_transfer_preimage(
+            request: GRPCCore.StreamingServerRequest<Spark_QueryTransferPreimageRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.StreamingServerResponse<Spark_QueryTransferPreimageResponse>
 
         /// Handle the "query_htlc" method.
         ///
@@ -918,14 +842,6 @@ extension Spark_SparkService {
         ) async throws -> GRPCCore.StreamingServerResponse<Spark_QueryHtlcResponse>
 
         /// Handle the "renew_leaf" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Resets the timelocks for a leaf's transactions. Can be used to reset the
-        /// > refund transaction timelock for a leaf (when the node transaction
-        /// > timelock is still > 300) or reset the node and refund transaction
-        /// > timelock. Returns an error if a leaf is not yet eligible to renew the
-        /// > timelocks, see RenewLeafRequest for more details.
         ///
         /// - Parameters:
         ///   - request: A streaming request of `Spark_RenewLeafRequest` messages.
@@ -1025,13 +941,6 @@ extension Spark_SparkService {
 
         /// Handle the "initiate_static_deposit_utxo_refund" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Signs the provided refund transaction which spends the UTXO from a static
-        /// > deposit address. If successful, the UTXO will no longer be available to claim on
-        /// > the Spark network, and the refund transaction must be broadcasted on L1 to claim
-        /// > the funds. Returns an error if the UTXO has already been claimed.
-        ///
         /// - Parameters:
         ///   - request: A streaming request of `Spark_InitiateStaticDepositUtxoRefundRequest` messages.
         ///   - context: Context providing information about the RPC.
@@ -1044,32 +953,7 @@ extension Spark_SparkService {
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.StreamingServerResponse<Spark_InitiateStaticDepositUtxoRefundResponse>
 
-        /// Handle the "exit_single_node_trees" method.
-        ///
-        /// - Parameters:
-        ///   - request: A streaming request of `Spark_ExitSingleNodeTreesRequest` messages.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A streaming response of `Spark_ExitSingleNodeTreesResponse` messages.
-        func exit_single_node_trees(
-            request: GRPCCore.StreamingServerRequest<Spark_ExitSingleNodeTreesRequest>,
-            context: GRPCCore.ServerContext
-        ) async throws -> GRPCCore.StreamingServerResponse<Spark_ExitSingleNodeTreesResponse>
-
         /// Handle the "recover_watchtower_exited_leaf" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Co-signs a transaction spending the on-chain output a watchtower exit left
-        /// > behind, for a leaf whose own exit path that exit destroyed. The caller
-        /// > supplies the transaction and aggregates the SE's FROST shares with its own
-        /// > to broadcast on L1. The leaf becomes WATCHTOWER_EXIT_RECOVERED in the same
-        /// > operation, so its value cannot also move off-chain.
-        /// > 
-        /// > Calling again re-signs a new transaction, to raise the fee say; every such
-        /// > transaction spends the same output, so at most one can confirm.
         ///
         /// - Parameters:
         ///   - request: A streaming request of `Spark_RecoverWatchtowerExitedLeafRequest` messages.
@@ -1085,11 +969,6 @@ extension Spark_SparkService {
 
         /// Handle the "cooperative_exit_v2" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > The following endpoints enforce inclusion of Direct Transactions used
-        /// > for unilateral exits
-        ///
         /// - Parameters:
         ///   - request: A streaming request of `Spark_CooperativeExitRequest` messages.
         ///   - context: Context providing information about the RPC.
@@ -1101,48 +980,6 @@ extension Spark_SparkService {
             request: GRPCCore.StreamingServerRequest<Spark_CooperativeExitRequest>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.StreamingServerResponse<Spark_CooperativeExitResponse>
-
-        /// Handle the "claim_transfer_sign_refunds_v2" method.
-        ///
-        /// - Parameters:
-        ///   - request: A streaming request of `Spark_ClaimTransferSignRefundsRequest` messages.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A streaming response of `Spark_ClaimTransferSignRefundsResponse` messages.
-        func claim_transfer_sign_refunds_v2(
-            request: GRPCCore.StreamingServerRequest<Spark_ClaimTransferSignRefundsRequest>,
-            context: GRPCCore.ServerContext
-        ) async throws -> GRPCCore.StreamingServerResponse<Spark_ClaimTransferSignRefundsResponse>
-
-        /// Handle the "finalize_node_signatures_v2" method.
-        ///
-        /// - Parameters:
-        ///   - request: A streaming request of `Spark_FinalizeNodeSignaturesRequest` messages.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A streaming response of `Spark_FinalizeNodeSignaturesResponse` messages.
-        func finalize_node_signatures_v2(
-            request: GRPCCore.StreamingServerRequest<Spark_FinalizeNodeSignaturesRequest>,
-            context: GRPCCore.ServerContext
-        ) async throws -> GRPCCore.StreamingServerResponse<Spark_FinalizeNodeSignaturesResponse>
-
-        /// Handle the "initiate_preimage_swap_v2" method.
-        ///
-        /// - Parameters:
-        ///   - request: A streaming request of `Spark_InitiatePreimageSwapRequest` messages.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A streaming response of `Spark_InitiatePreimageSwapResponse` messages.
-        func initiate_preimage_swap_v2(
-            request: GRPCCore.StreamingServerRequest<Spark_InitiatePreimageSwapRequest>,
-            context: GRPCCore.ServerContext
-        ) async throws -> GRPCCore.StreamingServerResponse<Spark_InitiatePreimageSwapResponse>
 
         /// Handle the "initiate_preimage_swap_v3" method.
         ///
@@ -1201,12 +1038,6 @@ extension Spark_SparkService {
         ) async throws -> GRPCCore.StreamingServerResponse<Spark_StartTransferResponse>
 
         /// Handle the "start_transfer_mpc" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Initiates a transfer whose sender is a multiparty (user-side MPC)
-        /// > group. The receiver may be any Spark user: everything receiver-facing
-        /// > is byte-identical to a single-party send.
         ///
         /// - Parameters:
         ///   - request: A streaming request of `Spark_StartTransferMpcRequest` messages.
@@ -1278,12 +1109,6 @@ extension Spark_SparkService {
 
         /// Handle the "initiate_swap_primary_transfer" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Inititiates a primary transfer in a Swap V3 protocol. The sender submits the
-        /// > transfer package, but the SOs will not tweak the keys at this stage of the flow.
-        /// > It will be done later, when the SSP initiates a counter swap.
-        ///
         /// - Parameters:
         ///   - request: A streaming request of `Spark_InitiateSwapPrimaryTransferRequest` messages.
         ///   - context: Context providing information about the RPC.
@@ -1325,13 +1150,6 @@ extension Spark_SparkService {
         ) async throws -> GRPCCore.StreamingServerResponse<Spark_QueryWalletSettingResponse>
 
         /// Handle the "create_delegation_grant" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Spark Pull: delegated spending via parallel key decomposition. An owner
-        /// > installs a second key decomposition (delegate share + SE2 keyshare)
-        /// > alongside the primary one, bounded by an owner-signed grant the SO
-        /// > federation enforces at signing time.
         ///
         /// - Parameters:
         ///   - request: A streaming request of `Spark_CreateDelegationGrantRequest` messages.
@@ -1389,11 +1207,6 @@ extension Spark_SparkService {
 
         /// Handle the "add_delegation_spender" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Owner-signed addition / removal of an authorized spender on an existing
-        /// > grant's delegate path. No new key material — a metering record only.
-        ///
         /// - Parameters:
         ///   - request: A streaming request of `Spark_AddDelegationSpenderRequest` messages.
         ///   - context: Context providing information about the RPC.
@@ -1419,6 +1232,90 @@ extension Spark_SparkService {
             request: GRPCCore.StreamingServerRequest<Spark_RevokeDelegationSpenderRequest>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.StreamingServerResponse<Spark_RevokeDelegationSpenderResponse>
+
+        /// Handle the "register_receive_identity" method.
+        ///
+        /// - Parameters:
+        ///   - request: A streaming request of `Spark_RegisterReceiveIdentityRequest` messages.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A streaming response of `Spark_RegisterReceiveIdentityResponse` messages.
+        func register_receive_identity(
+            request: GRPCCore.StreamingServerRequest<Spark_RegisterReceiveIdentityRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.StreamingServerResponse<Spark_RegisterReceiveIdentityResponse>
+
+        /// Handle the "query_receive_identity" method.
+        ///
+        /// - Parameters:
+        ///   - request: A streaming request of `Spark_QueryReceiveIdentityRequest` messages.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A streaming response of `Spark_QueryReceiveIdentityResponse` messages.
+        func query_receive_identity(
+            request: GRPCCore.StreamingServerRequest<Spark_QueryReceiveIdentityRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.StreamingServerResponse<Spark_QueryReceiveIdentityResponse>
+
+        /// Handle the "request_receive_decryption" method.
+        ///
+        /// - Parameters:
+        ///   - request: A streaming request of `Spark_RequestReceiveDecryptionRequest` messages.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A streaming response of `Spark_RequestReceiveDecryptionResponse` messages.
+        func request_receive_decryption(
+            request: GRPCCore.StreamingServerRequest<Spark_RequestReceiveDecryptionRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.StreamingServerResponse<Spark_RequestReceiveDecryptionResponse>
+
+        /// Handle the "query_delegated_landings" method.
+        ///
+        /// - Parameters:
+        ///   - request: A streaming request of `Spark_QueryDelegatedLandingsRequest` messages.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A streaming response of `Spark_QueryDelegatedLandingsResponse` messages.
+        func query_delegated_landings(
+            request: GRPCCore.StreamingServerRequest<Spark_QueryDelegatedLandingsRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.StreamingServerResponse<Spark_QueryDelegatedLandingsResponse>
+
+        /// Handle the "query_delegated_grant" method.
+        ///
+        /// - Parameters:
+        ///   - request: A streaming request of `Spark_QueryDelegatedGrantRequest` messages.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A streaming response of `Spark_QueryDelegatedGrantResponse` messages.
+        func query_delegated_grant(
+            request: GRPCCore.StreamingServerRequest<Spark_QueryDelegatedGrantRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.StreamingServerResponse<Spark_QueryDelegatedGrantResponse>
+
+        /// Handle the "query_delegated_send_outcome" method.
+        ///
+        /// - Parameters:
+        ///   - request: A streaming request of `Spark_QueryDelegatedSendOutcomeRequest` messages.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A streaming response of `Spark_QueryDelegatedSendOutcomeResponse` messages.
+        func query_delegated_send_outcome(
+            request: GRPCCore.StreamingServerRequest<Spark_QueryDelegatedSendOutcomeRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.StreamingServerResponse<Spark_QueryDelegatedSendOutcomeResponse>
     }
 
     /// Service protocol for the "spark.SparkService" service.
@@ -1445,10 +1342,6 @@ extension Spark_SparkService {
 
         /// Handle the "generate_static_deposit_address" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Generates a new static deposit address of the user or returns the existing one for the specified network.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_GenerateStaticDepositAddressRequest` message.
         ///   - context: Context providing information about the RPC.
@@ -1463,10 +1356,6 @@ extension Spark_SparkService {
 
         /// Handle the "rotate_static_deposit_address" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Archives the current default static deposit address and generates a new one for the user.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_RotateStaticDepositAddressRequest` message.
         ///   - context: Context providing information about the RPC.
@@ -1479,25 +1368,7 @@ extension Spark_SparkService {
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.ServerResponse<Spark_RotateStaticDepositAddressResponse>
 
-        /// Handle the "start_deposit_tree_creation" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_StartDepositTreeCreationRequest` message.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A response containing a single `Spark_StartDepositTreeCreationResponse` message.
-        func start_deposit_tree_creation(
-            request: GRPCCore.ServerRequest<Spark_StartDepositTreeCreationRequest>,
-            context: GRPCCore.ServerContext
-        ) async throws -> GRPCCore.ServerResponse<Spark_StartDepositTreeCreationResponse>
-
         /// Handle the "finalize_deposit_tree_creation" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Creates a deposit tree with the commitments from get_signing_commitments, after they are signed. Fails if the tree already exists.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_FinalizeDepositTreeCreationRequest` message.
@@ -1510,20 +1381,6 @@ extension Spark_SparkService {
             request: GRPCCore.ServerRequest<Spark_FinalizeDepositTreeCreationRequest>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.ServerResponse<Spark_FinalizeDepositTreeCreationResponse>
-
-        /// Handle the "finalize_transfer_with_transfer_package" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_FinalizeTransferWithTransferPackageRequest` message.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A response containing a single `Spark_FinalizeTransferResponse` message.
-        func finalize_transfer_with_transfer_package(
-            request: GRPCCore.ServerRequest<Spark_FinalizeTransferWithTransferPackageRequest>,
-            context: GRPCCore.ServerContext
-        ) async throws -> GRPCCore.ServerResponse<Spark_FinalizeTransferResponse>
 
         /// Handle the "query_pending_transfers" method.
         ///
@@ -1567,34 +1424,6 @@ extension Spark_SparkService {
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.ServerResponse<Spark_QueryTransfersResponse>
 
-        /// Handle the "claim_transfer_tweak_keys" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_ClaimTransferTweakKeysRequest` message.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A response containing a single `SwiftProtobuf.Google_Protobuf_Empty` message.
-        func claim_transfer_tweak_keys(
-            request: GRPCCore.ServerRequest<Spark_ClaimTransferTweakKeysRequest>,
-            context: GRPCCore.ServerContext
-        ) async throws -> GRPCCore.ServerResponse<SwiftProtobuf.Google_Protobuf_Empty>
-
-        /// Handle the "store_preimage_share" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_StorePreimageShareRequest` message.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A response containing a single `SwiftProtobuf.Google_Protobuf_Empty` message.
-        func store_preimage_share(
-            request: GRPCCore.ServerRequest<Spark_StorePreimageShareRequest>,
-            context: GRPCCore.ServerContext
-        ) async throws -> GRPCCore.ServerResponse<SwiftProtobuf.Google_Protobuf_Empty>
-
         /// Handle the "store_preimage_share_v2" method.
         ///
         /// - Parameters:
@@ -1610,11 +1439,6 @@ extension Spark_SparkService {
         ) async throws -> GRPCCore.ServerResponse<SwiftProtobuf.Google_Protobuf_Empty>
 
         /// Handle the "get_signing_commitments" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Gets a specified number of signing commmitments for a set of nodes, which can be used as
-        /// > part of a transfer package.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_GetSigningCommitmentsRequest` message.
@@ -1644,10 +1468,6 @@ extension Spark_SparkService {
 
         /// Handle the "query_preimage" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Used to check if a user has provided the preimage for a HODL invoice in lightning receive flow.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_QueryPreimageRequest` message.
         ///   - context: Context providing information about the RPC.
@@ -1659,6 +1479,20 @@ extension Spark_SparkService {
             request: GRPCCore.ServerRequest<Spark_QueryPreimageRequest>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.ServerResponse<Spark_QueryPreimageResponse>
+
+        /// Handle the "query_transfer_preimage" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Spark_QueryTransferPreimageRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A response containing a single `Spark_QueryTransferPreimageResponse` message.
+        func query_transfer_preimage(
+            request: GRPCCore.ServerRequest<Spark_QueryTransferPreimageRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.ServerResponse<Spark_QueryTransferPreimageResponse>
 
         /// Handle the "query_htlc" method.
         ///
@@ -1675,14 +1509,6 @@ extension Spark_SparkService {
         ) async throws -> GRPCCore.ServerResponse<Spark_QueryHtlcResponse>
 
         /// Handle the "renew_leaf" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Resets the timelocks for a leaf's transactions. Can be used to reset the
-        /// > refund transaction timelock for a leaf (when the node transaction
-        /// > timelock is still > 300) or reset the node and refund transaction
-        /// > timelock. Returns an error if a leaf is not yet eligible to renew the
-        /// > timelocks, see RenewLeafRequest for more details.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_RenewLeafRequest` message.
@@ -1782,13 +1608,6 @@ extension Spark_SparkService {
 
         /// Handle the "initiate_static_deposit_utxo_refund" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Signs the provided refund transaction which spends the UTXO from a static
-        /// > deposit address. If successful, the UTXO will no longer be available to claim on
-        /// > the Spark network, and the refund transaction must be broadcasted on L1 to claim
-        /// > the funds. Returns an error if the UTXO has already been claimed.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_InitiateStaticDepositUtxoRefundRequest` message.
         ///   - context: Context providing information about the RPC.
@@ -1801,32 +1620,7 @@ extension Spark_SparkService {
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.ServerResponse<Spark_InitiateStaticDepositUtxoRefundResponse>
 
-        /// Handle the "exit_single_node_trees" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_ExitSingleNodeTreesRequest` message.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A response containing a single `Spark_ExitSingleNodeTreesResponse` message.
-        func exit_single_node_trees(
-            request: GRPCCore.ServerRequest<Spark_ExitSingleNodeTreesRequest>,
-            context: GRPCCore.ServerContext
-        ) async throws -> GRPCCore.ServerResponse<Spark_ExitSingleNodeTreesResponse>
-
         /// Handle the "recover_watchtower_exited_leaf" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Co-signs a transaction spending the on-chain output a watchtower exit left
-        /// > behind, for a leaf whose own exit path that exit destroyed. The caller
-        /// > supplies the transaction and aggregates the SE's FROST shares with its own
-        /// > to broadcast on L1. The leaf becomes WATCHTOWER_EXIT_RECOVERED in the same
-        /// > operation, so its value cannot also move off-chain.
-        /// > 
-        /// > Calling again re-signs a new transaction, to raise the fee say; every such
-        /// > transaction spends the same output, so at most one can confirm.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_RecoverWatchtowerExitedLeafRequest` message.
@@ -1842,11 +1636,6 @@ extension Spark_SparkService {
 
         /// Handle the "cooperative_exit_v2" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > The following endpoints enforce inclusion of Direct Transactions used
-        /// > for unilateral exits
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_CooperativeExitRequest` message.
         ///   - context: Context providing information about the RPC.
@@ -1858,48 +1647,6 @@ extension Spark_SparkService {
             request: GRPCCore.ServerRequest<Spark_CooperativeExitRequest>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.ServerResponse<Spark_CooperativeExitResponse>
-
-        /// Handle the "claim_transfer_sign_refunds_v2" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_ClaimTransferSignRefundsRequest` message.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A response containing a single `Spark_ClaimTransferSignRefundsResponse` message.
-        func claim_transfer_sign_refunds_v2(
-            request: GRPCCore.ServerRequest<Spark_ClaimTransferSignRefundsRequest>,
-            context: GRPCCore.ServerContext
-        ) async throws -> GRPCCore.ServerResponse<Spark_ClaimTransferSignRefundsResponse>
-
-        /// Handle the "finalize_node_signatures_v2" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_FinalizeNodeSignaturesRequest` message.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A response containing a single `Spark_FinalizeNodeSignaturesResponse` message.
-        func finalize_node_signatures_v2(
-            request: GRPCCore.ServerRequest<Spark_FinalizeNodeSignaturesRequest>,
-            context: GRPCCore.ServerContext
-        ) async throws -> GRPCCore.ServerResponse<Spark_FinalizeNodeSignaturesResponse>
-
-        /// Handle the "initiate_preimage_swap_v2" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_InitiatePreimageSwapRequest` message.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A response containing a single `Spark_InitiatePreimageSwapResponse` message.
-        func initiate_preimage_swap_v2(
-            request: GRPCCore.ServerRequest<Spark_InitiatePreimageSwapRequest>,
-            context: GRPCCore.ServerContext
-        ) async throws -> GRPCCore.ServerResponse<Spark_InitiatePreimageSwapResponse>
 
         /// Handle the "initiate_preimage_swap_v3" method.
         ///
@@ -1958,12 +1705,6 @@ extension Spark_SparkService {
         ) async throws -> GRPCCore.ServerResponse<Spark_StartTransferResponse>
 
         /// Handle the "start_transfer_mpc" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Initiates a transfer whose sender is a multiparty (user-side MPC)
-        /// > group. The receiver may be any Spark user: everything receiver-facing
-        /// > is byte-identical to a single-party send.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_StartTransferMpcRequest` message.
@@ -2035,12 +1776,6 @@ extension Spark_SparkService {
 
         /// Handle the "initiate_swap_primary_transfer" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Inititiates a primary transfer in a Swap V3 protocol. The sender submits the
-        /// > transfer package, but the SOs will not tweak the keys at this stage of the flow.
-        /// > It will be done later, when the SSP initiates a counter swap.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_InitiateSwapPrimaryTransferRequest` message.
         ///   - context: Context providing information about the RPC.
@@ -2082,13 +1817,6 @@ extension Spark_SparkService {
         ) async throws -> GRPCCore.ServerResponse<Spark_QueryWalletSettingResponse>
 
         /// Handle the "create_delegation_grant" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Spark Pull: delegated spending via parallel key decomposition. An owner
-        /// > installs a second key decomposition (delegate share + SE2 keyshare)
-        /// > alongside the primary one, bounded by an owner-signed grant the SO
-        /// > federation enforces at signing time.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_CreateDelegationGrantRequest` message.
@@ -2146,11 +1874,6 @@ extension Spark_SparkService {
 
         /// Handle the "add_delegation_spender" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Owner-signed addition / removal of an authorized spender on an existing
-        /// > grant's delegate path. No new key material — a metering record only.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_AddDelegationSpenderRequest` message.
         ///   - context: Context providing information about the RPC.
@@ -2176,6 +1899,90 @@ extension Spark_SparkService {
             request: GRPCCore.ServerRequest<Spark_RevokeDelegationSpenderRequest>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.ServerResponse<Spark_RevokeDelegationSpenderResponse>
+
+        /// Handle the "register_receive_identity" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Spark_RegisterReceiveIdentityRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A response containing a single `Spark_RegisterReceiveIdentityResponse` message.
+        func register_receive_identity(
+            request: GRPCCore.ServerRequest<Spark_RegisterReceiveIdentityRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.ServerResponse<Spark_RegisterReceiveIdentityResponse>
+
+        /// Handle the "query_receive_identity" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Spark_QueryReceiveIdentityRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A response containing a single `Spark_QueryReceiveIdentityResponse` message.
+        func query_receive_identity(
+            request: GRPCCore.ServerRequest<Spark_QueryReceiveIdentityRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.ServerResponse<Spark_QueryReceiveIdentityResponse>
+
+        /// Handle the "request_receive_decryption" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Spark_RequestReceiveDecryptionRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A response containing a single `Spark_RequestReceiveDecryptionResponse` message.
+        func request_receive_decryption(
+            request: GRPCCore.ServerRequest<Spark_RequestReceiveDecryptionRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.ServerResponse<Spark_RequestReceiveDecryptionResponse>
+
+        /// Handle the "query_delegated_landings" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Spark_QueryDelegatedLandingsRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A response containing a single `Spark_QueryDelegatedLandingsResponse` message.
+        func query_delegated_landings(
+            request: GRPCCore.ServerRequest<Spark_QueryDelegatedLandingsRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.ServerResponse<Spark_QueryDelegatedLandingsResponse>
+
+        /// Handle the "query_delegated_grant" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Spark_QueryDelegatedGrantRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A response containing a single `Spark_QueryDelegatedGrantResponse` message.
+        func query_delegated_grant(
+            request: GRPCCore.ServerRequest<Spark_QueryDelegatedGrantRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.ServerResponse<Spark_QueryDelegatedGrantResponse>
+
+        /// Handle the "query_delegated_send_outcome" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Spark_QueryDelegatedSendOutcomeRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A response containing a single `Spark_QueryDelegatedSendOutcomeResponse` message.
+        func query_delegated_send_outcome(
+            request: GRPCCore.ServerRequest<Spark_QueryDelegatedSendOutcomeRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.ServerResponse<Spark_QueryDelegatedSendOutcomeResponse>
     }
 
     /// Simple service protocol for the "spark.SparkService" service.
@@ -2200,10 +2007,6 @@ extension Spark_SparkService {
 
         /// Handle the "generate_static_deposit_address" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Generates a new static deposit address of the user or returns the existing one for the specified network.
-        ///
         /// - Parameters:
         ///   - request: A `Spark_GenerateStaticDepositAddressRequest` message.
         ///   - context: Context providing information about the RPC.
@@ -2218,10 +2021,6 @@ extension Spark_SparkService {
 
         /// Handle the "rotate_static_deposit_address" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Archives the current default static deposit address and generates a new one for the user.
-        ///
         /// - Parameters:
         ///   - request: A `Spark_RotateStaticDepositAddressRequest` message.
         ///   - context: Context providing information about the RPC.
@@ -2234,25 +2033,7 @@ extension Spark_SparkService {
             context: GRPCCore.ServerContext
         ) async throws -> Spark_RotateStaticDepositAddressResponse
 
-        /// Handle the "start_deposit_tree_creation" method.
-        ///
-        /// - Parameters:
-        ///   - request: A `Spark_StartDepositTreeCreationRequest` message.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A `Spark_StartDepositTreeCreationResponse` to respond with.
-        func start_deposit_tree_creation(
-            request: Spark_StartDepositTreeCreationRequest,
-            context: GRPCCore.ServerContext
-        ) async throws -> Spark_StartDepositTreeCreationResponse
-
         /// Handle the "finalize_deposit_tree_creation" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Creates a deposit tree with the commitments from get_signing_commitments, after they are signed. Fails if the tree already exists.
         ///
         /// - Parameters:
         ///   - request: A `Spark_FinalizeDepositTreeCreationRequest` message.
@@ -2265,20 +2046,6 @@ extension Spark_SparkService {
             request: Spark_FinalizeDepositTreeCreationRequest,
             context: GRPCCore.ServerContext
         ) async throws -> Spark_FinalizeDepositTreeCreationResponse
-
-        /// Handle the "finalize_transfer_with_transfer_package" method.
-        ///
-        /// - Parameters:
-        ///   - request: A `Spark_FinalizeTransferWithTransferPackageRequest` message.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A `Spark_FinalizeTransferResponse` to respond with.
-        func finalize_transfer_with_transfer_package(
-            request: Spark_FinalizeTransferWithTransferPackageRequest,
-            context: GRPCCore.ServerContext
-        ) async throws -> Spark_FinalizeTransferResponse
 
         /// Handle the "query_pending_transfers" method.
         ///
@@ -2322,34 +2089,6 @@ extension Spark_SparkService {
             context: GRPCCore.ServerContext
         ) async throws -> Spark_QueryTransfersResponse
 
-        /// Handle the "claim_transfer_tweak_keys" method.
-        ///
-        /// - Parameters:
-        ///   - request: A `Spark_ClaimTransferTweakKeysRequest` message.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A `SwiftProtobuf.Google_Protobuf_Empty` to respond with.
-        func claim_transfer_tweak_keys(
-            request: Spark_ClaimTransferTweakKeysRequest,
-            context: GRPCCore.ServerContext
-        ) async throws -> SwiftProtobuf.Google_Protobuf_Empty
-
-        /// Handle the "store_preimage_share" method.
-        ///
-        /// - Parameters:
-        ///   - request: A `Spark_StorePreimageShareRequest` message.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A `SwiftProtobuf.Google_Protobuf_Empty` to respond with.
-        func store_preimage_share(
-            request: Spark_StorePreimageShareRequest,
-            context: GRPCCore.ServerContext
-        ) async throws -> SwiftProtobuf.Google_Protobuf_Empty
-
         /// Handle the "store_preimage_share_v2" method.
         ///
         /// - Parameters:
@@ -2365,11 +2104,6 @@ extension Spark_SparkService {
         ) async throws -> SwiftProtobuf.Google_Protobuf_Empty
 
         /// Handle the "get_signing_commitments" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Gets a specified number of signing commmitments for a set of nodes, which can be used as
-        /// > part of a transfer package.
         ///
         /// - Parameters:
         ///   - request: A `Spark_GetSigningCommitmentsRequest` message.
@@ -2399,10 +2133,6 @@ extension Spark_SparkService {
 
         /// Handle the "query_preimage" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Used to check if a user has provided the preimage for a HODL invoice in lightning receive flow.
-        ///
         /// - Parameters:
         ///   - request: A `Spark_QueryPreimageRequest` message.
         ///   - context: Context providing information about the RPC.
@@ -2414,6 +2144,20 @@ extension Spark_SparkService {
             request: Spark_QueryPreimageRequest,
             context: GRPCCore.ServerContext
         ) async throws -> Spark_QueryPreimageResponse
+
+        /// Handle the "query_transfer_preimage" method.
+        ///
+        /// - Parameters:
+        ///   - request: A `Spark_QueryTransferPreimageRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A `Spark_QueryTransferPreimageResponse` to respond with.
+        func query_transfer_preimage(
+            request: Spark_QueryTransferPreimageRequest,
+            context: GRPCCore.ServerContext
+        ) async throws -> Spark_QueryTransferPreimageResponse
 
         /// Handle the "query_htlc" method.
         ///
@@ -2430,14 +2174,6 @@ extension Spark_SparkService {
         ) async throws -> Spark_QueryHtlcResponse
 
         /// Handle the "renew_leaf" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Resets the timelocks for a leaf's transactions. Can be used to reset the
-        /// > refund transaction timelock for a leaf (when the node transaction
-        /// > timelock is still > 300) or reset the node and refund transaction
-        /// > timelock. Returns an error if a leaf is not yet eligible to renew the
-        /// > timelocks, see RenewLeafRequest for more details.
         ///
         /// - Parameters:
         ///   - request: A `Spark_RenewLeafRequest` message.
@@ -2538,13 +2274,6 @@ extension Spark_SparkService {
 
         /// Handle the "initiate_static_deposit_utxo_refund" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Signs the provided refund transaction which spends the UTXO from a static
-        /// > deposit address. If successful, the UTXO will no longer be available to claim on
-        /// > the Spark network, and the refund transaction must be broadcasted on L1 to claim
-        /// > the funds. Returns an error if the UTXO has already been claimed.
-        ///
         /// - Parameters:
         ///   - request: A `Spark_InitiateStaticDepositUtxoRefundRequest` message.
         ///   - context: Context providing information about the RPC.
@@ -2557,32 +2286,7 @@ extension Spark_SparkService {
             context: GRPCCore.ServerContext
         ) async throws -> Spark_InitiateStaticDepositUtxoRefundResponse
 
-        /// Handle the "exit_single_node_trees" method.
-        ///
-        /// - Parameters:
-        ///   - request: A `Spark_ExitSingleNodeTreesRequest` message.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A `Spark_ExitSingleNodeTreesResponse` to respond with.
-        func exit_single_node_trees(
-            request: Spark_ExitSingleNodeTreesRequest,
-            context: GRPCCore.ServerContext
-        ) async throws -> Spark_ExitSingleNodeTreesResponse
-
         /// Handle the "recover_watchtower_exited_leaf" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Co-signs a transaction spending the on-chain output a watchtower exit left
-        /// > behind, for a leaf whose own exit path that exit destroyed. The caller
-        /// > supplies the transaction and aggregates the SE's FROST shares with its own
-        /// > to broadcast on L1. The leaf becomes WATCHTOWER_EXIT_RECOVERED in the same
-        /// > operation, so its value cannot also move off-chain.
-        /// > 
-        /// > Calling again re-signs a new transaction, to raise the fee say; every such
-        /// > transaction spends the same output, so at most one can confirm.
         ///
         /// - Parameters:
         ///   - request: A `Spark_RecoverWatchtowerExitedLeafRequest` message.
@@ -2598,11 +2302,6 @@ extension Spark_SparkService {
 
         /// Handle the "cooperative_exit_v2" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > The following endpoints enforce inclusion of Direct Transactions used
-        /// > for unilateral exits
-        ///
         /// - Parameters:
         ///   - request: A `Spark_CooperativeExitRequest` message.
         ///   - context: Context providing information about the RPC.
@@ -2614,48 +2313,6 @@ extension Spark_SparkService {
             request: Spark_CooperativeExitRequest,
             context: GRPCCore.ServerContext
         ) async throws -> Spark_CooperativeExitResponse
-
-        /// Handle the "claim_transfer_sign_refunds_v2" method.
-        ///
-        /// - Parameters:
-        ///   - request: A `Spark_ClaimTransferSignRefundsRequest` message.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A `Spark_ClaimTransferSignRefundsResponse` to respond with.
-        func claim_transfer_sign_refunds_v2(
-            request: Spark_ClaimTransferSignRefundsRequest,
-            context: GRPCCore.ServerContext
-        ) async throws -> Spark_ClaimTransferSignRefundsResponse
-
-        /// Handle the "finalize_node_signatures_v2" method.
-        ///
-        /// - Parameters:
-        ///   - request: A `Spark_FinalizeNodeSignaturesRequest` message.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A `Spark_FinalizeNodeSignaturesResponse` to respond with.
-        func finalize_node_signatures_v2(
-            request: Spark_FinalizeNodeSignaturesRequest,
-            context: GRPCCore.ServerContext
-        ) async throws -> Spark_FinalizeNodeSignaturesResponse
-
-        /// Handle the "initiate_preimage_swap_v2" method.
-        ///
-        /// - Parameters:
-        ///   - request: A `Spark_InitiatePreimageSwapRequest` message.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A `Spark_InitiatePreimageSwapResponse` to respond with.
-        func initiate_preimage_swap_v2(
-            request: Spark_InitiatePreimageSwapRequest,
-            context: GRPCCore.ServerContext
-        ) async throws -> Spark_InitiatePreimageSwapResponse
 
         /// Handle the "initiate_preimage_swap_v3" method.
         ///
@@ -2714,12 +2371,6 @@ extension Spark_SparkService {
         ) async throws -> Spark_StartTransferResponse
 
         /// Handle the "start_transfer_mpc" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Initiates a transfer whose sender is a multiparty (user-side MPC)
-        /// > group. The receiver may be any Spark user: everything receiver-facing
-        /// > is byte-identical to a single-party send.
         ///
         /// - Parameters:
         ///   - request: A `Spark_StartTransferMpcRequest` message.
@@ -2791,12 +2442,6 @@ extension Spark_SparkService {
 
         /// Handle the "initiate_swap_primary_transfer" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Inititiates a primary transfer in a Swap V3 protocol. The sender submits the
-        /// > transfer package, but the SOs will not tweak the keys at this stage of the flow.
-        /// > It will be done later, when the SSP initiates a counter swap.
-        ///
         /// - Parameters:
         ///   - request: A `Spark_InitiateSwapPrimaryTransferRequest` message.
         ///   - context: Context providing information about the RPC.
@@ -2838,13 +2483,6 @@ extension Spark_SparkService {
         ) async throws -> Spark_QueryWalletSettingResponse
 
         /// Handle the "create_delegation_grant" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Spark Pull: delegated spending via parallel key decomposition. An owner
-        /// > installs a second key decomposition (delegate share + SE2 keyshare)
-        /// > alongside the primary one, bounded by an owner-signed grant the SO
-        /// > federation enforces at signing time.
         ///
         /// - Parameters:
         ///   - request: A `Spark_CreateDelegationGrantRequest` message.
@@ -2902,11 +2540,6 @@ extension Spark_SparkService {
 
         /// Handle the "add_delegation_spender" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Owner-signed addition / removal of an authorized spender on an existing
-        /// > grant's delegate path. No new key material — a metering record only.
-        ///
         /// - Parameters:
         ///   - request: A `Spark_AddDelegationSpenderRequest` message.
         ///   - context: Context providing information about the RPC.
@@ -2932,6 +2565,90 @@ extension Spark_SparkService {
             request: Spark_RevokeDelegationSpenderRequest,
             context: GRPCCore.ServerContext
         ) async throws -> Spark_RevokeDelegationSpenderResponse
+
+        /// Handle the "register_receive_identity" method.
+        ///
+        /// - Parameters:
+        ///   - request: A `Spark_RegisterReceiveIdentityRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A `Spark_RegisterReceiveIdentityResponse` to respond with.
+        func register_receive_identity(
+            request: Spark_RegisterReceiveIdentityRequest,
+            context: GRPCCore.ServerContext
+        ) async throws -> Spark_RegisterReceiveIdentityResponse
+
+        /// Handle the "query_receive_identity" method.
+        ///
+        /// - Parameters:
+        ///   - request: A `Spark_QueryReceiveIdentityRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A `Spark_QueryReceiveIdentityResponse` to respond with.
+        func query_receive_identity(
+            request: Spark_QueryReceiveIdentityRequest,
+            context: GRPCCore.ServerContext
+        ) async throws -> Spark_QueryReceiveIdentityResponse
+
+        /// Handle the "request_receive_decryption" method.
+        ///
+        /// - Parameters:
+        ///   - request: A `Spark_RequestReceiveDecryptionRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A `Spark_RequestReceiveDecryptionResponse` to respond with.
+        func request_receive_decryption(
+            request: Spark_RequestReceiveDecryptionRequest,
+            context: GRPCCore.ServerContext
+        ) async throws -> Spark_RequestReceiveDecryptionResponse
+
+        /// Handle the "query_delegated_landings" method.
+        ///
+        /// - Parameters:
+        ///   - request: A `Spark_QueryDelegatedLandingsRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A `Spark_QueryDelegatedLandingsResponse` to respond with.
+        func query_delegated_landings(
+            request: Spark_QueryDelegatedLandingsRequest,
+            context: GRPCCore.ServerContext
+        ) async throws -> Spark_QueryDelegatedLandingsResponse
+
+        /// Handle the "query_delegated_grant" method.
+        ///
+        /// - Parameters:
+        ///   - request: A `Spark_QueryDelegatedGrantRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A `Spark_QueryDelegatedGrantResponse` to respond with.
+        func query_delegated_grant(
+            request: Spark_QueryDelegatedGrantRequest,
+            context: GRPCCore.ServerContext
+        ) async throws -> Spark_QueryDelegatedGrantResponse
+
+        /// Handle the "query_delegated_send_outcome" method.
+        ///
+        /// - Parameters:
+        ///   - request: A `Spark_QueryDelegatedSendOutcomeRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A `Spark_QueryDelegatedSendOutcomeResponse` to respond with.
+        func query_delegated_send_outcome(
+            request: Spark_QueryDelegatedSendOutcomeRequest,
+            context: GRPCCore.ServerContext
+        ) async throws -> Spark_QueryDelegatedSendOutcomeResponse
     }
 }
 
@@ -2973,33 +2690,11 @@ extension Spark_SparkService.StreamingServiceProtocol {
             }
         )
         router.registerHandler(
-            forMethod: Spark_SparkService.Method.start_deposit_tree_creation.descriptor,
-            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_StartDepositTreeCreationRequest>(),
-            serializer: GRPCProtobuf.ProtobufSerializer<Spark_StartDepositTreeCreationResponse>(),
-            handler: { request, context in
-                try await self.start_deposit_tree_creation(
-                    request: request,
-                    context: context
-                )
-            }
-        )
-        router.registerHandler(
             forMethod: Spark_SparkService.Method.finalize_deposit_tree_creation.descriptor,
             deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_FinalizeDepositTreeCreationRequest>(),
             serializer: GRPCProtobuf.ProtobufSerializer<Spark_FinalizeDepositTreeCreationResponse>(),
             handler: { request, context in
                 try await self.finalize_deposit_tree_creation(
-                    request: request,
-                    context: context
-                )
-            }
-        )
-        router.registerHandler(
-            forMethod: Spark_SparkService.Method.finalize_transfer_with_transfer_package.descriptor,
-            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_FinalizeTransferWithTransferPackageRequest>(),
-            serializer: GRPCProtobuf.ProtobufSerializer<Spark_FinalizeTransferResponse>(),
-            handler: { request, context in
-                try await self.finalize_transfer_with_transfer_package(
                     request: request,
                     context: context
                 )
@@ -3033,28 +2728,6 @@ extension Spark_SparkService.StreamingServiceProtocol {
             serializer: GRPCProtobuf.ProtobufSerializer<Spark_QueryTransfersResponse>(),
             handler: { request, context in
                 try await self.query_transfers_by_id(
-                    request: request,
-                    context: context
-                )
-            }
-        )
-        router.registerHandler(
-            forMethod: Spark_SparkService.Method.claim_transfer_tweak_keys.descriptor,
-            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_ClaimTransferTweakKeysRequest>(),
-            serializer: GRPCProtobuf.ProtobufSerializer<SwiftProtobuf.Google_Protobuf_Empty>(),
-            handler: { request, context in
-                try await self.claim_transfer_tweak_keys(
-                    request: request,
-                    context: context
-                )
-            }
-        )
-        router.registerHandler(
-            forMethod: Spark_SparkService.Method.store_preimage_share.descriptor,
-            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_StorePreimageShareRequest>(),
-            serializer: GRPCProtobuf.ProtobufSerializer<SwiftProtobuf.Google_Protobuf_Empty>(),
-            handler: { request, context in
-                try await self.store_preimage_share(
                     request: request,
                     context: context
                 )
@@ -3099,6 +2772,17 @@ extension Spark_SparkService.StreamingServiceProtocol {
             serializer: GRPCProtobuf.ProtobufSerializer<Spark_QueryPreimageResponse>(),
             handler: { request, context in
                 try await self.query_preimage(
+                    request: request,
+                    context: context
+                )
+            }
+        )
+        router.registerHandler(
+            forMethod: Spark_SparkService.Method.query_transfer_preimage.descriptor,
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_QueryTransferPreimageRequest>(),
+            serializer: GRPCProtobuf.ProtobufSerializer<Spark_QueryTransferPreimageResponse>(),
+            handler: { request, context in
+                try await self.query_transfer_preimage(
                     request: request,
                     context: context
                 )
@@ -3204,17 +2888,6 @@ extension Spark_SparkService.StreamingServiceProtocol {
             }
         )
         router.registerHandler(
-            forMethod: Spark_SparkService.Method.exit_single_node_trees.descriptor,
-            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_ExitSingleNodeTreesRequest>(),
-            serializer: GRPCProtobuf.ProtobufSerializer<Spark_ExitSingleNodeTreesResponse>(),
-            handler: { request, context in
-                try await self.exit_single_node_trees(
-                    request: request,
-                    context: context
-                )
-            }
-        )
-        router.registerHandler(
             forMethod: Spark_SparkService.Method.recover_watchtower_exited_leaf.descriptor,
             deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_RecoverWatchtowerExitedLeafRequest>(),
             serializer: GRPCProtobuf.ProtobufSerializer<Spark_RecoverWatchtowerExitedLeafResponse>(),
@@ -3231,39 +2904,6 @@ extension Spark_SparkService.StreamingServiceProtocol {
             serializer: GRPCProtobuf.ProtobufSerializer<Spark_CooperativeExitResponse>(),
             handler: { request, context in
                 try await self.cooperative_exit_v2(
-                    request: request,
-                    context: context
-                )
-            }
-        )
-        router.registerHandler(
-            forMethod: Spark_SparkService.Method.claim_transfer_sign_refunds_v2.descriptor,
-            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_ClaimTransferSignRefundsRequest>(),
-            serializer: GRPCProtobuf.ProtobufSerializer<Spark_ClaimTransferSignRefundsResponse>(),
-            handler: { request, context in
-                try await self.claim_transfer_sign_refunds_v2(
-                    request: request,
-                    context: context
-                )
-            }
-        )
-        router.registerHandler(
-            forMethod: Spark_SparkService.Method.finalize_node_signatures_v2.descriptor,
-            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_FinalizeNodeSignaturesRequest>(),
-            serializer: GRPCProtobuf.ProtobufSerializer<Spark_FinalizeNodeSignaturesResponse>(),
-            handler: { request, context in
-                try await self.finalize_node_signatures_v2(
-                    request: request,
-                    context: context
-                )
-            }
-        )
-        router.registerHandler(
-            forMethod: Spark_SparkService.Method.initiate_preimage_swap_v2.descriptor,
-            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_InitiatePreimageSwapRequest>(),
-            serializer: GRPCProtobuf.ProtobufSerializer<Spark_InitiatePreimageSwapResponse>(),
-            handler: { request, context in
-                try await self.initiate_preimage_swap_v2(
                     request: request,
                     context: context
                 )
@@ -3467,6 +3107,72 @@ extension Spark_SparkService.StreamingServiceProtocol {
                 )
             }
         )
+        router.registerHandler(
+            forMethod: Spark_SparkService.Method.register_receive_identity.descriptor,
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_RegisterReceiveIdentityRequest>(),
+            serializer: GRPCProtobuf.ProtobufSerializer<Spark_RegisterReceiveIdentityResponse>(),
+            handler: { request, context in
+                try await self.register_receive_identity(
+                    request: request,
+                    context: context
+                )
+            }
+        )
+        router.registerHandler(
+            forMethod: Spark_SparkService.Method.query_receive_identity.descriptor,
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_QueryReceiveIdentityRequest>(),
+            serializer: GRPCProtobuf.ProtobufSerializer<Spark_QueryReceiveIdentityResponse>(),
+            handler: { request, context in
+                try await self.query_receive_identity(
+                    request: request,
+                    context: context
+                )
+            }
+        )
+        router.registerHandler(
+            forMethod: Spark_SparkService.Method.request_receive_decryption.descriptor,
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_RequestReceiveDecryptionRequest>(),
+            serializer: GRPCProtobuf.ProtobufSerializer<Spark_RequestReceiveDecryptionResponse>(),
+            handler: { request, context in
+                try await self.request_receive_decryption(
+                    request: request,
+                    context: context
+                )
+            }
+        )
+        router.registerHandler(
+            forMethod: Spark_SparkService.Method.query_delegated_landings.descriptor,
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_QueryDelegatedLandingsRequest>(),
+            serializer: GRPCProtobuf.ProtobufSerializer<Spark_QueryDelegatedLandingsResponse>(),
+            handler: { request, context in
+                try await self.query_delegated_landings(
+                    request: request,
+                    context: context
+                )
+            }
+        )
+        router.registerHandler(
+            forMethod: Spark_SparkService.Method.query_delegated_grant.descriptor,
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_QueryDelegatedGrantRequest>(),
+            serializer: GRPCProtobuf.ProtobufSerializer<Spark_QueryDelegatedGrantResponse>(),
+            handler: { request, context in
+                try await self.query_delegated_grant(
+                    request: request,
+                    context: context
+                )
+            }
+        )
+        router.registerHandler(
+            forMethod: Spark_SparkService.Method.query_delegated_send_outcome.descriptor,
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_QueryDelegatedSendOutcomeRequest>(),
+            serializer: GRPCProtobuf.ProtobufSerializer<Spark_QueryDelegatedSendOutcomeResponse>(),
+            handler: { request, context in
+                try await self.query_delegated_send_outcome(
+                    request: request,
+                    context: context
+                )
+            }
+        )
     }
 }
 
@@ -3506,33 +3212,11 @@ extension Spark_SparkService.ServiceProtocol {
         return GRPCCore.StreamingServerResponse(single: response)
     }
 
-    internal func start_deposit_tree_creation(
-        request: GRPCCore.StreamingServerRequest<Spark_StartDepositTreeCreationRequest>,
-        context: GRPCCore.ServerContext
-    ) async throws -> GRPCCore.StreamingServerResponse<Spark_StartDepositTreeCreationResponse> {
-        let response = try await self.start_deposit_tree_creation(
-            request: GRPCCore.ServerRequest(stream: request),
-            context: context
-        )
-        return GRPCCore.StreamingServerResponse(single: response)
-    }
-
     internal func finalize_deposit_tree_creation(
         request: GRPCCore.StreamingServerRequest<Spark_FinalizeDepositTreeCreationRequest>,
         context: GRPCCore.ServerContext
     ) async throws -> GRPCCore.StreamingServerResponse<Spark_FinalizeDepositTreeCreationResponse> {
         let response = try await self.finalize_deposit_tree_creation(
-            request: GRPCCore.ServerRequest(stream: request),
-            context: context
-        )
-        return GRPCCore.StreamingServerResponse(single: response)
-    }
-
-    internal func finalize_transfer_with_transfer_package(
-        request: GRPCCore.StreamingServerRequest<Spark_FinalizeTransferWithTransferPackageRequest>,
-        context: GRPCCore.ServerContext
-    ) async throws -> GRPCCore.StreamingServerResponse<Spark_FinalizeTransferResponse> {
-        let response = try await self.finalize_transfer_with_transfer_package(
             request: GRPCCore.ServerRequest(stream: request),
             context: context
         )
@@ -3566,28 +3250,6 @@ extension Spark_SparkService.ServiceProtocol {
         context: GRPCCore.ServerContext
     ) async throws -> GRPCCore.StreamingServerResponse<Spark_QueryTransfersResponse> {
         let response = try await self.query_transfers_by_id(
-            request: GRPCCore.ServerRequest(stream: request),
-            context: context
-        )
-        return GRPCCore.StreamingServerResponse(single: response)
-    }
-
-    internal func claim_transfer_tweak_keys(
-        request: GRPCCore.StreamingServerRequest<Spark_ClaimTransferTweakKeysRequest>,
-        context: GRPCCore.ServerContext
-    ) async throws -> GRPCCore.StreamingServerResponse<SwiftProtobuf.Google_Protobuf_Empty> {
-        let response = try await self.claim_transfer_tweak_keys(
-            request: GRPCCore.ServerRequest(stream: request),
-            context: context
-        )
-        return GRPCCore.StreamingServerResponse(single: response)
-    }
-
-    internal func store_preimage_share(
-        request: GRPCCore.StreamingServerRequest<Spark_StorePreimageShareRequest>,
-        context: GRPCCore.ServerContext
-    ) async throws -> GRPCCore.StreamingServerResponse<SwiftProtobuf.Google_Protobuf_Empty> {
-        let response = try await self.store_preimage_share(
             request: GRPCCore.ServerRequest(stream: request),
             context: context
         )
@@ -3632,6 +3294,17 @@ extension Spark_SparkService.ServiceProtocol {
         context: GRPCCore.ServerContext
     ) async throws -> GRPCCore.StreamingServerResponse<Spark_QueryPreimageResponse> {
         let response = try await self.query_preimage(
+            request: GRPCCore.ServerRequest(stream: request),
+            context: context
+        )
+        return GRPCCore.StreamingServerResponse(single: response)
+    }
+
+    internal func query_transfer_preimage(
+        request: GRPCCore.StreamingServerRequest<Spark_QueryTransferPreimageRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.StreamingServerResponse<Spark_QueryTransferPreimageResponse> {
+        let response = try await self.query_transfer_preimage(
             request: GRPCCore.ServerRequest(stream: request),
             context: context
         )
@@ -3737,17 +3410,6 @@ extension Spark_SparkService.ServiceProtocol {
         return GRPCCore.StreamingServerResponse(single: response)
     }
 
-    internal func exit_single_node_trees(
-        request: GRPCCore.StreamingServerRequest<Spark_ExitSingleNodeTreesRequest>,
-        context: GRPCCore.ServerContext
-    ) async throws -> GRPCCore.StreamingServerResponse<Spark_ExitSingleNodeTreesResponse> {
-        let response = try await self.exit_single_node_trees(
-            request: GRPCCore.ServerRequest(stream: request),
-            context: context
-        )
-        return GRPCCore.StreamingServerResponse(single: response)
-    }
-
     internal func recover_watchtower_exited_leaf(
         request: GRPCCore.StreamingServerRequest<Spark_RecoverWatchtowerExitedLeafRequest>,
         context: GRPCCore.ServerContext
@@ -3764,39 +3426,6 @@ extension Spark_SparkService.ServiceProtocol {
         context: GRPCCore.ServerContext
     ) async throws -> GRPCCore.StreamingServerResponse<Spark_CooperativeExitResponse> {
         let response = try await self.cooperative_exit_v2(
-            request: GRPCCore.ServerRequest(stream: request),
-            context: context
-        )
-        return GRPCCore.StreamingServerResponse(single: response)
-    }
-
-    internal func claim_transfer_sign_refunds_v2(
-        request: GRPCCore.StreamingServerRequest<Spark_ClaimTransferSignRefundsRequest>,
-        context: GRPCCore.ServerContext
-    ) async throws -> GRPCCore.StreamingServerResponse<Spark_ClaimTransferSignRefundsResponse> {
-        let response = try await self.claim_transfer_sign_refunds_v2(
-            request: GRPCCore.ServerRequest(stream: request),
-            context: context
-        )
-        return GRPCCore.StreamingServerResponse(single: response)
-    }
-
-    internal func finalize_node_signatures_v2(
-        request: GRPCCore.StreamingServerRequest<Spark_FinalizeNodeSignaturesRequest>,
-        context: GRPCCore.ServerContext
-    ) async throws -> GRPCCore.StreamingServerResponse<Spark_FinalizeNodeSignaturesResponse> {
-        let response = try await self.finalize_node_signatures_v2(
-            request: GRPCCore.ServerRequest(stream: request),
-            context: context
-        )
-        return GRPCCore.StreamingServerResponse(single: response)
-    }
-
-    internal func initiate_preimage_swap_v2(
-        request: GRPCCore.StreamingServerRequest<Spark_InitiatePreimageSwapRequest>,
-        context: GRPCCore.ServerContext
-    ) async throws -> GRPCCore.StreamingServerResponse<Spark_InitiatePreimageSwapResponse> {
-        let response = try await self.initiate_preimage_swap_v2(
             request: GRPCCore.ServerRequest(stream: request),
             context: context
         )
@@ -4000,6 +3629,72 @@ extension Spark_SparkService.ServiceProtocol {
         )
         return GRPCCore.StreamingServerResponse(single: response)
     }
+
+    internal func register_receive_identity(
+        request: GRPCCore.StreamingServerRequest<Spark_RegisterReceiveIdentityRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.StreamingServerResponse<Spark_RegisterReceiveIdentityResponse> {
+        let response = try await self.register_receive_identity(
+            request: GRPCCore.ServerRequest(stream: request),
+            context: context
+        )
+        return GRPCCore.StreamingServerResponse(single: response)
+    }
+
+    internal func query_receive_identity(
+        request: GRPCCore.StreamingServerRequest<Spark_QueryReceiveIdentityRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.StreamingServerResponse<Spark_QueryReceiveIdentityResponse> {
+        let response = try await self.query_receive_identity(
+            request: GRPCCore.ServerRequest(stream: request),
+            context: context
+        )
+        return GRPCCore.StreamingServerResponse(single: response)
+    }
+
+    internal func request_receive_decryption(
+        request: GRPCCore.StreamingServerRequest<Spark_RequestReceiveDecryptionRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.StreamingServerResponse<Spark_RequestReceiveDecryptionResponse> {
+        let response = try await self.request_receive_decryption(
+            request: GRPCCore.ServerRequest(stream: request),
+            context: context
+        )
+        return GRPCCore.StreamingServerResponse(single: response)
+    }
+
+    internal func query_delegated_landings(
+        request: GRPCCore.StreamingServerRequest<Spark_QueryDelegatedLandingsRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.StreamingServerResponse<Spark_QueryDelegatedLandingsResponse> {
+        let response = try await self.query_delegated_landings(
+            request: GRPCCore.ServerRequest(stream: request),
+            context: context
+        )
+        return GRPCCore.StreamingServerResponse(single: response)
+    }
+
+    internal func query_delegated_grant(
+        request: GRPCCore.StreamingServerRequest<Spark_QueryDelegatedGrantRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.StreamingServerResponse<Spark_QueryDelegatedGrantResponse> {
+        let response = try await self.query_delegated_grant(
+            request: GRPCCore.ServerRequest(stream: request),
+            context: context
+        )
+        return GRPCCore.StreamingServerResponse(single: response)
+    }
+
+    internal func query_delegated_send_outcome(
+        request: GRPCCore.StreamingServerRequest<Spark_QueryDelegatedSendOutcomeRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.StreamingServerResponse<Spark_QueryDelegatedSendOutcomeResponse> {
+        let response = try await self.query_delegated_send_outcome(
+            request: GRPCCore.ServerRequest(stream: request),
+            context: context
+        )
+        return GRPCCore.StreamingServerResponse(single: response)
+    }
 }
 
 // Default implementation of methods from 'ServiceProtocol'.
@@ -4044,38 +3739,12 @@ extension Spark_SparkService.SimpleServiceProtocol {
         )
     }
 
-    internal func start_deposit_tree_creation(
-        request: GRPCCore.ServerRequest<Spark_StartDepositTreeCreationRequest>,
-        context: GRPCCore.ServerContext
-    ) async throws -> GRPCCore.ServerResponse<Spark_StartDepositTreeCreationResponse> {
-        return GRPCCore.ServerResponse<Spark_StartDepositTreeCreationResponse>(
-            message: try await self.start_deposit_tree_creation(
-                request: request.message,
-                context: context
-            ),
-            metadata: [:]
-        )
-    }
-
     internal func finalize_deposit_tree_creation(
         request: GRPCCore.ServerRequest<Spark_FinalizeDepositTreeCreationRequest>,
         context: GRPCCore.ServerContext
     ) async throws -> GRPCCore.ServerResponse<Spark_FinalizeDepositTreeCreationResponse> {
         return GRPCCore.ServerResponse<Spark_FinalizeDepositTreeCreationResponse>(
             message: try await self.finalize_deposit_tree_creation(
-                request: request.message,
-                context: context
-            ),
-            metadata: [:]
-        )
-    }
-
-    internal func finalize_transfer_with_transfer_package(
-        request: GRPCCore.ServerRequest<Spark_FinalizeTransferWithTransferPackageRequest>,
-        context: GRPCCore.ServerContext
-    ) async throws -> GRPCCore.ServerResponse<Spark_FinalizeTransferResponse> {
-        return GRPCCore.ServerResponse<Spark_FinalizeTransferResponse>(
-            message: try await self.finalize_transfer_with_transfer_package(
                 request: request.message,
                 context: context
             ),
@@ -4115,32 +3784,6 @@ extension Spark_SparkService.SimpleServiceProtocol {
     ) async throws -> GRPCCore.ServerResponse<Spark_QueryTransfersResponse> {
         return GRPCCore.ServerResponse<Spark_QueryTransfersResponse>(
             message: try await self.query_transfers_by_id(
-                request: request.message,
-                context: context
-            ),
-            metadata: [:]
-        )
-    }
-
-    internal func claim_transfer_tweak_keys(
-        request: GRPCCore.ServerRequest<Spark_ClaimTransferTweakKeysRequest>,
-        context: GRPCCore.ServerContext
-    ) async throws -> GRPCCore.ServerResponse<SwiftProtobuf.Google_Protobuf_Empty> {
-        return GRPCCore.ServerResponse<SwiftProtobuf.Google_Protobuf_Empty>(
-            message: try await self.claim_transfer_tweak_keys(
-                request: request.message,
-                context: context
-            ),
-            metadata: [:]
-        )
-    }
-
-    internal func store_preimage_share(
-        request: GRPCCore.ServerRequest<Spark_StorePreimageShareRequest>,
-        context: GRPCCore.ServerContext
-    ) async throws -> GRPCCore.ServerResponse<SwiftProtobuf.Google_Protobuf_Empty> {
-        return GRPCCore.ServerResponse<SwiftProtobuf.Google_Protobuf_Empty>(
-            message: try await self.store_preimage_share(
                 request: request.message,
                 context: context
             ),
@@ -4193,6 +3836,19 @@ extension Spark_SparkService.SimpleServiceProtocol {
     ) async throws -> GRPCCore.ServerResponse<Spark_QueryPreimageResponse> {
         return GRPCCore.ServerResponse<Spark_QueryPreimageResponse>(
             message: try await self.query_preimage(
+                request: request.message,
+                context: context
+            ),
+            metadata: [:]
+        )
+    }
+
+    internal func query_transfer_preimage(
+        request: GRPCCore.ServerRequest<Spark_QueryTransferPreimageRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.ServerResponse<Spark_QueryTransferPreimageResponse> {
+        return GRPCCore.ServerResponse<Spark_QueryTransferPreimageResponse>(
+            message: try await self.query_transfer_preimage(
                 request: request.message,
                 context: context
             ),
@@ -4321,19 +3977,6 @@ extension Spark_SparkService.SimpleServiceProtocol {
         )
     }
 
-    internal func exit_single_node_trees(
-        request: GRPCCore.ServerRequest<Spark_ExitSingleNodeTreesRequest>,
-        context: GRPCCore.ServerContext
-    ) async throws -> GRPCCore.ServerResponse<Spark_ExitSingleNodeTreesResponse> {
-        return GRPCCore.ServerResponse<Spark_ExitSingleNodeTreesResponse>(
-            message: try await self.exit_single_node_trees(
-                request: request.message,
-                context: context
-            ),
-            metadata: [:]
-        )
-    }
-
     internal func recover_watchtower_exited_leaf(
         request: GRPCCore.ServerRequest<Spark_RecoverWatchtowerExitedLeafRequest>,
         context: GRPCCore.ServerContext
@@ -4353,45 +3996,6 @@ extension Spark_SparkService.SimpleServiceProtocol {
     ) async throws -> GRPCCore.ServerResponse<Spark_CooperativeExitResponse> {
         return GRPCCore.ServerResponse<Spark_CooperativeExitResponse>(
             message: try await self.cooperative_exit_v2(
-                request: request.message,
-                context: context
-            ),
-            metadata: [:]
-        )
-    }
-
-    internal func claim_transfer_sign_refunds_v2(
-        request: GRPCCore.ServerRequest<Spark_ClaimTransferSignRefundsRequest>,
-        context: GRPCCore.ServerContext
-    ) async throws -> GRPCCore.ServerResponse<Spark_ClaimTransferSignRefundsResponse> {
-        return GRPCCore.ServerResponse<Spark_ClaimTransferSignRefundsResponse>(
-            message: try await self.claim_transfer_sign_refunds_v2(
-                request: request.message,
-                context: context
-            ),
-            metadata: [:]
-        )
-    }
-
-    internal func finalize_node_signatures_v2(
-        request: GRPCCore.ServerRequest<Spark_FinalizeNodeSignaturesRequest>,
-        context: GRPCCore.ServerContext
-    ) async throws -> GRPCCore.ServerResponse<Spark_FinalizeNodeSignaturesResponse> {
-        return GRPCCore.ServerResponse<Spark_FinalizeNodeSignaturesResponse>(
-            message: try await self.finalize_node_signatures_v2(
-                request: request.message,
-                context: context
-            ),
-            metadata: [:]
-        )
-    }
-
-    internal func initiate_preimage_swap_v2(
-        request: GRPCCore.ServerRequest<Spark_InitiatePreimageSwapRequest>,
-        context: GRPCCore.ServerContext
-    ) async throws -> GRPCCore.ServerResponse<Spark_InitiatePreimageSwapResponse> {
-        return GRPCCore.ServerResponse<Spark_InitiatePreimageSwapResponse>(
-            message: try await self.initiate_preimage_swap_v2(
                 request: request.message,
                 context: context
             ),
@@ -4632,6 +4236,84 @@ extension Spark_SparkService.SimpleServiceProtocol {
             metadata: [:]
         )
     }
+
+    internal func register_receive_identity(
+        request: GRPCCore.ServerRequest<Spark_RegisterReceiveIdentityRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.ServerResponse<Spark_RegisterReceiveIdentityResponse> {
+        return GRPCCore.ServerResponse<Spark_RegisterReceiveIdentityResponse>(
+            message: try await self.register_receive_identity(
+                request: request.message,
+                context: context
+            ),
+            metadata: [:]
+        )
+    }
+
+    internal func query_receive_identity(
+        request: GRPCCore.ServerRequest<Spark_QueryReceiveIdentityRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.ServerResponse<Spark_QueryReceiveIdentityResponse> {
+        return GRPCCore.ServerResponse<Spark_QueryReceiveIdentityResponse>(
+            message: try await self.query_receive_identity(
+                request: request.message,
+                context: context
+            ),
+            metadata: [:]
+        )
+    }
+
+    internal func request_receive_decryption(
+        request: GRPCCore.ServerRequest<Spark_RequestReceiveDecryptionRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.ServerResponse<Spark_RequestReceiveDecryptionResponse> {
+        return GRPCCore.ServerResponse<Spark_RequestReceiveDecryptionResponse>(
+            message: try await self.request_receive_decryption(
+                request: request.message,
+                context: context
+            ),
+            metadata: [:]
+        )
+    }
+
+    internal func query_delegated_landings(
+        request: GRPCCore.ServerRequest<Spark_QueryDelegatedLandingsRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.ServerResponse<Spark_QueryDelegatedLandingsResponse> {
+        return GRPCCore.ServerResponse<Spark_QueryDelegatedLandingsResponse>(
+            message: try await self.query_delegated_landings(
+                request: request.message,
+                context: context
+            ),
+            metadata: [:]
+        )
+    }
+
+    internal func query_delegated_grant(
+        request: GRPCCore.ServerRequest<Spark_QueryDelegatedGrantRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.ServerResponse<Spark_QueryDelegatedGrantResponse> {
+        return GRPCCore.ServerResponse<Spark_QueryDelegatedGrantResponse>(
+            message: try await self.query_delegated_grant(
+                request: request.message,
+                context: context
+            ),
+            metadata: [:]
+        )
+    }
+
+    internal func query_delegated_send_outcome(
+        request: GRPCCore.ServerRequest<Spark_QueryDelegatedSendOutcomeRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.ServerResponse<Spark_QueryDelegatedSendOutcomeResponse> {
+        return GRPCCore.ServerResponse<Spark_QueryDelegatedSendOutcomeResponse>(
+            message: try await self.query_delegated_send_outcome(
+                request: request.message,
+                context: context
+            ),
+            metadata: [:]
+        )
+    }
 }
 
 // MARK: spark.SparkService (client)
@@ -4664,10 +4346,6 @@ extension Spark_SparkService {
 
         /// Call the "generate_static_deposit_address" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Generates a new static deposit address of the user or returns the existing one for the specified network.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_GenerateStaticDepositAddressRequest` message.
         ///   - serializer: A serializer for `Spark_GenerateStaticDepositAddressRequest` messages.
@@ -4687,10 +4365,6 @@ extension Spark_SparkService {
 
         /// Call the "rotate_static_deposit_address" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Archives the current default static deposit address and generates a new one for the user.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_RotateStaticDepositAddressRequest` message.
         ///   - serializer: A serializer for `Spark_RotateStaticDepositAddressRequest` messages.
@@ -4708,30 +4382,7 @@ extension Spark_SparkService {
             onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_RotateStaticDepositAddressResponse>) async throws -> Result
         ) async throws -> Result where Result: Sendable
 
-        /// Call the "start_deposit_tree_creation" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_StartDepositTreeCreationRequest` message.
-        ///   - serializer: A serializer for `Spark_StartDepositTreeCreationRequest` messages.
-        ///   - deserializer: A deserializer for `Spark_StartDepositTreeCreationResponse` messages.
-        ///   - options: Options to apply to this RPC.
-        ///   - handleResponse: A closure which handles the response, the result of which is
-        ///       returned to the caller. Returning from the closure will cancel the RPC if it
-        ///       hasn't already finished.
-        /// - Returns: The result of `handleResponse`.
-        func start_deposit_tree_creation<Result>(
-            request: GRPCCore.ClientRequest<Spark_StartDepositTreeCreationRequest>,
-            serializer: some GRPCCore.MessageSerializer<Spark_StartDepositTreeCreationRequest>,
-            deserializer: some GRPCCore.MessageDeserializer<Spark_StartDepositTreeCreationResponse>,
-            options: GRPCCore.CallOptions,
-            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_StartDepositTreeCreationResponse>) async throws -> Result
-        ) async throws -> Result where Result: Sendable
-
         /// Call the "finalize_deposit_tree_creation" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Creates a deposit tree with the commitments from get_signing_commitments, after they are signed. Fails if the tree already exists.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_FinalizeDepositTreeCreationRequest` message.
@@ -4748,25 +4399,6 @@ extension Spark_SparkService {
             deserializer: some GRPCCore.MessageDeserializer<Spark_FinalizeDepositTreeCreationResponse>,
             options: GRPCCore.CallOptions,
             onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_FinalizeDepositTreeCreationResponse>) async throws -> Result
-        ) async throws -> Result where Result: Sendable
-
-        /// Call the "finalize_transfer_with_transfer_package" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_FinalizeTransferWithTransferPackageRequest` message.
-        ///   - serializer: A serializer for `Spark_FinalizeTransferWithTransferPackageRequest` messages.
-        ///   - deserializer: A deserializer for `Spark_FinalizeTransferResponse` messages.
-        ///   - options: Options to apply to this RPC.
-        ///   - handleResponse: A closure which handles the response, the result of which is
-        ///       returned to the caller. Returning from the closure will cancel the RPC if it
-        ///       hasn't already finished.
-        /// - Returns: The result of `handleResponse`.
-        func finalize_transfer_with_transfer_package<Result>(
-            request: GRPCCore.ClientRequest<Spark_FinalizeTransferWithTransferPackageRequest>,
-            serializer: some GRPCCore.MessageSerializer<Spark_FinalizeTransferWithTransferPackageRequest>,
-            deserializer: some GRPCCore.MessageDeserializer<Spark_FinalizeTransferResponse>,
-            options: GRPCCore.CallOptions,
-            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_FinalizeTransferResponse>) async throws -> Result
         ) async throws -> Result where Result: Sendable
 
         /// Call the "query_pending_transfers" method.
@@ -4826,44 +4458,6 @@ extension Spark_SparkService {
             onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_QueryTransfersResponse>) async throws -> Result
         ) async throws -> Result where Result: Sendable
 
-        /// Call the "claim_transfer_tweak_keys" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_ClaimTransferTweakKeysRequest` message.
-        ///   - serializer: A serializer for `Spark_ClaimTransferTweakKeysRequest` messages.
-        ///   - deserializer: A deserializer for `SwiftProtobuf.Google_Protobuf_Empty` messages.
-        ///   - options: Options to apply to this RPC.
-        ///   - handleResponse: A closure which handles the response, the result of which is
-        ///       returned to the caller. Returning from the closure will cancel the RPC if it
-        ///       hasn't already finished.
-        /// - Returns: The result of `handleResponse`.
-        func claim_transfer_tweak_keys<Result>(
-            request: GRPCCore.ClientRequest<Spark_ClaimTransferTweakKeysRequest>,
-            serializer: some GRPCCore.MessageSerializer<Spark_ClaimTransferTweakKeysRequest>,
-            deserializer: some GRPCCore.MessageDeserializer<SwiftProtobuf.Google_Protobuf_Empty>,
-            options: GRPCCore.CallOptions,
-            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SwiftProtobuf.Google_Protobuf_Empty>) async throws -> Result
-        ) async throws -> Result where Result: Sendable
-
-        /// Call the "store_preimage_share" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_StorePreimageShareRequest` message.
-        ///   - serializer: A serializer for `Spark_StorePreimageShareRequest` messages.
-        ///   - deserializer: A deserializer for `SwiftProtobuf.Google_Protobuf_Empty` messages.
-        ///   - options: Options to apply to this RPC.
-        ///   - handleResponse: A closure which handles the response, the result of which is
-        ///       returned to the caller. Returning from the closure will cancel the RPC if it
-        ///       hasn't already finished.
-        /// - Returns: The result of `handleResponse`.
-        func store_preimage_share<Result>(
-            request: GRPCCore.ClientRequest<Spark_StorePreimageShareRequest>,
-            serializer: some GRPCCore.MessageSerializer<Spark_StorePreimageShareRequest>,
-            deserializer: some GRPCCore.MessageDeserializer<SwiftProtobuf.Google_Protobuf_Empty>,
-            options: GRPCCore.CallOptions,
-            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SwiftProtobuf.Google_Protobuf_Empty>) async throws -> Result
-        ) async throws -> Result where Result: Sendable
-
         /// Call the "store_preimage_share_v2" method.
         ///
         /// - Parameters:
@@ -4884,11 +4478,6 @@ extension Spark_SparkService {
         ) async throws -> Result where Result: Sendable
 
         /// Call the "get_signing_commitments" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Gets a specified number of signing commmitments for a set of nodes, which can be used as
-        /// > part of a transfer package.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_GetSigningCommitmentsRequest` message.
@@ -4928,10 +4517,6 @@ extension Spark_SparkService {
 
         /// Call the "query_preimage" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Used to check if a user has provided the preimage for a HODL invoice in lightning receive flow.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_QueryPreimageRequest` message.
         ///   - serializer: A serializer for `Spark_QueryPreimageRequest` messages.
@@ -4947,6 +4532,25 @@ extension Spark_SparkService {
             deserializer: some GRPCCore.MessageDeserializer<Spark_QueryPreimageResponse>,
             options: GRPCCore.CallOptions,
             onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_QueryPreimageResponse>) async throws -> Result
+        ) async throws -> Result where Result: Sendable
+
+        /// Call the "query_transfer_preimage" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Spark_QueryTransferPreimageRequest` message.
+        ///   - serializer: A serializer for `Spark_QueryTransferPreimageRequest` messages.
+        ///   - deserializer: A deserializer for `Spark_QueryTransferPreimageResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        func query_transfer_preimage<Result>(
+            request: GRPCCore.ClientRequest<Spark_QueryTransferPreimageRequest>,
+            serializer: some GRPCCore.MessageSerializer<Spark_QueryTransferPreimageRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Spark_QueryTransferPreimageResponse>,
+            options: GRPCCore.CallOptions,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_QueryTransferPreimageResponse>) async throws -> Result
         ) async throws -> Result where Result: Sendable
 
         /// Call the "query_htlc" method.
@@ -4969,14 +4573,6 @@ extension Spark_SparkService {
         ) async throws -> Result where Result: Sendable
 
         /// Call the "renew_leaf" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Resets the timelocks for a leaf's transactions. Can be used to reset the
-        /// > refund transaction timelock for a leaf (when the node transaction
-        /// > timelock is still > 300) or reset the node and refund transaction
-        /// > timelock. Returns an error if a leaf is not yet eligible to renew the
-        /// > timelocks, see RenewLeafRequest for more details.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_RenewLeafRequest` message.
@@ -5111,13 +4707,6 @@ extension Spark_SparkService {
 
         /// Call the "initiate_static_deposit_utxo_refund" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Signs the provided refund transaction which spends the UTXO from a static
-        /// > deposit address. If successful, the UTXO will no longer be available to claim on
-        /// > the Spark network, and the refund transaction must be broadcasted on L1 to claim
-        /// > the funds. Returns an error if the UTXO has already been claimed.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_InitiateStaticDepositUtxoRefundRequest` message.
         ///   - serializer: A serializer for `Spark_InitiateStaticDepositUtxoRefundRequest` messages.
@@ -5135,37 +4724,7 @@ extension Spark_SparkService {
             onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_InitiateStaticDepositUtxoRefundResponse>) async throws -> Result
         ) async throws -> Result where Result: Sendable
 
-        /// Call the "exit_single_node_trees" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_ExitSingleNodeTreesRequest` message.
-        ///   - serializer: A serializer for `Spark_ExitSingleNodeTreesRequest` messages.
-        ///   - deserializer: A deserializer for `Spark_ExitSingleNodeTreesResponse` messages.
-        ///   - options: Options to apply to this RPC.
-        ///   - handleResponse: A closure which handles the response, the result of which is
-        ///       returned to the caller. Returning from the closure will cancel the RPC if it
-        ///       hasn't already finished.
-        /// - Returns: The result of `handleResponse`.
-        func exit_single_node_trees<Result>(
-            request: GRPCCore.ClientRequest<Spark_ExitSingleNodeTreesRequest>,
-            serializer: some GRPCCore.MessageSerializer<Spark_ExitSingleNodeTreesRequest>,
-            deserializer: some GRPCCore.MessageDeserializer<Spark_ExitSingleNodeTreesResponse>,
-            options: GRPCCore.CallOptions,
-            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_ExitSingleNodeTreesResponse>) async throws -> Result
-        ) async throws -> Result where Result: Sendable
-
         /// Call the "recover_watchtower_exited_leaf" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Co-signs a transaction spending the on-chain output a watchtower exit left
-        /// > behind, for a leaf whose own exit path that exit destroyed. The caller
-        /// > supplies the transaction and aggregates the SE's FROST shares with its own
-        /// > to broadcast on L1. The leaf becomes WATCHTOWER_EXIT_RECOVERED in the same
-        /// > operation, so its value cannot also move off-chain.
-        /// > 
-        /// > Calling again re-signs a new transaction, to raise the fee say; every such
-        /// > transaction spends the same output, so at most one can confirm.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_RecoverWatchtowerExitedLeafRequest` message.
@@ -5186,11 +4745,6 @@ extension Spark_SparkService {
 
         /// Call the "cooperative_exit_v2" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > The following endpoints enforce inclusion of Direct Transactions used
-        /// > for unilateral exits
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_CooperativeExitRequest` message.
         ///   - serializer: A serializer for `Spark_CooperativeExitRequest` messages.
@@ -5206,63 +4760,6 @@ extension Spark_SparkService {
             deserializer: some GRPCCore.MessageDeserializer<Spark_CooperativeExitResponse>,
             options: GRPCCore.CallOptions,
             onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_CooperativeExitResponse>) async throws -> Result
-        ) async throws -> Result where Result: Sendable
-
-        /// Call the "claim_transfer_sign_refunds_v2" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_ClaimTransferSignRefundsRequest` message.
-        ///   - serializer: A serializer for `Spark_ClaimTransferSignRefundsRequest` messages.
-        ///   - deserializer: A deserializer for `Spark_ClaimTransferSignRefundsResponse` messages.
-        ///   - options: Options to apply to this RPC.
-        ///   - handleResponse: A closure which handles the response, the result of which is
-        ///       returned to the caller. Returning from the closure will cancel the RPC if it
-        ///       hasn't already finished.
-        /// - Returns: The result of `handleResponse`.
-        func claim_transfer_sign_refunds_v2<Result>(
-            request: GRPCCore.ClientRequest<Spark_ClaimTransferSignRefundsRequest>,
-            serializer: some GRPCCore.MessageSerializer<Spark_ClaimTransferSignRefundsRequest>,
-            deserializer: some GRPCCore.MessageDeserializer<Spark_ClaimTransferSignRefundsResponse>,
-            options: GRPCCore.CallOptions,
-            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_ClaimTransferSignRefundsResponse>) async throws -> Result
-        ) async throws -> Result where Result: Sendable
-
-        /// Call the "finalize_node_signatures_v2" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_FinalizeNodeSignaturesRequest` message.
-        ///   - serializer: A serializer for `Spark_FinalizeNodeSignaturesRequest` messages.
-        ///   - deserializer: A deserializer for `Spark_FinalizeNodeSignaturesResponse` messages.
-        ///   - options: Options to apply to this RPC.
-        ///   - handleResponse: A closure which handles the response, the result of which is
-        ///       returned to the caller. Returning from the closure will cancel the RPC if it
-        ///       hasn't already finished.
-        /// - Returns: The result of `handleResponse`.
-        func finalize_node_signatures_v2<Result>(
-            request: GRPCCore.ClientRequest<Spark_FinalizeNodeSignaturesRequest>,
-            serializer: some GRPCCore.MessageSerializer<Spark_FinalizeNodeSignaturesRequest>,
-            deserializer: some GRPCCore.MessageDeserializer<Spark_FinalizeNodeSignaturesResponse>,
-            options: GRPCCore.CallOptions,
-            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_FinalizeNodeSignaturesResponse>) async throws -> Result
-        ) async throws -> Result where Result: Sendable
-
-        /// Call the "initiate_preimage_swap_v2" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_InitiatePreimageSwapRequest` message.
-        ///   - serializer: A serializer for `Spark_InitiatePreimageSwapRequest` messages.
-        ///   - deserializer: A deserializer for `Spark_InitiatePreimageSwapResponse` messages.
-        ///   - options: Options to apply to this RPC.
-        ///   - handleResponse: A closure which handles the response, the result of which is
-        ///       returned to the caller. Returning from the closure will cancel the RPC if it
-        ///       hasn't already finished.
-        /// - Returns: The result of `handleResponse`.
-        func initiate_preimage_swap_v2<Result>(
-            request: GRPCCore.ClientRequest<Spark_InitiatePreimageSwapRequest>,
-            serializer: some GRPCCore.MessageSerializer<Spark_InitiatePreimageSwapRequest>,
-            deserializer: some GRPCCore.MessageDeserializer<Spark_InitiatePreimageSwapResponse>,
-            options: GRPCCore.CallOptions,
-            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_InitiatePreimageSwapResponse>) async throws -> Result
         ) async throws -> Result where Result: Sendable
 
         /// Call the "initiate_preimage_swap_v3" method.
@@ -5342,12 +4839,6 @@ extension Spark_SparkService {
         ) async throws -> Result where Result: Sendable
 
         /// Call the "start_transfer_mpc" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Initiates a transfer whose sender is a multiparty (user-side MPC)
-        /// > group. The receiver may be any Spark user: everything receiver-facing
-        /// > is byte-identical to a single-party send.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_StartTransferMpcRequest` message.
@@ -5444,12 +4935,6 @@ extension Spark_SparkService {
 
         /// Call the "initiate_swap_primary_transfer" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Inititiates a primary transfer in a Swap V3 protocol. The sender submits the
-        /// > transfer package, but the SOs will not tweak the keys at this stage of the flow.
-        /// > It will be done later, when the SSP initiates a counter swap.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_InitiateSwapPrimaryTransferRequest` message.
         ///   - serializer: A serializer for `Spark_InitiateSwapPrimaryTransferRequest` messages.
@@ -5506,13 +4991,6 @@ extension Spark_SparkService {
         ) async throws -> Result where Result: Sendable
 
         /// Call the "create_delegation_grant" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Spark Pull: delegated spending via parallel key decomposition. An owner
-        /// > installs a second key decomposition (delegate share + SE2 keyshare)
-        /// > alongside the primary one, bounded by an owner-signed grant the SO
-        /// > federation enforces at signing time.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_CreateDelegationGrantRequest` message.
@@ -5590,11 +5068,6 @@ extension Spark_SparkService {
 
         /// Call the "add_delegation_spender" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Owner-signed addition / removal of an authorized spender on an existing
-        /// > grant's delegate path. No new key material — a metering record only.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_AddDelegationSpenderRequest` message.
         ///   - serializer: A serializer for `Spark_AddDelegationSpenderRequest` messages.
@@ -5629,6 +5102,120 @@ extension Spark_SparkService {
             deserializer: some GRPCCore.MessageDeserializer<Spark_RevokeDelegationSpenderResponse>,
             options: GRPCCore.CallOptions,
             onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_RevokeDelegationSpenderResponse>) async throws -> Result
+        ) async throws -> Result where Result: Sendable
+
+        /// Call the "register_receive_identity" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Spark_RegisterReceiveIdentityRequest` message.
+        ///   - serializer: A serializer for `Spark_RegisterReceiveIdentityRequest` messages.
+        ///   - deserializer: A deserializer for `Spark_RegisterReceiveIdentityResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        func register_receive_identity<Result>(
+            request: GRPCCore.ClientRequest<Spark_RegisterReceiveIdentityRequest>,
+            serializer: some GRPCCore.MessageSerializer<Spark_RegisterReceiveIdentityRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Spark_RegisterReceiveIdentityResponse>,
+            options: GRPCCore.CallOptions,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_RegisterReceiveIdentityResponse>) async throws -> Result
+        ) async throws -> Result where Result: Sendable
+
+        /// Call the "query_receive_identity" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Spark_QueryReceiveIdentityRequest` message.
+        ///   - serializer: A serializer for `Spark_QueryReceiveIdentityRequest` messages.
+        ///   - deserializer: A deserializer for `Spark_QueryReceiveIdentityResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        func query_receive_identity<Result>(
+            request: GRPCCore.ClientRequest<Spark_QueryReceiveIdentityRequest>,
+            serializer: some GRPCCore.MessageSerializer<Spark_QueryReceiveIdentityRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Spark_QueryReceiveIdentityResponse>,
+            options: GRPCCore.CallOptions,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_QueryReceiveIdentityResponse>) async throws -> Result
+        ) async throws -> Result where Result: Sendable
+
+        /// Call the "request_receive_decryption" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Spark_RequestReceiveDecryptionRequest` message.
+        ///   - serializer: A serializer for `Spark_RequestReceiveDecryptionRequest` messages.
+        ///   - deserializer: A deserializer for `Spark_RequestReceiveDecryptionResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        func request_receive_decryption<Result>(
+            request: GRPCCore.ClientRequest<Spark_RequestReceiveDecryptionRequest>,
+            serializer: some GRPCCore.MessageSerializer<Spark_RequestReceiveDecryptionRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Spark_RequestReceiveDecryptionResponse>,
+            options: GRPCCore.CallOptions,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_RequestReceiveDecryptionResponse>) async throws -> Result
+        ) async throws -> Result where Result: Sendable
+
+        /// Call the "query_delegated_landings" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Spark_QueryDelegatedLandingsRequest` message.
+        ///   - serializer: A serializer for `Spark_QueryDelegatedLandingsRequest` messages.
+        ///   - deserializer: A deserializer for `Spark_QueryDelegatedLandingsResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        func query_delegated_landings<Result>(
+            request: GRPCCore.ClientRequest<Spark_QueryDelegatedLandingsRequest>,
+            serializer: some GRPCCore.MessageSerializer<Spark_QueryDelegatedLandingsRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Spark_QueryDelegatedLandingsResponse>,
+            options: GRPCCore.CallOptions,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_QueryDelegatedLandingsResponse>) async throws -> Result
+        ) async throws -> Result where Result: Sendable
+
+        /// Call the "query_delegated_grant" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Spark_QueryDelegatedGrantRequest` message.
+        ///   - serializer: A serializer for `Spark_QueryDelegatedGrantRequest` messages.
+        ///   - deserializer: A deserializer for `Spark_QueryDelegatedGrantResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        func query_delegated_grant<Result>(
+            request: GRPCCore.ClientRequest<Spark_QueryDelegatedGrantRequest>,
+            serializer: some GRPCCore.MessageSerializer<Spark_QueryDelegatedGrantRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Spark_QueryDelegatedGrantResponse>,
+            options: GRPCCore.CallOptions,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_QueryDelegatedGrantResponse>) async throws -> Result
+        ) async throws -> Result where Result: Sendable
+
+        /// Call the "query_delegated_send_outcome" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Spark_QueryDelegatedSendOutcomeRequest` message.
+        ///   - serializer: A serializer for `Spark_QueryDelegatedSendOutcomeRequest` messages.
+        ///   - deserializer: A deserializer for `Spark_QueryDelegatedSendOutcomeResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        func query_delegated_send_outcome<Result>(
+            request: GRPCCore.ClientRequest<Spark_QueryDelegatedSendOutcomeRequest>,
+            serializer: some GRPCCore.MessageSerializer<Spark_QueryDelegatedSendOutcomeRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Spark_QueryDelegatedSendOutcomeResponse>,
+            options: GRPCCore.CallOptions,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_QueryDelegatedSendOutcomeResponse>) async throws -> Result
         ) async throws -> Result where Result: Sendable
     }
 
@@ -5680,10 +5267,6 @@ extension Spark_SparkService {
 
         /// Call the "generate_static_deposit_address" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Generates a new static deposit address of the user or returns the existing one for the specified network.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_GenerateStaticDepositAddressRequest` message.
         ///   - serializer: A serializer for `Spark_GenerateStaticDepositAddressRequest` messages.
@@ -5714,10 +5297,6 @@ extension Spark_SparkService {
 
         /// Call the "rotate_static_deposit_address" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Archives the current default static deposit address and generates a new one for the user.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_RotateStaticDepositAddressRequest` message.
         ///   - serializer: A serializer for `Spark_RotateStaticDepositAddressRequest` messages.
@@ -5746,41 +5325,7 @@ extension Spark_SparkService {
             )
         }
 
-        /// Call the "start_deposit_tree_creation" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_StartDepositTreeCreationRequest` message.
-        ///   - serializer: A serializer for `Spark_StartDepositTreeCreationRequest` messages.
-        ///   - deserializer: A deserializer for `Spark_StartDepositTreeCreationResponse` messages.
-        ///   - options: Options to apply to this RPC.
-        ///   - handleResponse: A closure which handles the response, the result of which is
-        ///       returned to the caller. Returning from the closure will cancel the RPC if it
-        ///       hasn't already finished.
-        /// - Returns: The result of `handleResponse`.
-        internal func start_deposit_tree_creation<Result>(
-            request: GRPCCore.ClientRequest<Spark_StartDepositTreeCreationRequest>,
-            serializer: some GRPCCore.MessageSerializer<Spark_StartDepositTreeCreationRequest>,
-            deserializer: some GRPCCore.MessageDeserializer<Spark_StartDepositTreeCreationResponse>,
-            options: GRPCCore.CallOptions = .defaults,
-            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_StartDepositTreeCreationResponse>) async throws -> Result = { response in
-                try response.message
-            }
-        ) async throws -> Result where Result: Sendable {
-            try await self.client.unary(
-                request: request,
-                descriptor: Spark_SparkService.Method.start_deposit_tree_creation.descriptor,
-                serializer: serializer,
-                deserializer: deserializer,
-                options: options,
-                onResponse: handleResponse
-            )
-        }
-
         /// Call the "finalize_deposit_tree_creation" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Creates a deposit tree with the commitments from get_signing_commitments, after they are signed. Fails if the tree already exists.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_FinalizeDepositTreeCreationRequest` message.
@@ -5803,36 +5348,6 @@ extension Spark_SparkService {
             try await self.client.unary(
                 request: request,
                 descriptor: Spark_SparkService.Method.finalize_deposit_tree_creation.descriptor,
-                serializer: serializer,
-                deserializer: deserializer,
-                options: options,
-                onResponse: handleResponse
-            )
-        }
-
-        /// Call the "finalize_transfer_with_transfer_package" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_FinalizeTransferWithTransferPackageRequest` message.
-        ///   - serializer: A serializer for `Spark_FinalizeTransferWithTransferPackageRequest` messages.
-        ///   - deserializer: A deserializer for `Spark_FinalizeTransferResponse` messages.
-        ///   - options: Options to apply to this RPC.
-        ///   - handleResponse: A closure which handles the response, the result of which is
-        ///       returned to the caller. Returning from the closure will cancel the RPC if it
-        ///       hasn't already finished.
-        /// - Returns: The result of `handleResponse`.
-        internal func finalize_transfer_with_transfer_package<Result>(
-            request: GRPCCore.ClientRequest<Spark_FinalizeTransferWithTransferPackageRequest>,
-            serializer: some GRPCCore.MessageSerializer<Spark_FinalizeTransferWithTransferPackageRequest>,
-            deserializer: some GRPCCore.MessageDeserializer<Spark_FinalizeTransferResponse>,
-            options: GRPCCore.CallOptions = .defaults,
-            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_FinalizeTransferResponse>) async throws -> Result = { response in
-                try response.message
-            }
-        ) async throws -> Result where Result: Sendable {
-            try await self.client.unary(
-                request: request,
-                descriptor: Spark_SparkService.Method.finalize_transfer_with_transfer_package.descriptor,
                 serializer: serializer,
                 deserializer: deserializer,
                 options: options,
@@ -5930,66 +5445,6 @@ extension Spark_SparkService {
             )
         }
 
-        /// Call the "claim_transfer_tweak_keys" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_ClaimTransferTweakKeysRequest` message.
-        ///   - serializer: A serializer for `Spark_ClaimTransferTweakKeysRequest` messages.
-        ///   - deserializer: A deserializer for `SwiftProtobuf.Google_Protobuf_Empty` messages.
-        ///   - options: Options to apply to this RPC.
-        ///   - handleResponse: A closure which handles the response, the result of which is
-        ///       returned to the caller. Returning from the closure will cancel the RPC if it
-        ///       hasn't already finished.
-        /// - Returns: The result of `handleResponse`.
-        internal func claim_transfer_tweak_keys<Result>(
-            request: GRPCCore.ClientRequest<Spark_ClaimTransferTweakKeysRequest>,
-            serializer: some GRPCCore.MessageSerializer<Spark_ClaimTransferTweakKeysRequest>,
-            deserializer: some GRPCCore.MessageDeserializer<SwiftProtobuf.Google_Protobuf_Empty>,
-            options: GRPCCore.CallOptions = .defaults,
-            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SwiftProtobuf.Google_Protobuf_Empty>) async throws -> Result = { response in
-                try response.message
-            }
-        ) async throws -> Result where Result: Sendable {
-            try await self.client.unary(
-                request: request,
-                descriptor: Spark_SparkService.Method.claim_transfer_tweak_keys.descriptor,
-                serializer: serializer,
-                deserializer: deserializer,
-                options: options,
-                onResponse: handleResponse
-            )
-        }
-
-        /// Call the "store_preimage_share" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_StorePreimageShareRequest` message.
-        ///   - serializer: A serializer for `Spark_StorePreimageShareRequest` messages.
-        ///   - deserializer: A deserializer for `SwiftProtobuf.Google_Protobuf_Empty` messages.
-        ///   - options: Options to apply to this RPC.
-        ///   - handleResponse: A closure which handles the response, the result of which is
-        ///       returned to the caller. Returning from the closure will cancel the RPC if it
-        ///       hasn't already finished.
-        /// - Returns: The result of `handleResponse`.
-        internal func store_preimage_share<Result>(
-            request: GRPCCore.ClientRequest<Spark_StorePreimageShareRequest>,
-            serializer: some GRPCCore.MessageSerializer<Spark_StorePreimageShareRequest>,
-            deserializer: some GRPCCore.MessageDeserializer<SwiftProtobuf.Google_Protobuf_Empty>,
-            options: GRPCCore.CallOptions = .defaults,
-            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SwiftProtobuf.Google_Protobuf_Empty>) async throws -> Result = { response in
-                try response.message
-            }
-        ) async throws -> Result where Result: Sendable {
-            try await self.client.unary(
-                request: request,
-                descriptor: Spark_SparkService.Method.store_preimage_share.descriptor,
-                serializer: serializer,
-                deserializer: deserializer,
-                options: options,
-                onResponse: handleResponse
-            )
-        }
-
         /// Call the "store_preimage_share_v2" method.
         ///
         /// - Parameters:
@@ -6021,11 +5476,6 @@ extension Spark_SparkService {
         }
 
         /// Call the "get_signing_commitments" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Gets a specified number of signing commmitments for a set of nodes, which can be used as
-        /// > part of a transfer package.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_GetSigningCommitmentsRequest` message.
@@ -6087,10 +5537,6 @@ extension Spark_SparkService {
 
         /// Call the "query_preimage" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Used to check if a user has provided the preimage for a HODL invoice in lightning receive flow.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_QueryPreimageRequest` message.
         ///   - serializer: A serializer for `Spark_QueryPreimageRequest` messages.
@@ -6112,6 +5558,36 @@ extension Spark_SparkService {
             try await self.client.unary(
                 request: request,
                 descriptor: Spark_SparkService.Method.query_preimage.descriptor,
+                serializer: serializer,
+                deserializer: deserializer,
+                options: options,
+                onResponse: handleResponse
+            )
+        }
+
+        /// Call the "query_transfer_preimage" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Spark_QueryTransferPreimageRequest` message.
+        ///   - serializer: A serializer for `Spark_QueryTransferPreimageRequest` messages.
+        ///   - deserializer: A deserializer for `Spark_QueryTransferPreimageResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        internal func query_transfer_preimage<Result>(
+            request: GRPCCore.ClientRequest<Spark_QueryTransferPreimageRequest>,
+            serializer: some GRPCCore.MessageSerializer<Spark_QueryTransferPreimageRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Spark_QueryTransferPreimageResponse>,
+            options: GRPCCore.CallOptions = .defaults,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_QueryTransferPreimageResponse>) async throws -> Result = { response in
+                try response.message
+            }
+        ) async throws -> Result where Result: Sendable {
+            try await self.client.unary(
+                request: request,
+                descriptor: Spark_SparkService.Method.query_transfer_preimage.descriptor,
                 serializer: serializer,
                 deserializer: deserializer,
                 options: options,
@@ -6150,14 +5626,6 @@ extension Spark_SparkService {
         }
 
         /// Call the "renew_leaf" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Resets the timelocks for a leaf's transactions. Can be used to reset the
-        /// > refund transaction timelock for a leaf (when the node transaction
-        /// > timelock is still > 300) or reset the node and refund transaction
-        /// > timelock. Returns an error if a leaf is not yet eligible to renew the
-        /// > timelocks, see RenewLeafRequest for more details.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_RenewLeafRequest` message.
@@ -6367,13 +5835,6 @@ extension Spark_SparkService {
 
         /// Call the "initiate_static_deposit_utxo_refund" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Signs the provided refund transaction which spends the UTXO from a static
-        /// > deposit address. If successful, the UTXO will no longer be available to claim on
-        /// > the Spark network, and the refund transaction must be broadcasted on L1 to claim
-        /// > the funds. Returns an error if the UTXO has already been claimed.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_InitiateStaticDepositUtxoRefundRequest` message.
         ///   - serializer: A serializer for `Spark_InitiateStaticDepositUtxoRefundRequest` messages.
@@ -6402,48 +5863,7 @@ extension Spark_SparkService {
             )
         }
 
-        /// Call the "exit_single_node_trees" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_ExitSingleNodeTreesRequest` message.
-        ///   - serializer: A serializer for `Spark_ExitSingleNodeTreesRequest` messages.
-        ///   - deserializer: A deserializer for `Spark_ExitSingleNodeTreesResponse` messages.
-        ///   - options: Options to apply to this RPC.
-        ///   - handleResponse: A closure which handles the response, the result of which is
-        ///       returned to the caller. Returning from the closure will cancel the RPC if it
-        ///       hasn't already finished.
-        /// - Returns: The result of `handleResponse`.
-        internal func exit_single_node_trees<Result>(
-            request: GRPCCore.ClientRequest<Spark_ExitSingleNodeTreesRequest>,
-            serializer: some GRPCCore.MessageSerializer<Spark_ExitSingleNodeTreesRequest>,
-            deserializer: some GRPCCore.MessageDeserializer<Spark_ExitSingleNodeTreesResponse>,
-            options: GRPCCore.CallOptions = .defaults,
-            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_ExitSingleNodeTreesResponse>) async throws -> Result = { response in
-                try response.message
-            }
-        ) async throws -> Result where Result: Sendable {
-            try await self.client.unary(
-                request: request,
-                descriptor: Spark_SparkService.Method.exit_single_node_trees.descriptor,
-                serializer: serializer,
-                deserializer: deserializer,
-                options: options,
-                onResponse: handleResponse
-            )
-        }
-
         /// Call the "recover_watchtower_exited_leaf" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Co-signs a transaction spending the on-chain output a watchtower exit left
-        /// > behind, for a leaf whose own exit path that exit destroyed. The caller
-        /// > supplies the transaction and aggregates the SE's FROST shares with its own
-        /// > to broadcast on L1. The leaf becomes WATCHTOWER_EXIT_RECOVERED in the same
-        /// > operation, so its value cannot also move off-chain.
-        /// > 
-        /// > Calling again re-signs a new transaction, to raise the fee say; every such
-        /// > transaction spends the same output, so at most one can confirm.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_RecoverWatchtowerExitedLeafRequest` message.
@@ -6475,11 +5895,6 @@ extension Spark_SparkService {
 
         /// Call the "cooperative_exit_v2" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > The following endpoints enforce inclusion of Direct Transactions used
-        /// > for unilateral exits
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_CooperativeExitRequest` message.
         ///   - serializer: A serializer for `Spark_CooperativeExitRequest` messages.
@@ -6501,96 +5916,6 @@ extension Spark_SparkService {
             try await self.client.unary(
                 request: request,
                 descriptor: Spark_SparkService.Method.cooperative_exit_v2.descriptor,
-                serializer: serializer,
-                deserializer: deserializer,
-                options: options,
-                onResponse: handleResponse
-            )
-        }
-
-        /// Call the "claim_transfer_sign_refunds_v2" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_ClaimTransferSignRefundsRequest` message.
-        ///   - serializer: A serializer for `Spark_ClaimTransferSignRefundsRequest` messages.
-        ///   - deserializer: A deserializer for `Spark_ClaimTransferSignRefundsResponse` messages.
-        ///   - options: Options to apply to this RPC.
-        ///   - handleResponse: A closure which handles the response, the result of which is
-        ///       returned to the caller. Returning from the closure will cancel the RPC if it
-        ///       hasn't already finished.
-        /// - Returns: The result of `handleResponse`.
-        internal func claim_transfer_sign_refunds_v2<Result>(
-            request: GRPCCore.ClientRequest<Spark_ClaimTransferSignRefundsRequest>,
-            serializer: some GRPCCore.MessageSerializer<Spark_ClaimTransferSignRefundsRequest>,
-            deserializer: some GRPCCore.MessageDeserializer<Spark_ClaimTransferSignRefundsResponse>,
-            options: GRPCCore.CallOptions = .defaults,
-            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_ClaimTransferSignRefundsResponse>) async throws -> Result = { response in
-                try response.message
-            }
-        ) async throws -> Result where Result: Sendable {
-            try await self.client.unary(
-                request: request,
-                descriptor: Spark_SparkService.Method.claim_transfer_sign_refunds_v2.descriptor,
-                serializer: serializer,
-                deserializer: deserializer,
-                options: options,
-                onResponse: handleResponse
-            )
-        }
-
-        /// Call the "finalize_node_signatures_v2" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_FinalizeNodeSignaturesRequest` message.
-        ///   - serializer: A serializer for `Spark_FinalizeNodeSignaturesRequest` messages.
-        ///   - deserializer: A deserializer for `Spark_FinalizeNodeSignaturesResponse` messages.
-        ///   - options: Options to apply to this RPC.
-        ///   - handleResponse: A closure which handles the response, the result of which is
-        ///       returned to the caller. Returning from the closure will cancel the RPC if it
-        ///       hasn't already finished.
-        /// - Returns: The result of `handleResponse`.
-        internal func finalize_node_signatures_v2<Result>(
-            request: GRPCCore.ClientRequest<Spark_FinalizeNodeSignaturesRequest>,
-            serializer: some GRPCCore.MessageSerializer<Spark_FinalizeNodeSignaturesRequest>,
-            deserializer: some GRPCCore.MessageDeserializer<Spark_FinalizeNodeSignaturesResponse>,
-            options: GRPCCore.CallOptions = .defaults,
-            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_FinalizeNodeSignaturesResponse>) async throws -> Result = { response in
-                try response.message
-            }
-        ) async throws -> Result where Result: Sendable {
-            try await self.client.unary(
-                request: request,
-                descriptor: Spark_SparkService.Method.finalize_node_signatures_v2.descriptor,
-                serializer: serializer,
-                deserializer: deserializer,
-                options: options,
-                onResponse: handleResponse
-            )
-        }
-
-        /// Call the "initiate_preimage_swap_v2" method.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `Spark_InitiatePreimageSwapRequest` message.
-        ///   - serializer: A serializer for `Spark_InitiatePreimageSwapRequest` messages.
-        ///   - deserializer: A deserializer for `Spark_InitiatePreimageSwapResponse` messages.
-        ///   - options: Options to apply to this RPC.
-        ///   - handleResponse: A closure which handles the response, the result of which is
-        ///       returned to the caller. Returning from the closure will cancel the RPC if it
-        ///       hasn't already finished.
-        /// - Returns: The result of `handleResponse`.
-        internal func initiate_preimage_swap_v2<Result>(
-            request: GRPCCore.ClientRequest<Spark_InitiatePreimageSwapRequest>,
-            serializer: some GRPCCore.MessageSerializer<Spark_InitiatePreimageSwapRequest>,
-            deserializer: some GRPCCore.MessageDeserializer<Spark_InitiatePreimageSwapResponse>,
-            options: GRPCCore.CallOptions = .defaults,
-            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_InitiatePreimageSwapResponse>) async throws -> Result = { response in
-                try response.message
-            }
-        ) async throws -> Result where Result: Sendable {
-            try await self.client.unary(
-                request: request,
-                descriptor: Spark_SparkService.Method.initiate_preimage_swap_v2.descriptor,
                 serializer: serializer,
                 deserializer: deserializer,
                 options: options,
@@ -6719,12 +6044,6 @@ extension Spark_SparkService {
         }
 
         /// Call the "start_transfer_mpc" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Initiates a transfer whose sender is a multiparty (user-side MPC)
-        /// > group. The receiver may be any Spark user: everything receiver-facing
-        /// > is byte-identical to a single-party send.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_StartTransferMpcRequest` message.
@@ -6876,12 +6195,6 @@ extension Spark_SparkService {
 
         /// Call the "initiate_swap_primary_transfer" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Inititiates a primary transfer in a Swap V3 protocol. The sender submits the
-        /// > transfer package, but the SOs will not tweak the keys at this stage of the flow.
-        /// > It will be done later, when the SSP initiates a counter swap.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_InitiateSwapPrimaryTransferRequest` message.
         ///   - serializer: A serializer for `Spark_InitiateSwapPrimaryTransferRequest` messages.
@@ -6971,13 +6284,6 @@ extension Spark_SparkService {
         }
 
         /// Call the "create_delegation_grant" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Spark Pull: delegated spending via parallel key decomposition. An owner
-        /// > installs a second key decomposition (delegate share + SE2 keyshare)
-        /// > alongside the primary one, bounded by an owner-signed grant the SO
-        /// > federation enforces at signing time.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_CreateDelegationGrantRequest` message.
@@ -7099,11 +6405,6 @@ extension Spark_SparkService {
 
         /// Call the "add_delegation_spender" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Owner-signed addition / removal of an authorized spender on an existing
-        /// > grant's delegate path. No new key material — a metering record only.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `Spark_AddDelegationSpenderRequest` message.
         ///   - serializer: A serializer for `Spark_AddDelegationSpenderRequest` messages.
@@ -7161,6 +6462,186 @@ extension Spark_SparkService {
                 onResponse: handleResponse
             )
         }
+
+        /// Call the "register_receive_identity" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Spark_RegisterReceiveIdentityRequest` message.
+        ///   - serializer: A serializer for `Spark_RegisterReceiveIdentityRequest` messages.
+        ///   - deserializer: A deserializer for `Spark_RegisterReceiveIdentityResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        internal func register_receive_identity<Result>(
+            request: GRPCCore.ClientRequest<Spark_RegisterReceiveIdentityRequest>,
+            serializer: some GRPCCore.MessageSerializer<Spark_RegisterReceiveIdentityRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Spark_RegisterReceiveIdentityResponse>,
+            options: GRPCCore.CallOptions = .defaults,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_RegisterReceiveIdentityResponse>) async throws -> Result = { response in
+                try response.message
+            }
+        ) async throws -> Result where Result: Sendable {
+            try await self.client.unary(
+                request: request,
+                descriptor: Spark_SparkService.Method.register_receive_identity.descriptor,
+                serializer: serializer,
+                deserializer: deserializer,
+                options: options,
+                onResponse: handleResponse
+            )
+        }
+
+        /// Call the "query_receive_identity" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Spark_QueryReceiveIdentityRequest` message.
+        ///   - serializer: A serializer for `Spark_QueryReceiveIdentityRequest` messages.
+        ///   - deserializer: A deserializer for `Spark_QueryReceiveIdentityResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        internal func query_receive_identity<Result>(
+            request: GRPCCore.ClientRequest<Spark_QueryReceiveIdentityRequest>,
+            serializer: some GRPCCore.MessageSerializer<Spark_QueryReceiveIdentityRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Spark_QueryReceiveIdentityResponse>,
+            options: GRPCCore.CallOptions = .defaults,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_QueryReceiveIdentityResponse>) async throws -> Result = { response in
+                try response.message
+            }
+        ) async throws -> Result where Result: Sendable {
+            try await self.client.unary(
+                request: request,
+                descriptor: Spark_SparkService.Method.query_receive_identity.descriptor,
+                serializer: serializer,
+                deserializer: deserializer,
+                options: options,
+                onResponse: handleResponse
+            )
+        }
+
+        /// Call the "request_receive_decryption" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Spark_RequestReceiveDecryptionRequest` message.
+        ///   - serializer: A serializer for `Spark_RequestReceiveDecryptionRequest` messages.
+        ///   - deserializer: A deserializer for `Spark_RequestReceiveDecryptionResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        internal func request_receive_decryption<Result>(
+            request: GRPCCore.ClientRequest<Spark_RequestReceiveDecryptionRequest>,
+            serializer: some GRPCCore.MessageSerializer<Spark_RequestReceiveDecryptionRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Spark_RequestReceiveDecryptionResponse>,
+            options: GRPCCore.CallOptions = .defaults,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_RequestReceiveDecryptionResponse>) async throws -> Result = { response in
+                try response.message
+            }
+        ) async throws -> Result where Result: Sendable {
+            try await self.client.unary(
+                request: request,
+                descriptor: Spark_SparkService.Method.request_receive_decryption.descriptor,
+                serializer: serializer,
+                deserializer: deserializer,
+                options: options,
+                onResponse: handleResponse
+            )
+        }
+
+        /// Call the "query_delegated_landings" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Spark_QueryDelegatedLandingsRequest` message.
+        ///   - serializer: A serializer for `Spark_QueryDelegatedLandingsRequest` messages.
+        ///   - deserializer: A deserializer for `Spark_QueryDelegatedLandingsResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        internal func query_delegated_landings<Result>(
+            request: GRPCCore.ClientRequest<Spark_QueryDelegatedLandingsRequest>,
+            serializer: some GRPCCore.MessageSerializer<Spark_QueryDelegatedLandingsRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Spark_QueryDelegatedLandingsResponse>,
+            options: GRPCCore.CallOptions = .defaults,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_QueryDelegatedLandingsResponse>) async throws -> Result = { response in
+                try response.message
+            }
+        ) async throws -> Result where Result: Sendable {
+            try await self.client.unary(
+                request: request,
+                descriptor: Spark_SparkService.Method.query_delegated_landings.descriptor,
+                serializer: serializer,
+                deserializer: deserializer,
+                options: options,
+                onResponse: handleResponse
+            )
+        }
+
+        /// Call the "query_delegated_grant" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Spark_QueryDelegatedGrantRequest` message.
+        ///   - serializer: A serializer for `Spark_QueryDelegatedGrantRequest` messages.
+        ///   - deserializer: A deserializer for `Spark_QueryDelegatedGrantResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        internal func query_delegated_grant<Result>(
+            request: GRPCCore.ClientRequest<Spark_QueryDelegatedGrantRequest>,
+            serializer: some GRPCCore.MessageSerializer<Spark_QueryDelegatedGrantRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Spark_QueryDelegatedGrantResponse>,
+            options: GRPCCore.CallOptions = .defaults,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_QueryDelegatedGrantResponse>) async throws -> Result = { response in
+                try response.message
+            }
+        ) async throws -> Result where Result: Sendable {
+            try await self.client.unary(
+                request: request,
+                descriptor: Spark_SparkService.Method.query_delegated_grant.descriptor,
+                serializer: serializer,
+                deserializer: deserializer,
+                options: options,
+                onResponse: handleResponse
+            )
+        }
+
+        /// Call the "query_delegated_send_outcome" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Spark_QueryDelegatedSendOutcomeRequest` message.
+        ///   - serializer: A serializer for `Spark_QueryDelegatedSendOutcomeRequest` messages.
+        ///   - deserializer: A deserializer for `Spark_QueryDelegatedSendOutcomeResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        internal func query_delegated_send_outcome<Result>(
+            request: GRPCCore.ClientRequest<Spark_QueryDelegatedSendOutcomeRequest>,
+            serializer: some GRPCCore.MessageSerializer<Spark_QueryDelegatedSendOutcomeRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Spark_QueryDelegatedSendOutcomeResponse>,
+            options: GRPCCore.CallOptions = .defaults,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_QueryDelegatedSendOutcomeResponse>) async throws -> Result = { response in
+                try response.message
+            }
+        ) async throws -> Result where Result: Sendable {
+            try await self.client.unary(
+                request: request,
+                descriptor: Spark_SparkService.Method.query_delegated_send_outcome.descriptor,
+                serializer: serializer,
+                deserializer: deserializer,
+                options: options,
+                onResponse: handleResponse
+            )
+        }
     }
 }
 
@@ -7194,10 +6675,6 @@ extension Spark_SparkService.ClientProtocol {
 
     /// Call the "generate_static_deposit_address" method.
     ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Generates a new static deposit address of the user or returns the existing one for the specified network.
-    ///
     /// - Parameters:
     ///   - request: A request containing a single `Spark_GenerateStaticDepositAddressRequest` message.
     ///   - options: Options to apply to this RPC.
@@ -7223,10 +6700,6 @@ extension Spark_SparkService.ClientProtocol {
 
     /// Call the "rotate_static_deposit_address" method.
     ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Archives the current default static deposit address and generates a new one for the user.
-    ///
     /// - Parameters:
     ///   - request: A request containing a single `Spark_RotateStaticDepositAddressRequest` message.
     ///   - options: Options to apply to this RPC.
@@ -7250,36 +6723,7 @@ extension Spark_SparkService.ClientProtocol {
         )
     }
 
-    /// Call the "start_deposit_tree_creation" method.
-    ///
-    /// - Parameters:
-    ///   - request: A request containing a single `Spark_StartDepositTreeCreationRequest` message.
-    ///   - options: Options to apply to this RPC.
-    ///   - handleResponse: A closure which handles the response, the result of which is
-    ///       returned to the caller. Returning from the closure will cancel the RPC if it
-    ///       hasn't already finished.
-    /// - Returns: The result of `handleResponse`.
-    internal func start_deposit_tree_creation<Result>(
-        request: GRPCCore.ClientRequest<Spark_StartDepositTreeCreationRequest>,
-        options: GRPCCore.CallOptions = .defaults,
-        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_StartDepositTreeCreationResponse>) async throws -> Result = { response in
-            try response.message
-        }
-    ) async throws -> Result where Result: Sendable {
-        try await self.start_deposit_tree_creation(
-            request: request,
-            serializer: GRPCProtobuf.ProtobufSerializer<Spark_StartDepositTreeCreationRequest>(),
-            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_StartDepositTreeCreationResponse>(),
-            options: options,
-            onResponse: handleResponse
-        )
-    }
-
     /// Call the "finalize_deposit_tree_creation" method.
-    ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Creates a deposit tree with the commitments from get_signing_commitments, after they are signed. Fails if the tree already exists.
     ///
     /// - Parameters:
     ///   - request: A request containing a single `Spark_FinalizeDepositTreeCreationRequest` message.
@@ -7299,31 +6743,6 @@ extension Spark_SparkService.ClientProtocol {
             request: request,
             serializer: GRPCProtobuf.ProtobufSerializer<Spark_FinalizeDepositTreeCreationRequest>(),
             deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_FinalizeDepositTreeCreationResponse>(),
-            options: options,
-            onResponse: handleResponse
-        )
-    }
-
-    /// Call the "finalize_transfer_with_transfer_package" method.
-    ///
-    /// - Parameters:
-    ///   - request: A request containing a single `Spark_FinalizeTransferWithTransferPackageRequest` message.
-    ///   - options: Options to apply to this RPC.
-    ///   - handleResponse: A closure which handles the response, the result of which is
-    ///       returned to the caller. Returning from the closure will cancel the RPC if it
-    ///       hasn't already finished.
-    /// - Returns: The result of `handleResponse`.
-    internal func finalize_transfer_with_transfer_package<Result>(
-        request: GRPCCore.ClientRequest<Spark_FinalizeTransferWithTransferPackageRequest>,
-        options: GRPCCore.CallOptions = .defaults,
-        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_FinalizeTransferResponse>) async throws -> Result = { response in
-            try response.message
-        }
-    ) async throws -> Result where Result: Sendable {
-        try await self.finalize_transfer_with_transfer_package(
-            request: request,
-            serializer: GRPCProtobuf.ProtobufSerializer<Spark_FinalizeTransferWithTransferPackageRequest>(),
-            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_FinalizeTransferResponse>(),
             options: options,
             onResponse: handleResponse
         )
@@ -7404,56 +6823,6 @@ extension Spark_SparkService.ClientProtocol {
         )
     }
 
-    /// Call the "claim_transfer_tweak_keys" method.
-    ///
-    /// - Parameters:
-    ///   - request: A request containing a single `Spark_ClaimTransferTweakKeysRequest` message.
-    ///   - options: Options to apply to this RPC.
-    ///   - handleResponse: A closure which handles the response, the result of which is
-    ///       returned to the caller. Returning from the closure will cancel the RPC if it
-    ///       hasn't already finished.
-    /// - Returns: The result of `handleResponse`.
-    internal func claim_transfer_tweak_keys<Result>(
-        request: GRPCCore.ClientRequest<Spark_ClaimTransferTweakKeysRequest>,
-        options: GRPCCore.CallOptions = .defaults,
-        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SwiftProtobuf.Google_Protobuf_Empty>) async throws -> Result = { response in
-            try response.message
-        }
-    ) async throws -> Result where Result: Sendable {
-        try await self.claim_transfer_tweak_keys(
-            request: request,
-            serializer: GRPCProtobuf.ProtobufSerializer<Spark_ClaimTransferTweakKeysRequest>(),
-            deserializer: GRPCProtobuf.ProtobufDeserializer<SwiftProtobuf.Google_Protobuf_Empty>(),
-            options: options,
-            onResponse: handleResponse
-        )
-    }
-
-    /// Call the "store_preimage_share" method.
-    ///
-    /// - Parameters:
-    ///   - request: A request containing a single `Spark_StorePreimageShareRequest` message.
-    ///   - options: Options to apply to this RPC.
-    ///   - handleResponse: A closure which handles the response, the result of which is
-    ///       returned to the caller. Returning from the closure will cancel the RPC if it
-    ///       hasn't already finished.
-    /// - Returns: The result of `handleResponse`.
-    internal func store_preimage_share<Result>(
-        request: GRPCCore.ClientRequest<Spark_StorePreimageShareRequest>,
-        options: GRPCCore.CallOptions = .defaults,
-        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SwiftProtobuf.Google_Protobuf_Empty>) async throws -> Result = { response in
-            try response.message
-        }
-    ) async throws -> Result where Result: Sendable {
-        try await self.store_preimage_share(
-            request: request,
-            serializer: GRPCProtobuf.ProtobufSerializer<Spark_StorePreimageShareRequest>(),
-            deserializer: GRPCProtobuf.ProtobufDeserializer<SwiftProtobuf.Google_Protobuf_Empty>(),
-            options: options,
-            onResponse: handleResponse
-        )
-    }
-
     /// Call the "store_preimage_share_v2" method.
     ///
     /// - Parameters:
@@ -7480,11 +6849,6 @@ extension Spark_SparkService.ClientProtocol {
     }
 
     /// Call the "get_signing_commitments" method.
-    ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Gets a specified number of signing commmitments for a set of nodes, which can be used as
-    /// > part of a transfer package.
     ///
     /// - Parameters:
     ///   - request: A request containing a single `Spark_GetSigningCommitmentsRequest` message.
@@ -7536,10 +6900,6 @@ extension Spark_SparkService.ClientProtocol {
 
     /// Call the "query_preimage" method.
     ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Used to check if a user has provided the preimage for a HODL invoice in lightning receive flow.
-    ///
     /// - Parameters:
     ///   - request: A request containing a single `Spark_QueryPreimageRequest` message.
     ///   - options: Options to apply to this RPC.
@@ -7558,6 +6918,31 @@ extension Spark_SparkService.ClientProtocol {
             request: request,
             serializer: GRPCProtobuf.ProtobufSerializer<Spark_QueryPreimageRequest>(),
             deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_QueryPreimageResponse>(),
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "query_transfer_preimage" method.
+    ///
+    /// - Parameters:
+    ///   - request: A request containing a single `Spark_QueryTransferPreimageRequest` message.
+    ///   - options: Options to apply to this RPC.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func query_transfer_preimage<Result>(
+        request: GRPCCore.ClientRequest<Spark_QueryTransferPreimageRequest>,
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_QueryTransferPreimageResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        try await self.query_transfer_preimage(
+            request: request,
+            serializer: GRPCProtobuf.ProtobufSerializer<Spark_QueryTransferPreimageRequest>(),
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_QueryTransferPreimageResponse>(),
             options: options,
             onResponse: handleResponse
         )
@@ -7589,14 +6974,6 @@ extension Spark_SparkService.ClientProtocol {
     }
 
     /// Call the "renew_leaf" method.
-    ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Resets the timelocks for a leaf's transactions. Can be used to reset the
-    /// > refund transaction timelock for a leaf (when the node transaction
-    /// > timelock is still > 300) or reset the node and refund transaction
-    /// > timelock. Returns an error if a leaf is not yet eligible to renew the
-    /// > timelocks, see RenewLeafRequest for more details.
     ///
     /// - Parameters:
     ///   - request: A request containing a single `Spark_RenewLeafRequest` message.
@@ -7771,13 +7148,6 @@ extension Spark_SparkService.ClientProtocol {
 
     /// Call the "initiate_static_deposit_utxo_refund" method.
     ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Signs the provided refund transaction which spends the UTXO from a static
-    /// > deposit address. If successful, the UTXO will no longer be available to claim on
-    /// > the Spark network, and the refund transaction must be broadcasted on L1 to claim
-    /// > the funds. Returns an error if the UTXO has already been claimed.
-    ///
     /// - Parameters:
     ///   - request: A request containing a single `Spark_InitiateStaticDepositUtxoRefundRequest` message.
     ///   - options: Options to apply to this RPC.
@@ -7801,43 +7171,7 @@ extension Spark_SparkService.ClientProtocol {
         )
     }
 
-    /// Call the "exit_single_node_trees" method.
-    ///
-    /// - Parameters:
-    ///   - request: A request containing a single `Spark_ExitSingleNodeTreesRequest` message.
-    ///   - options: Options to apply to this RPC.
-    ///   - handleResponse: A closure which handles the response, the result of which is
-    ///       returned to the caller. Returning from the closure will cancel the RPC if it
-    ///       hasn't already finished.
-    /// - Returns: The result of `handleResponse`.
-    internal func exit_single_node_trees<Result>(
-        request: GRPCCore.ClientRequest<Spark_ExitSingleNodeTreesRequest>,
-        options: GRPCCore.CallOptions = .defaults,
-        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_ExitSingleNodeTreesResponse>) async throws -> Result = { response in
-            try response.message
-        }
-    ) async throws -> Result where Result: Sendable {
-        try await self.exit_single_node_trees(
-            request: request,
-            serializer: GRPCProtobuf.ProtobufSerializer<Spark_ExitSingleNodeTreesRequest>(),
-            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_ExitSingleNodeTreesResponse>(),
-            options: options,
-            onResponse: handleResponse
-        )
-    }
-
     /// Call the "recover_watchtower_exited_leaf" method.
-    ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Co-signs a transaction spending the on-chain output a watchtower exit left
-    /// > behind, for a leaf whose own exit path that exit destroyed. The caller
-    /// > supplies the transaction and aggregates the SE's FROST shares with its own
-    /// > to broadcast on L1. The leaf becomes WATCHTOWER_EXIT_RECOVERED in the same
-    /// > operation, so its value cannot also move off-chain.
-    /// > 
-    /// > Calling again re-signs a new transaction, to raise the fee say; every such
-    /// > transaction spends the same output, so at most one can confirm.
     ///
     /// - Parameters:
     ///   - request: A request containing a single `Spark_RecoverWatchtowerExitedLeafRequest` message.
@@ -7864,11 +7198,6 @@ extension Spark_SparkService.ClientProtocol {
 
     /// Call the "cooperative_exit_v2" method.
     ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > The following endpoints enforce inclusion of Direct Transactions used
-    /// > for unilateral exits
-    ///
     /// - Parameters:
     ///   - request: A request containing a single `Spark_CooperativeExitRequest` message.
     ///   - options: Options to apply to this RPC.
@@ -7887,81 +7216,6 @@ extension Spark_SparkService.ClientProtocol {
             request: request,
             serializer: GRPCProtobuf.ProtobufSerializer<Spark_CooperativeExitRequest>(),
             deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_CooperativeExitResponse>(),
-            options: options,
-            onResponse: handleResponse
-        )
-    }
-
-    /// Call the "claim_transfer_sign_refunds_v2" method.
-    ///
-    /// - Parameters:
-    ///   - request: A request containing a single `Spark_ClaimTransferSignRefundsRequest` message.
-    ///   - options: Options to apply to this RPC.
-    ///   - handleResponse: A closure which handles the response, the result of which is
-    ///       returned to the caller. Returning from the closure will cancel the RPC if it
-    ///       hasn't already finished.
-    /// - Returns: The result of `handleResponse`.
-    internal func claim_transfer_sign_refunds_v2<Result>(
-        request: GRPCCore.ClientRequest<Spark_ClaimTransferSignRefundsRequest>,
-        options: GRPCCore.CallOptions = .defaults,
-        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_ClaimTransferSignRefundsResponse>) async throws -> Result = { response in
-            try response.message
-        }
-    ) async throws -> Result where Result: Sendable {
-        try await self.claim_transfer_sign_refunds_v2(
-            request: request,
-            serializer: GRPCProtobuf.ProtobufSerializer<Spark_ClaimTransferSignRefundsRequest>(),
-            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_ClaimTransferSignRefundsResponse>(),
-            options: options,
-            onResponse: handleResponse
-        )
-    }
-
-    /// Call the "finalize_node_signatures_v2" method.
-    ///
-    /// - Parameters:
-    ///   - request: A request containing a single `Spark_FinalizeNodeSignaturesRequest` message.
-    ///   - options: Options to apply to this RPC.
-    ///   - handleResponse: A closure which handles the response, the result of which is
-    ///       returned to the caller. Returning from the closure will cancel the RPC if it
-    ///       hasn't already finished.
-    /// - Returns: The result of `handleResponse`.
-    internal func finalize_node_signatures_v2<Result>(
-        request: GRPCCore.ClientRequest<Spark_FinalizeNodeSignaturesRequest>,
-        options: GRPCCore.CallOptions = .defaults,
-        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_FinalizeNodeSignaturesResponse>) async throws -> Result = { response in
-            try response.message
-        }
-    ) async throws -> Result where Result: Sendable {
-        try await self.finalize_node_signatures_v2(
-            request: request,
-            serializer: GRPCProtobuf.ProtobufSerializer<Spark_FinalizeNodeSignaturesRequest>(),
-            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_FinalizeNodeSignaturesResponse>(),
-            options: options,
-            onResponse: handleResponse
-        )
-    }
-
-    /// Call the "initiate_preimage_swap_v2" method.
-    ///
-    /// - Parameters:
-    ///   - request: A request containing a single `Spark_InitiatePreimageSwapRequest` message.
-    ///   - options: Options to apply to this RPC.
-    ///   - handleResponse: A closure which handles the response, the result of which is
-    ///       returned to the caller. Returning from the closure will cancel the RPC if it
-    ///       hasn't already finished.
-    /// - Returns: The result of `handleResponse`.
-    internal func initiate_preimage_swap_v2<Result>(
-        request: GRPCCore.ClientRequest<Spark_InitiatePreimageSwapRequest>,
-        options: GRPCCore.CallOptions = .defaults,
-        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_InitiatePreimageSwapResponse>) async throws -> Result = { response in
-            try response.message
-        }
-    ) async throws -> Result where Result: Sendable {
-        try await self.initiate_preimage_swap_v2(
-            request: request,
-            serializer: GRPCProtobuf.ProtobufSerializer<Spark_InitiatePreimageSwapRequest>(),
-            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_InitiatePreimageSwapResponse>(),
             options: options,
             onResponse: handleResponse
         )
@@ -8068,12 +7322,6 @@ extension Spark_SparkService.ClientProtocol {
     }
 
     /// Call the "start_transfer_mpc" method.
-    ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Initiates a transfer whose sender is a multiparty (user-side MPC)
-    /// > group. The receiver may be any Spark user: everything receiver-facing
-    /// > is byte-identical to a single-party send.
     ///
     /// - Parameters:
     ///   - request: A request containing a single `Spark_StartTransferMpcRequest` message.
@@ -8200,12 +7448,6 @@ extension Spark_SparkService.ClientProtocol {
 
     /// Call the "initiate_swap_primary_transfer" method.
     ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Inititiates a primary transfer in a Swap V3 protocol. The sender submits the
-    /// > transfer package, but the SOs will not tweak the keys at this stage of the flow.
-    /// > It will be done later, when the SSP initiates a counter swap.
-    ///
     /// - Parameters:
     ///   - request: A request containing a single `Spark_InitiateSwapPrimaryTransferRequest` message.
     ///   - options: Options to apply to this RPC.
@@ -8280,13 +7522,6 @@ extension Spark_SparkService.ClientProtocol {
     }
 
     /// Call the "create_delegation_grant" method.
-    ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Spark Pull: delegated spending via parallel key decomposition. An owner
-    /// > installs a second key decomposition (delegate share + SE2 keyshare)
-    /// > alongside the primary one, bounded by an owner-signed grant the SO
-    /// > federation enforces at signing time.
     ///
     /// - Parameters:
     ///   - request: A request containing a single `Spark_CreateDelegationGrantRequest` message.
@@ -8388,11 +7623,6 @@ extension Spark_SparkService.ClientProtocol {
 
     /// Call the "add_delegation_spender" method.
     ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Owner-signed addition / removal of an authorized spender on an existing
-    /// > grant's delegate path. No new key material — a metering record only.
-    ///
     /// - Parameters:
     ///   - request: A request containing a single `Spark_AddDelegationSpenderRequest` message.
     ///   - options: Options to apply to this RPC.
@@ -8440,6 +7670,156 @@ extension Spark_SparkService.ClientProtocol {
             onResponse: handleResponse
         )
     }
+
+    /// Call the "register_receive_identity" method.
+    ///
+    /// - Parameters:
+    ///   - request: A request containing a single `Spark_RegisterReceiveIdentityRequest` message.
+    ///   - options: Options to apply to this RPC.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func register_receive_identity<Result>(
+        request: GRPCCore.ClientRequest<Spark_RegisterReceiveIdentityRequest>,
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_RegisterReceiveIdentityResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        try await self.register_receive_identity(
+            request: request,
+            serializer: GRPCProtobuf.ProtobufSerializer<Spark_RegisterReceiveIdentityRequest>(),
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_RegisterReceiveIdentityResponse>(),
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "query_receive_identity" method.
+    ///
+    /// - Parameters:
+    ///   - request: A request containing a single `Spark_QueryReceiveIdentityRequest` message.
+    ///   - options: Options to apply to this RPC.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func query_receive_identity<Result>(
+        request: GRPCCore.ClientRequest<Spark_QueryReceiveIdentityRequest>,
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_QueryReceiveIdentityResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        try await self.query_receive_identity(
+            request: request,
+            serializer: GRPCProtobuf.ProtobufSerializer<Spark_QueryReceiveIdentityRequest>(),
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_QueryReceiveIdentityResponse>(),
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "request_receive_decryption" method.
+    ///
+    /// - Parameters:
+    ///   - request: A request containing a single `Spark_RequestReceiveDecryptionRequest` message.
+    ///   - options: Options to apply to this RPC.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func request_receive_decryption<Result>(
+        request: GRPCCore.ClientRequest<Spark_RequestReceiveDecryptionRequest>,
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_RequestReceiveDecryptionResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        try await self.request_receive_decryption(
+            request: request,
+            serializer: GRPCProtobuf.ProtobufSerializer<Spark_RequestReceiveDecryptionRequest>(),
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_RequestReceiveDecryptionResponse>(),
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "query_delegated_landings" method.
+    ///
+    /// - Parameters:
+    ///   - request: A request containing a single `Spark_QueryDelegatedLandingsRequest` message.
+    ///   - options: Options to apply to this RPC.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func query_delegated_landings<Result>(
+        request: GRPCCore.ClientRequest<Spark_QueryDelegatedLandingsRequest>,
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_QueryDelegatedLandingsResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        try await self.query_delegated_landings(
+            request: request,
+            serializer: GRPCProtobuf.ProtobufSerializer<Spark_QueryDelegatedLandingsRequest>(),
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_QueryDelegatedLandingsResponse>(),
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "query_delegated_grant" method.
+    ///
+    /// - Parameters:
+    ///   - request: A request containing a single `Spark_QueryDelegatedGrantRequest` message.
+    ///   - options: Options to apply to this RPC.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func query_delegated_grant<Result>(
+        request: GRPCCore.ClientRequest<Spark_QueryDelegatedGrantRequest>,
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_QueryDelegatedGrantResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        try await self.query_delegated_grant(
+            request: request,
+            serializer: GRPCProtobuf.ProtobufSerializer<Spark_QueryDelegatedGrantRequest>(),
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_QueryDelegatedGrantResponse>(),
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "query_delegated_send_outcome" method.
+    ///
+    /// - Parameters:
+    ///   - request: A request containing a single `Spark_QueryDelegatedSendOutcomeRequest` message.
+    ///   - options: Options to apply to this RPC.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func query_delegated_send_outcome<Result>(
+        request: GRPCCore.ClientRequest<Spark_QueryDelegatedSendOutcomeRequest>,
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_QueryDelegatedSendOutcomeResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        try await self.query_delegated_send_outcome(
+            request: request,
+            serializer: GRPCProtobuf.ProtobufSerializer<Spark_QueryDelegatedSendOutcomeRequest>(),
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Spark_QueryDelegatedSendOutcomeResponse>(),
+            options: options,
+            onResponse: handleResponse
+        )
+    }
 }
 
 // Helpers providing sugared APIs for 'ClientProtocol' methods.
@@ -8476,10 +7856,6 @@ extension Spark_SparkService.ClientProtocol {
 
     /// Call the "generate_static_deposit_address" method.
     ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Generates a new static deposit address of the user or returns the existing one for the specified network.
-    ///
     /// - Parameters:
     ///   - message: request message to send.
     ///   - metadata: Additional metadata to send, defaults to empty.
@@ -8509,10 +7885,6 @@ extension Spark_SparkService.ClientProtocol {
 
     /// Call the "rotate_static_deposit_address" method.
     ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Archives the current default static deposit address and generates a new one for the user.
-    ///
     /// - Parameters:
     ///   - message: request message to send.
     ///   - metadata: Additional metadata to send, defaults to empty.
@@ -8540,40 +7912,7 @@ extension Spark_SparkService.ClientProtocol {
         )
     }
 
-    /// Call the "start_deposit_tree_creation" method.
-    ///
-    /// - Parameters:
-    ///   - message: request message to send.
-    ///   - metadata: Additional metadata to send, defaults to empty.
-    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
-    ///   - handleResponse: A closure which handles the response, the result of which is
-    ///       returned to the caller. Returning from the closure will cancel the RPC if it
-    ///       hasn't already finished.
-    /// - Returns: The result of `handleResponse`.
-    internal func start_deposit_tree_creation<Result>(
-        _ message: Spark_StartDepositTreeCreationRequest,
-        metadata: GRPCCore.Metadata = [:],
-        options: GRPCCore.CallOptions = .defaults,
-        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_StartDepositTreeCreationResponse>) async throws -> Result = { response in
-            try response.message
-        }
-    ) async throws -> Result where Result: Sendable {
-        let request = GRPCCore.ClientRequest<Spark_StartDepositTreeCreationRequest>(
-            message: message,
-            metadata: metadata
-        )
-        return try await self.start_deposit_tree_creation(
-            request: request,
-            options: options,
-            onResponse: handleResponse
-        )
-    }
-
     /// Call the "finalize_deposit_tree_creation" method.
-    ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Creates a deposit tree with the commitments from get_signing_commitments, after they are signed. Fails if the tree already exists.
     ///
     /// - Parameters:
     ///   - message: request message to send.
@@ -8596,35 +7935,6 @@ extension Spark_SparkService.ClientProtocol {
             metadata: metadata
         )
         return try await self.finalize_deposit_tree_creation(
-            request: request,
-            options: options,
-            onResponse: handleResponse
-        )
-    }
-
-    /// Call the "finalize_transfer_with_transfer_package" method.
-    ///
-    /// - Parameters:
-    ///   - message: request message to send.
-    ///   - metadata: Additional metadata to send, defaults to empty.
-    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
-    ///   - handleResponse: A closure which handles the response, the result of which is
-    ///       returned to the caller. Returning from the closure will cancel the RPC if it
-    ///       hasn't already finished.
-    /// - Returns: The result of `handleResponse`.
-    internal func finalize_transfer_with_transfer_package<Result>(
-        _ message: Spark_FinalizeTransferWithTransferPackageRequest,
-        metadata: GRPCCore.Metadata = [:],
-        options: GRPCCore.CallOptions = .defaults,
-        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_FinalizeTransferResponse>) async throws -> Result = { response in
-            try response.message
-        }
-    ) async throws -> Result where Result: Sendable {
-        let request = GRPCCore.ClientRequest<Spark_FinalizeTransferWithTransferPackageRequest>(
-            message: message,
-            metadata: metadata
-        )
-        return try await self.finalize_transfer_with_transfer_package(
             request: request,
             options: options,
             onResponse: handleResponse
@@ -8718,64 +8028,6 @@ extension Spark_SparkService.ClientProtocol {
         )
     }
 
-    /// Call the "claim_transfer_tweak_keys" method.
-    ///
-    /// - Parameters:
-    ///   - message: request message to send.
-    ///   - metadata: Additional metadata to send, defaults to empty.
-    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
-    ///   - handleResponse: A closure which handles the response, the result of which is
-    ///       returned to the caller. Returning from the closure will cancel the RPC if it
-    ///       hasn't already finished.
-    /// - Returns: The result of `handleResponse`.
-    internal func claim_transfer_tweak_keys<Result>(
-        _ message: Spark_ClaimTransferTweakKeysRequest,
-        metadata: GRPCCore.Metadata = [:],
-        options: GRPCCore.CallOptions = .defaults,
-        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SwiftProtobuf.Google_Protobuf_Empty>) async throws -> Result = { response in
-            try response.message
-        }
-    ) async throws -> Result where Result: Sendable {
-        let request = GRPCCore.ClientRequest<Spark_ClaimTransferTweakKeysRequest>(
-            message: message,
-            metadata: metadata
-        )
-        return try await self.claim_transfer_tweak_keys(
-            request: request,
-            options: options,
-            onResponse: handleResponse
-        )
-    }
-
-    /// Call the "store_preimage_share" method.
-    ///
-    /// - Parameters:
-    ///   - message: request message to send.
-    ///   - metadata: Additional metadata to send, defaults to empty.
-    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
-    ///   - handleResponse: A closure which handles the response, the result of which is
-    ///       returned to the caller. Returning from the closure will cancel the RPC if it
-    ///       hasn't already finished.
-    /// - Returns: The result of `handleResponse`.
-    internal func store_preimage_share<Result>(
-        _ message: Spark_StorePreimageShareRequest,
-        metadata: GRPCCore.Metadata = [:],
-        options: GRPCCore.CallOptions = .defaults,
-        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SwiftProtobuf.Google_Protobuf_Empty>) async throws -> Result = { response in
-            try response.message
-        }
-    ) async throws -> Result where Result: Sendable {
-        let request = GRPCCore.ClientRequest<Spark_StorePreimageShareRequest>(
-            message: message,
-            metadata: metadata
-        )
-        return try await self.store_preimage_share(
-            request: request,
-            options: options,
-            onResponse: handleResponse
-        )
-    }
-
     /// Call the "store_preimage_share_v2" method.
     ///
     /// - Parameters:
@@ -8806,11 +8058,6 @@ extension Spark_SparkService.ClientProtocol {
     }
 
     /// Call the "get_signing_commitments" method.
-    ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Gets a specified number of signing commmitments for a set of nodes, which can be used as
-    /// > part of a transfer package.
     ///
     /// - Parameters:
     ///   - message: request message to send.
@@ -8870,10 +8117,6 @@ extension Spark_SparkService.ClientProtocol {
 
     /// Call the "query_preimage" method.
     ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Used to check if a user has provided the preimage for a HODL invoice in lightning receive flow.
-    ///
     /// - Parameters:
     ///   - message: request message to send.
     ///   - metadata: Additional metadata to send, defaults to empty.
@@ -8895,6 +8138,35 @@ extension Spark_SparkService.ClientProtocol {
             metadata: metadata
         )
         return try await self.query_preimage(
+            request: request,
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "query_transfer_preimage" method.
+    ///
+    /// - Parameters:
+    ///   - message: request message to send.
+    ///   - metadata: Additional metadata to send, defaults to empty.
+    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func query_transfer_preimage<Result>(
+        _ message: Spark_QueryTransferPreimageRequest,
+        metadata: GRPCCore.Metadata = [:],
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_QueryTransferPreimageResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        let request = GRPCCore.ClientRequest<Spark_QueryTransferPreimageRequest>(
+            message: message,
+            metadata: metadata
+        )
+        return try await self.query_transfer_preimage(
             request: request,
             options: options,
             onResponse: handleResponse
@@ -8931,14 +8203,6 @@ extension Spark_SparkService.ClientProtocol {
     }
 
     /// Call the "renew_leaf" method.
-    ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Resets the timelocks for a leaf's transactions. Can be used to reset the
-    /// > refund transaction timelock for a leaf (when the node transaction
-    /// > timelock is still > 300) or reset the node and refund transaction
-    /// > timelock. Returns an error if a leaf is not yet eligible to renew the
-    /// > timelocks, see RenewLeafRequest for more details.
     ///
     /// - Parameters:
     ///   - message: request message to send.
@@ -9141,13 +8405,6 @@ extension Spark_SparkService.ClientProtocol {
 
     /// Call the "initiate_static_deposit_utxo_refund" method.
     ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Signs the provided refund transaction which spends the UTXO from a static
-    /// > deposit address. If successful, the UTXO will no longer be available to claim on
-    /// > the Spark network, and the refund transaction must be broadcasted on L1 to claim
-    /// > the funds. Returns an error if the UTXO has already been claimed.
-    ///
     /// - Parameters:
     ///   - message: request message to send.
     ///   - metadata: Additional metadata to send, defaults to empty.
@@ -9175,47 +8432,7 @@ extension Spark_SparkService.ClientProtocol {
         )
     }
 
-    /// Call the "exit_single_node_trees" method.
-    ///
-    /// - Parameters:
-    ///   - message: request message to send.
-    ///   - metadata: Additional metadata to send, defaults to empty.
-    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
-    ///   - handleResponse: A closure which handles the response, the result of which is
-    ///       returned to the caller. Returning from the closure will cancel the RPC if it
-    ///       hasn't already finished.
-    /// - Returns: The result of `handleResponse`.
-    internal func exit_single_node_trees<Result>(
-        _ message: Spark_ExitSingleNodeTreesRequest,
-        metadata: GRPCCore.Metadata = [:],
-        options: GRPCCore.CallOptions = .defaults,
-        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_ExitSingleNodeTreesResponse>) async throws -> Result = { response in
-            try response.message
-        }
-    ) async throws -> Result where Result: Sendable {
-        let request = GRPCCore.ClientRequest<Spark_ExitSingleNodeTreesRequest>(
-            message: message,
-            metadata: metadata
-        )
-        return try await self.exit_single_node_trees(
-            request: request,
-            options: options,
-            onResponse: handleResponse
-        )
-    }
-
     /// Call the "recover_watchtower_exited_leaf" method.
-    ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Co-signs a transaction spending the on-chain output a watchtower exit left
-    /// > behind, for a leaf whose own exit path that exit destroyed. The caller
-    /// > supplies the transaction and aggregates the SE's FROST shares with its own
-    /// > to broadcast on L1. The leaf becomes WATCHTOWER_EXIT_RECOVERED in the same
-    /// > operation, so its value cannot also move off-chain.
-    /// > 
-    /// > Calling again re-signs a new transaction, to raise the fee say; every such
-    /// > transaction spends the same output, so at most one can confirm.
     ///
     /// - Parameters:
     ///   - message: request message to send.
@@ -9246,11 +8463,6 @@ extension Spark_SparkService.ClientProtocol {
 
     /// Call the "cooperative_exit_v2" method.
     ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > The following endpoints enforce inclusion of Direct Transactions used
-    /// > for unilateral exits
-    ///
     /// - Parameters:
     ///   - message: request message to send.
     ///   - metadata: Additional metadata to send, defaults to empty.
@@ -9272,93 +8484,6 @@ extension Spark_SparkService.ClientProtocol {
             metadata: metadata
         )
         return try await self.cooperative_exit_v2(
-            request: request,
-            options: options,
-            onResponse: handleResponse
-        )
-    }
-
-    /// Call the "claim_transfer_sign_refunds_v2" method.
-    ///
-    /// - Parameters:
-    ///   - message: request message to send.
-    ///   - metadata: Additional metadata to send, defaults to empty.
-    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
-    ///   - handleResponse: A closure which handles the response, the result of which is
-    ///       returned to the caller. Returning from the closure will cancel the RPC if it
-    ///       hasn't already finished.
-    /// - Returns: The result of `handleResponse`.
-    internal func claim_transfer_sign_refunds_v2<Result>(
-        _ message: Spark_ClaimTransferSignRefundsRequest,
-        metadata: GRPCCore.Metadata = [:],
-        options: GRPCCore.CallOptions = .defaults,
-        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_ClaimTransferSignRefundsResponse>) async throws -> Result = { response in
-            try response.message
-        }
-    ) async throws -> Result where Result: Sendable {
-        let request = GRPCCore.ClientRequest<Spark_ClaimTransferSignRefundsRequest>(
-            message: message,
-            metadata: metadata
-        )
-        return try await self.claim_transfer_sign_refunds_v2(
-            request: request,
-            options: options,
-            onResponse: handleResponse
-        )
-    }
-
-    /// Call the "finalize_node_signatures_v2" method.
-    ///
-    /// - Parameters:
-    ///   - message: request message to send.
-    ///   - metadata: Additional metadata to send, defaults to empty.
-    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
-    ///   - handleResponse: A closure which handles the response, the result of which is
-    ///       returned to the caller. Returning from the closure will cancel the RPC if it
-    ///       hasn't already finished.
-    /// - Returns: The result of `handleResponse`.
-    internal func finalize_node_signatures_v2<Result>(
-        _ message: Spark_FinalizeNodeSignaturesRequest,
-        metadata: GRPCCore.Metadata = [:],
-        options: GRPCCore.CallOptions = .defaults,
-        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_FinalizeNodeSignaturesResponse>) async throws -> Result = { response in
-            try response.message
-        }
-    ) async throws -> Result where Result: Sendable {
-        let request = GRPCCore.ClientRequest<Spark_FinalizeNodeSignaturesRequest>(
-            message: message,
-            metadata: metadata
-        )
-        return try await self.finalize_node_signatures_v2(
-            request: request,
-            options: options,
-            onResponse: handleResponse
-        )
-    }
-
-    /// Call the "initiate_preimage_swap_v2" method.
-    ///
-    /// - Parameters:
-    ///   - message: request message to send.
-    ///   - metadata: Additional metadata to send, defaults to empty.
-    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
-    ///   - handleResponse: A closure which handles the response, the result of which is
-    ///       returned to the caller. Returning from the closure will cancel the RPC if it
-    ///       hasn't already finished.
-    /// - Returns: The result of `handleResponse`.
-    internal func initiate_preimage_swap_v2<Result>(
-        _ message: Spark_InitiatePreimageSwapRequest,
-        metadata: GRPCCore.Metadata = [:],
-        options: GRPCCore.CallOptions = .defaults,
-        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_InitiatePreimageSwapResponse>) async throws -> Result = { response in
-            try response.message
-        }
-    ) async throws -> Result where Result: Sendable {
-        let request = GRPCCore.ClientRequest<Spark_InitiatePreimageSwapRequest>(
-            message: message,
-            metadata: metadata
-        )
-        return try await self.initiate_preimage_swap_v2(
             request: request,
             options: options,
             onResponse: handleResponse
@@ -9482,12 +8607,6 @@ extension Spark_SparkService.ClientProtocol {
     }
 
     /// Call the "start_transfer_mpc" method.
-    ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Initiates a transfer whose sender is a multiparty (user-side MPC)
-    /// > group. The receiver may be any Spark user: everything receiver-facing
-    /// > is byte-identical to a single-party send.
     ///
     /// - Parameters:
     ///   - message: request message to send.
@@ -9634,12 +8753,6 @@ extension Spark_SparkService.ClientProtocol {
 
     /// Call the "initiate_swap_primary_transfer" method.
     ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Inititiates a primary transfer in a Swap V3 protocol. The sender submits the
-    /// > transfer package, but the SOs will not tweak the keys at this stage of the flow.
-    /// > It will be done later, when the SSP initiates a counter swap.
-    ///
     /// - Parameters:
     ///   - message: request message to send.
     ///   - metadata: Additional metadata to send, defaults to empty.
@@ -9726,13 +8839,6 @@ extension Spark_SparkService.ClientProtocol {
     }
 
     /// Call the "create_delegation_grant" method.
-    ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Spark Pull: delegated spending via parallel key decomposition. An owner
-    /// > installs a second key decomposition (delegate share + SE2 keyshare)
-    /// > alongside the primary one, bounded by an owner-signed grant the SO
-    /// > federation enforces at signing time.
     ///
     /// - Parameters:
     ///   - message: request message to send.
@@ -9850,11 +8956,6 @@ extension Spark_SparkService.ClientProtocol {
 
     /// Call the "add_delegation_spender" method.
     ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Owner-signed addition / removal of an authorized spender on an existing
-    /// > grant's delegate path. No new key material — a metering record only.
-    ///
     /// - Parameters:
     ///   - message: request message to send.
     ///   - metadata: Additional metadata to send, defaults to empty.
@@ -9905,6 +9006,180 @@ extension Spark_SparkService.ClientProtocol {
             metadata: metadata
         )
         return try await self.revoke_delegation_spender(
+            request: request,
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "register_receive_identity" method.
+    ///
+    /// - Parameters:
+    ///   - message: request message to send.
+    ///   - metadata: Additional metadata to send, defaults to empty.
+    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func register_receive_identity<Result>(
+        _ message: Spark_RegisterReceiveIdentityRequest,
+        metadata: GRPCCore.Metadata = [:],
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_RegisterReceiveIdentityResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        let request = GRPCCore.ClientRequest<Spark_RegisterReceiveIdentityRequest>(
+            message: message,
+            metadata: metadata
+        )
+        return try await self.register_receive_identity(
+            request: request,
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "query_receive_identity" method.
+    ///
+    /// - Parameters:
+    ///   - message: request message to send.
+    ///   - metadata: Additional metadata to send, defaults to empty.
+    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func query_receive_identity<Result>(
+        _ message: Spark_QueryReceiveIdentityRequest,
+        metadata: GRPCCore.Metadata = [:],
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_QueryReceiveIdentityResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        let request = GRPCCore.ClientRequest<Spark_QueryReceiveIdentityRequest>(
+            message: message,
+            metadata: metadata
+        )
+        return try await self.query_receive_identity(
+            request: request,
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "request_receive_decryption" method.
+    ///
+    /// - Parameters:
+    ///   - message: request message to send.
+    ///   - metadata: Additional metadata to send, defaults to empty.
+    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func request_receive_decryption<Result>(
+        _ message: Spark_RequestReceiveDecryptionRequest,
+        metadata: GRPCCore.Metadata = [:],
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_RequestReceiveDecryptionResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        let request = GRPCCore.ClientRequest<Spark_RequestReceiveDecryptionRequest>(
+            message: message,
+            metadata: metadata
+        )
+        return try await self.request_receive_decryption(
+            request: request,
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "query_delegated_landings" method.
+    ///
+    /// - Parameters:
+    ///   - message: request message to send.
+    ///   - metadata: Additional metadata to send, defaults to empty.
+    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func query_delegated_landings<Result>(
+        _ message: Spark_QueryDelegatedLandingsRequest,
+        metadata: GRPCCore.Metadata = [:],
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_QueryDelegatedLandingsResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        let request = GRPCCore.ClientRequest<Spark_QueryDelegatedLandingsRequest>(
+            message: message,
+            metadata: metadata
+        )
+        return try await self.query_delegated_landings(
+            request: request,
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "query_delegated_grant" method.
+    ///
+    /// - Parameters:
+    ///   - message: request message to send.
+    ///   - metadata: Additional metadata to send, defaults to empty.
+    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func query_delegated_grant<Result>(
+        _ message: Spark_QueryDelegatedGrantRequest,
+        metadata: GRPCCore.Metadata = [:],
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_QueryDelegatedGrantResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        let request = GRPCCore.ClientRequest<Spark_QueryDelegatedGrantRequest>(
+            message: message,
+            metadata: metadata
+        )
+        return try await self.query_delegated_grant(
+            request: request,
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "query_delegated_send_outcome" method.
+    ///
+    /// - Parameters:
+    ///   - message: request message to send.
+    ///   - metadata: Additional metadata to send, defaults to empty.
+    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func query_delegated_send_outcome<Result>(
+        _ message: Spark_QueryDelegatedSendOutcomeRequest,
+        metadata: GRPCCore.Metadata = [:],
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Spark_QueryDelegatedSendOutcomeResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        let request = GRPCCore.ClientRequest<Spark_QueryDelegatedSendOutcomeRequest>(
+            message: message,
+            metadata: metadata
+        )
+        return try await self.query_delegated_send_outcome(
             request: request,
             options: options,
             onResponse: handleResponse

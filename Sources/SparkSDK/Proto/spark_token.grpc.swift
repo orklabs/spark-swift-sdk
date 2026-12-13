@@ -20,30 +20,6 @@ internal enum SparkToken_SparkTokenService: Sendable {
     internal static let descriptor = GRPCCore.ServiceDescriptor(fullyQualifiedService: "spark_token.SparkTokenService")
     /// Namespace for method metadata.
     internal enum Method: Sendable {
-        /// Namespace for "start_transaction" metadata.
-        internal enum start_transaction: Sendable {
-            /// Request type for "start_transaction".
-            internal typealias Input = SparkToken_StartTransactionRequest
-            /// Response type for "start_transaction".
-            internal typealias Output = SparkToken_StartTransactionResponse
-            /// Descriptor for "start_transaction".
-            internal static let descriptor = GRPCCore.MethodDescriptor(
-                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "spark_token.SparkTokenService"),
-                method: "start_transaction"
-            )
-        }
-        /// Namespace for "commit_transaction" metadata.
-        internal enum commit_transaction: Sendable {
-            /// Request type for "commit_transaction".
-            internal typealias Input = SparkToken_CommitTransactionRequest
-            /// Response type for "commit_transaction".
-            internal typealias Output = SparkToken_CommitTransactionResponse
-            /// Descriptor for "commit_transaction".
-            internal static let descriptor = GRPCCore.MethodDescriptor(
-                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "spark_token.SparkTokenService"),
-                method: "commit_transaction"
-            )
-        }
         /// Namespace for "query_token_metadata" metadata.
         internal enum query_token_metadata: Sendable {
             /// Request type for "query_token_metadata".
@@ -142,8 +118,6 @@ internal enum SparkToken_SparkTokenService: Sendable {
         }
         /// Descriptors for all methods in the "spark_token.SparkTokenService" service.
         internal static let descriptors: [GRPCCore.MethodDescriptor] = [
-            start_transaction.descriptor,
-            commit_transaction.descriptor,
             query_token_metadata.descriptor,
             query_token_transactions.descriptor,
             query_token_outputs.descriptor,
@@ -177,44 +151,6 @@ extension SparkToken_SparkTokenService {
     /// Where possible, prefer using the stricter, less-verbose ``ServiceProtocol``
     /// or ``SimpleServiceProtocol`` instead.
     internal protocol StreamingServiceProtocol: GRPCCore.RegistrableRPCService {
-        /// Handle the "start_transaction" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Start process to create final token transaction with all inputs required
-        /// > from user and SOs (including revocation secret commitment)
-        ///
-        /// - Parameters:
-        ///   - request: A streaming request of `SparkToken_StartTransactionRequest` messages.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A streaming response of `SparkToken_StartTransactionResponse` messages.
-        func start_transaction(
-            request: GRPCCore.StreamingServerRequest<SparkToken_StartTransactionRequest>,
-            context: GRPCCore.ServerContext
-        ) async throws -> GRPCCore.StreamingServerResponse<SparkToken_StartTransactionResponse>
-
-        /// Handle the "commit_transaction" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Complete the transaction and commit it with all SOs. This will be
-        /// > coordinated by one SO.
-        ///
-        /// - Parameters:
-        ///   - request: A streaming request of `SparkToken_CommitTransactionRequest` messages.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A streaming response of `SparkToken_CommitTransactionResponse` messages.
-        func commit_transaction(
-            request: GRPCCore.StreamingServerRequest<SparkToken_CommitTransactionRequest>,
-            context: GRPCCore.ServerContext
-        ) async throws -> GRPCCore.StreamingServerResponse<SparkToken_CommitTransactionResponse>
-
         /// Handle the "query_token_metadata" method.
         ///
         /// - Parameters:
@@ -273,10 +209,6 @@ extension SparkToken_SparkTokenService {
 
         /// Handle the "broadcast_transaction" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Replaces start_transaction and commit_transaction in single phase transaction flow.
-        ///
         /// - Parameters:
         ///   - request: A streaming request of `SparkToken_BroadcastTransactionRequest` messages.
         ///   - context: Context providing information about the RPC.
@@ -291,11 +223,6 @@ extension SparkToken_SparkTokenService {
 
         /// Handle the "create_token_allowance" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Install an owner-signed spending allowance granting a spender bounded
-        /// > authority over the owner's token outputs. Coordinated across all SOs.
-        ///
         /// - Parameters:
         ///   - request: A streaming request of `SparkToken_CreateTokenAllowanceRequest` messages.
         ///   - context: Context providing information about the RPC.
@@ -309,10 +236,6 @@ extension SparkToken_SparkTokenService {
         ) async throws -> GRPCCore.StreamingServerResponse<SparkToken_CreateTokenAllowanceResponse>
 
         /// Handle the "revoke_token_allowance" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Tombstone an existing allowance so no further delegated spends succeed.
         ///
         /// - Parameters:
         ///   - request: A streaming request of `SparkToken_RevokeTokenAllowanceRequest` messages.
@@ -349,44 +272,6 @@ extension SparkToken_SparkTokenService {
     /// the ``SimpleServiceProtocol``. If you need fine grained control over your RPCs then
     /// use ``StreamingServiceProtocol``.
     internal protocol ServiceProtocol: SparkToken_SparkTokenService.StreamingServiceProtocol {
-        /// Handle the "start_transaction" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Start process to create final token transaction with all inputs required
-        /// > from user and SOs (including revocation secret commitment)
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `SparkToken_StartTransactionRequest` message.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A response containing a single `SparkToken_StartTransactionResponse` message.
-        func start_transaction(
-            request: GRPCCore.ServerRequest<SparkToken_StartTransactionRequest>,
-            context: GRPCCore.ServerContext
-        ) async throws -> GRPCCore.ServerResponse<SparkToken_StartTransactionResponse>
-
-        /// Handle the "commit_transaction" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Complete the transaction and commit it with all SOs. This will be
-        /// > coordinated by one SO.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `SparkToken_CommitTransactionRequest` message.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A response containing a single `SparkToken_CommitTransactionResponse` message.
-        func commit_transaction(
-            request: GRPCCore.ServerRequest<SparkToken_CommitTransactionRequest>,
-            context: GRPCCore.ServerContext
-        ) async throws -> GRPCCore.ServerResponse<SparkToken_CommitTransactionResponse>
-
         /// Handle the "query_token_metadata" method.
         ///
         /// - Parameters:
@@ -445,10 +330,6 @@ extension SparkToken_SparkTokenService {
 
         /// Handle the "broadcast_transaction" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Replaces start_transaction and commit_transaction in single phase transaction flow.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `SparkToken_BroadcastTransactionRequest` message.
         ///   - context: Context providing information about the RPC.
@@ -463,11 +344,6 @@ extension SparkToken_SparkTokenService {
 
         /// Handle the "create_token_allowance" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Install an owner-signed spending allowance granting a spender bounded
-        /// > authority over the owner's token outputs. Coordinated across all SOs.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `SparkToken_CreateTokenAllowanceRequest` message.
         ///   - context: Context providing information about the RPC.
@@ -481,10 +357,6 @@ extension SparkToken_SparkTokenService {
         ) async throws -> GRPCCore.ServerResponse<SparkToken_CreateTokenAllowanceResponse>
 
         /// Handle the "revoke_token_allowance" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Tombstone an existing allowance so no further delegated spends succeed.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `SparkToken_RevokeTokenAllowanceRequest` message.
@@ -519,44 +391,6 @@ extension SparkToken_SparkTokenService {
     /// doesn't provide access to request or response metadata. If you need access to these
     /// then use ``ServiceProtocol`` instead.
     internal protocol SimpleServiceProtocol: SparkToken_SparkTokenService.ServiceProtocol {
-        /// Handle the "start_transaction" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Start process to create final token transaction with all inputs required
-        /// > from user and SOs (including revocation secret commitment)
-        ///
-        /// - Parameters:
-        ///   - request: A `SparkToken_StartTransactionRequest` message.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A `SparkToken_StartTransactionResponse` to respond with.
-        func start_transaction(
-            request: SparkToken_StartTransactionRequest,
-            context: GRPCCore.ServerContext
-        ) async throws -> SparkToken_StartTransactionResponse
-
-        /// Handle the "commit_transaction" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Complete the transaction and commit it with all SOs. This will be
-        /// > coordinated by one SO.
-        ///
-        /// - Parameters:
-        ///   - request: A `SparkToken_CommitTransactionRequest` message.
-        ///   - context: Context providing information about the RPC.
-        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
-        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
-        ///     to an internal error.
-        /// - Returns: A `SparkToken_CommitTransactionResponse` to respond with.
-        func commit_transaction(
-            request: SparkToken_CommitTransactionRequest,
-            context: GRPCCore.ServerContext
-        ) async throws -> SparkToken_CommitTransactionResponse
-
         /// Handle the "query_token_metadata" method.
         ///
         /// - Parameters:
@@ -615,10 +449,6 @@ extension SparkToken_SparkTokenService {
 
         /// Handle the "broadcast_transaction" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Replaces start_transaction and commit_transaction in single phase transaction flow.
-        ///
         /// - Parameters:
         ///   - request: A `SparkToken_BroadcastTransactionRequest` message.
         ///   - context: Context providing information about the RPC.
@@ -633,11 +463,6 @@ extension SparkToken_SparkTokenService {
 
         /// Handle the "create_token_allowance" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Install an owner-signed spending allowance granting a spender bounded
-        /// > authority over the owner's token outputs. Coordinated across all SOs.
-        ///
         /// - Parameters:
         ///   - request: A `SparkToken_CreateTokenAllowanceRequest` message.
         ///   - context: Context providing information about the RPC.
@@ -651,10 +476,6 @@ extension SparkToken_SparkTokenService {
         ) async throws -> SparkToken_CreateTokenAllowanceResponse
 
         /// Handle the "revoke_token_allowance" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Tombstone an existing allowance so no further delegated spends succeed.
         ///
         /// - Parameters:
         ///   - request: A `SparkToken_RevokeTokenAllowanceRequest` message.
@@ -688,28 +509,6 @@ extension SparkToken_SparkTokenService {
 @available(macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
 extension SparkToken_SparkTokenService.StreamingServiceProtocol {
     internal func registerMethods<Transport>(with router: inout GRPCCore.RPCRouter<Transport>) where Transport: GRPCCore.ServerTransport {
-        router.registerHandler(
-            forMethod: SparkToken_SparkTokenService.Method.start_transaction.descriptor,
-            deserializer: GRPCProtobuf.ProtobufDeserializer<SparkToken_StartTransactionRequest>(),
-            serializer: GRPCProtobuf.ProtobufSerializer<SparkToken_StartTransactionResponse>(),
-            handler: { request, context in
-                try await self.start_transaction(
-                    request: request,
-                    context: context
-                )
-            }
-        )
-        router.registerHandler(
-            forMethod: SparkToken_SparkTokenService.Method.commit_transaction.descriptor,
-            deserializer: GRPCProtobuf.ProtobufDeserializer<SparkToken_CommitTransactionRequest>(),
-            serializer: GRPCProtobuf.ProtobufSerializer<SparkToken_CommitTransactionResponse>(),
-            handler: { request, context in
-                try await self.commit_transaction(
-                    request: request,
-                    context: context
-                )
-            }
-        )
         router.registerHandler(
             forMethod: SparkToken_SparkTokenService.Method.query_token_metadata.descriptor,
             deserializer: GRPCProtobuf.ProtobufDeserializer<SparkToken_QueryTokenMetadataRequest>(),
@@ -804,28 +603,6 @@ extension SparkToken_SparkTokenService.StreamingServiceProtocol {
 // Default implementation of streaming methods from 'StreamingServiceProtocol'.
 @available(macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
 extension SparkToken_SparkTokenService.ServiceProtocol {
-    internal func start_transaction(
-        request: GRPCCore.StreamingServerRequest<SparkToken_StartTransactionRequest>,
-        context: GRPCCore.ServerContext
-    ) async throws -> GRPCCore.StreamingServerResponse<SparkToken_StartTransactionResponse> {
-        let response = try await self.start_transaction(
-            request: GRPCCore.ServerRequest(stream: request),
-            context: context
-        )
-        return GRPCCore.StreamingServerResponse(single: response)
-    }
-
-    internal func commit_transaction(
-        request: GRPCCore.StreamingServerRequest<SparkToken_CommitTransactionRequest>,
-        context: GRPCCore.ServerContext
-    ) async throws -> GRPCCore.StreamingServerResponse<SparkToken_CommitTransactionResponse> {
-        let response = try await self.commit_transaction(
-            request: GRPCCore.ServerRequest(stream: request),
-            context: context
-        )
-        return GRPCCore.StreamingServerResponse(single: response)
-    }
-
     internal func query_token_metadata(
         request: GRPCCore.StreamingServerRequest<SparkToken_QueryTokenMetadataRequest>,
         context: GRPCCore.ServerContext
@@ -918,32 +695,6 @@ extension SparkToken_SparkTokenService.ServiceProtocol {
 // Default implementation of methods from 'ServiceProtocol'.
 @available(macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
 extension SparkToken_SparkTokenService.SimpleServiceProtocol {
-    internal func start_transaction(
-        request: GRPCCore.ServerRequest<SparkToken_StartTransactionRequest>,
-        context: GRPCCore.ServerContext
-    ) async throws -> GRPCCore.ServerResponse<SparkToken_StartTransactionResponse> {
-        return GRPCCore.ServerResponse<SparkToken_StartTransactionResponse>(
-            message: try await self.start_transaction(
-                request: request.message,
-                context: context
-            ),
-            metadata: [:]
-        )
-    }
-
-    internal func commit_transaction(
-        request: GRPCCore.ServerRequest<SparkToken_CommitTransactionRequest>,
-        context: GRPCCore.ServerContext
-    ) async throws -> GRPCCore.ServerResponse<SparkToken_CommitTransactionResponse> {
-        return GRPCCore.ServerResponse<SparkToken_CommitTransactionResponse>(
-            message: try await self.commit_transaction(
-                request: request.message,
-                context: context
-            ),
-            metadata: [:]
-        )
-    }
-
     internal func query_token_metadata(
         request: GRPCCore.ServerRequest<SparkToken_QueryTokenMetadataRequest>,
         context: GRPCCore.ServerContext
@@ -1058,54 +809,6 @@ extension SparkToken_SparkTokenService {
     /// You don't need to implement this protocol directly, use the generated
     /// implementation, ``Client``.
     internal protocol ClientProtocol: Sendable {
-        /// Call the "start_transaction" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Start process to create final token transaction with all inputs required
-        /// > from user and SOs (including revocation secret commitment)
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `SparkToken_StartTransactionRequest` message.
-        ///   - serializer: A serializer for `SparkToken_StartTransactionRequest` messages.
-        ///   - deserializer: A deserializer for `SparkToken_StartTransactionResponse` messages.
-        ///   - options: Options to apply to this RPC.
-        ///   - handleResponse: A closure which handles the response, the result of which is
-        ///       returned to the caller. Returning from the closure will cancel the RPC if it
-        ///       hasn't already finished.
-        /// - Returns: The result of `handleResponse`.
-        func start_transaction<Result>(
-            request: GRPCCore.ClientRequest<SparkToken_StartTransactionRequest>,
-            serializer: some GRPCCore.MessageSerializer<SparkToken_StartTransactionRequest>,
-            deserializer: some GRPCCore.MessageDeserializer<SparkToken_StartTransactionResponse>,
-            options: GRPCCore.CallOptions,
-            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SparkToken_StartTransactionResponse>) async throws -> Result
-        ) async throws -> Result where Result: Sendable
-
-        /// Call the "commit_transaction" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Complete the transaction and commit it with all SOs. This will be
-        /// > coordinated by one SO.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `SparkToken_CommitTransactionRequest` message.
-        ///   - serializer: A serializer for `SparkToken_CommitTransactionRequest` messages.
-        ///   - deserializer: A deserializer for `SparkToken_CommitTransactionResponse` messages.
-        ///   - options: Options to apply to this RPC.
-        ///   - handleResponse: A closure which handles the response, the result of which is
-        ///       returned to the caller. Returning from the closure will cancel the RPC if it
-        ///       hasn't already finished.
-        /// - Returns: The result of `handleResponse`.
-        func commit_transaction<Result>(
-            request: GRPCCore.ClientRequest<SparkToken_CommitTransactionRequest>,
-            serializer: some GRPCCore.MessageSerializer<SparkToken_CommitTransactionRequest>,
-            deserializer: some GRPCCore.MessageDeserializer<SparkToken_CommitTransactionResponse>,
-            options: GRPCCore.CallOptions,
-            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SparkToken_CommitTransactionResponse>) async throws -> Result
-        ) async throws -> Result where Result: Sendable
-
         /// Call the "query_token_metadata" method.
         ///
         /// - Parameters:
@@ -1184,10 +887,6 @@ extension SparkToken_SparkTokenService {
 
         /// Call the "broadcast_transaction" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Replaces start_transaction and commit_transaction in single phase transaction flow.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `SparkToken_BroadcastTransactionRequest` message.
         ///   - serializer: A serializer for `SparkToken_BroadcastTransactionRequest` messages.
@@ -1207,11 +906,6 @@ extension SparkToken_SparkTokenService {
 
         /// Call the "create_token_allowance" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Install an owner-signed spending allowance granting a spender bounded
-        /// > authority over the owner's token outputs. Coordinated across all SOs.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `SparkToken_CreateTokenAllowanceRequest` message.
         ///   - serializer: A serializer for `SparkToken_CreateTokenAllowanceRequest` messages.
@@ -1230,10 +924,6 @@ extension SparkToken_SparkTokenService {
         ) async throws -> Result where Result: Sendable
 
         /// Call the "revoke_token_allowance" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Tombstone an existing allowance so no further delegated spends succeed.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `SparkToken_RevokeTokenAllowanceRequest` message.
@@ -1286,76 +976,6 @@ extension SparkToken_SparkTokenService {
         ///   - client: A `GRPCCore.GRPCClient` providing a communication channel to the service.
         internal init(wrapping client: GRPCCore.GRPCClient<Transport>) {
             self.client = client
-        }
-
-        /// Call the "start_transaction" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Start process to create final token transaction with all inputs required
-        /// > from user and SOs (including revocation secret commitment)
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `SparkToken_StartTransactionRequest` message.
-        ///   - serializer: A serializer for `SparkToken_StartTransactionRequest` messages.
-        ///   - deserializer: A deserializer for `SparkToken_StartTransactionResponse` messages.
-        ///   - options: Options to apply to this RPC.
-        ///   - handleResponse: A closure which handles the response, the result of which is
-        ///       returned to the caller. Returning from the closure will cancel the RPC if it
-        ///       hasn't already finished.
-        /// - Returns: The result of `handleResponse`.
-        internal func start_transaction<Result>(
-            request: GRPCCore.ClientRequest<SparkToken_StartTransactionRequest>,
-            serializer: some GRPCCore.MessageSerializer<SparkToken_StartTransactionRequest>,
-            deserializer: some GRPCCore.MessageDeserializer<SparkToken_StartTransactionResponse>,
-            options: GRPCCore.CallOptions = .defaults,
-            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SparkToken_StartTransactionResponse>) async throws -> Result = { response in
-                try response.message
-            }
-        ) async throws -> Result where Result: Sendable {
-            try await self.client.unary(
-                request: request,
-                descriptor: SparkToken_SparkTokenService.Method.start_transaction.descriptor,
-                serializer: serializer,
-                deserializer: deserializer,
-                options: options,
-                onResponse: handleResponse
-            )
-        }
-
-        /// Call the "commit_transaction" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Complete the transaction and commit it with all SOs. This will be
-        /// > coordinated by one SO.
-        ///
-        /// - Parameters:
-        ///   - request: A request containing a single `SparkToken_CommitTransactionRequest` message.
-        ///   - serializer: A serializer for `SparkToken_CommitTransactionRequest` messages.
-        ///   - deserializer: A deserializer for `SparkToken_CommitTransactionResponse` messages.
-        ///   - options: Options to apply to this RPC.
-        ///   - handleResponse: A closure which handles the response, the result of which is
-        ///       returned to the caller. Returning from the closure will cancel the RPC if it
-        ///       hasn't already finished.
-        /// - Returns: The result of `handleResponse`.
-        internal func commit_transaction<Result>(
-            request: GRPCCore.ClientRequest<SparkToken_CommitTransactionRequest>,
-            serializer: some GRPCCore.MessageSerializer<SparkToken_CommitTransactionRequest>,
-            deserializer: some GRPCCore.MessageDeserializer<SparkToken_CommitTransactionResponse>,
-            options: GRPCCore.CallOptions = .defaults,
-            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SparkToken_CommitTransactionResponse>) async throws -> Result = { response in
-                try response.message
-            }
-        ) async throws -> Result where Result: Sendable {
-            try await self.client.unary(
-                request: request,
-                descriptor: SparkToken_SparkTokenService.Method.commit_transaction.descriptor,
-                serializer: serializer,
-                deserializer: deserializer,
-                options: options,
-                onResponse: handleResponse
-            )
         }
 
         /// Call the "query_token_metadata" method.
@@ -1480,10 +1100,6 @@ extension SparkToken_SparkTokenService {
 
         /// Call the "broadcast_transaction" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Replaces start_transaction and commit_transaction in single phase transaction flow.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `SparkToken_BroadcastTransactionRequest` message.
         ///   - serializer: A serializer for `SparkToken_BroadcastTransactionRequest` messages.
@@ -1514,11 +1130,6 @@ extension SparkToken_SparkTokenService {
 
         /// Call the "create_token_allowance" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Install an owner-signed spending allowance granting a spender bounded
-        /// > authority over the owner's token outputs. Coordinated across all SOs.
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `SparkToken_CreateTokenAllowanceRequest` message.
         ///   - serializer: A serializer for `SparkToken_CreateTokenAllowanceRequest` messages.
@@ -1548,10 +1159,6 @@ extension SparkToken_SparkTokenService {
         }
 
         /// Call the "revoke_token_allowance" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Tombstone an existing allowance so no further delegated spends succeed.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `SparkToken_RevokeTokenAllowanceRequest` message.
@@ -1616,66 +1223,6 @@ extension SparkToken_SparkTokenService {
 // Helpers providing default arguments to 'ClientProtocol' methods.
 @available(macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
 extension SparkToken_SparkTokenService.ClientProtocol {
-    /// Call the "start_transaction" method.
-    ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Start process to create final token transaction with all inputs required
-    /// > from user and SOs (including revocation secret commitment)
-    ///
-    /// - Parameters:
-    ///   - request: A request containing a single `SparkToken_StartTransactionRequest` message.
-    ///   - options: Options to apply to this RPC.
-    ///   - handleResponse: A closure which handles the response, the result of which is
-    ///       returned to the caller. Returning from the closure will cancel the RPC if it
-    ///       hasn't already finished.
-    /// - Returns: The result of `handleResponse`.
-    internal func start_transaction<Result>(
-        request: GRPCCore.ClientRequest<SparkToken_StartTransactionRequest>,
-        options: GRPCCore.CallOptions = .defaults,
-        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SparkToken_StartTransactionResponse>) async throws -> Result = { response in
-            try response.message
-        }
-    ) async throws -> Result where Result: Sendable {
-        try await self.start_transaction(
-            request: request,
-            serializer: GRPCProtobuf.ProtobufSerializer<SparkToken_StartTransactionRequest>(),
-            deserializer: GRPCProtobuf.ProtobufDeserializer<SparkToken_StartTransactionResponse>(),
-            options: options,
-            onResponse: handleResponse
-        )
-    }
-
-    /// Call the "commit_transaction" method.
-    ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Complete the transaction and commit it with all SOs. This will be
-    /// > coordinated by one SO.
-    ///
-    /// - Parameters:
-    ///   - request: A request containing a single `SparkToken_CommitTransactionRequest` message.
-    ///   - options: Options to apply to this RPC.
-    ///   - handleResponse: A closure which handles the response, the result of which is
-    ///       returned to the caller. Returning from the closure will cancel the RPC if it
-    ///       hasn't already finished.
-    /// - Returns: The result of `handleResponse`.
-    internal func commit_transaction<Result>(
-        request: GRPCCore.ClientRequest<SparkToken_CommitTransactionRequest>,
-        options: GRPCCore.CallOptions = .defaults,
-        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SparkToken_CommitTransactionResponse>) async throws -> Result = { response in
-            try response.message
-        }
-    ) async throws -> Result where Result: Sendable {
-        try await self.commit_transaction(
-            request: request,
-            serializer: GRPCProtobuf.ProtobufSerializer<SparkToken_CommitTransactionRequest>(),
-            deserializer: GRPCProtobuf.ProtobufDeserializer<SparkToken_CommitTransactionResponse>(),
-            options: options,
-            onResponse: handleResponse
-        )
-    }
-
     /// Call the "query_token_metadata" method.
     ///
     /// - Parameters:
@@ -1778,10 +1325,6 @@ extension SparkToken_SparkTokenService.ClientProtocol {
 
     /// Call the "broadcast_transaction" method.
     ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Replaces start_transaction and commit_transaction in single phase transaction flow.
-    ///
     /// - Parameters:
     ///   - request: A request containing a single `SparkToken_BroadcastTransactionRequest` message.
     ///   - options: Options to apply to this RPC.
@@ -1807,11 +1350,6 @@ extension SparkToken_SparkTokenService.ClientProtocol {
 
     /// Call the "create_token_allowance" method.
     ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Install an owner-signed spending allowance granting a spender bounded
-    /// > authority over the owner's token outputs. Coordinated across all SOs.
-    ///
     /// - Parameters:
     ///   - request: A request containing a single `SparkToken_CreateTokenAllowanceRequest` message.
     ///   - options: Options to apply to this RPC.
@@ -1836,10 +1374,6 @@ extension SparkToken_SparkTokenService.ClientProtocol {
     }
 
     /// Call the "revoke_token_allowance" method.
-    ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Tombstone an existing allowance so no further delegated spends succeed.
     ///
     /// - Parameters:
     ///   - request: A request containing a single `SparkToken_RevokeTokenAllowanceRequest` message.
@@ -1893,74 +1427,6 @@ extension SparkToken_SparkTokenService.ClientProtocol {
 // Helpers providing sugared APIs for 'ClientProtocol' methods.
 @available(macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
 extension SparkToken_SparkTokenService.ClientProtocol {
-    /// Call the "start_transaction" method.
-    ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Start process to create final token transaction with all inputs required
-    /// > from user and SOs (including revocation secret commitment)
-    ///
-    /// - Parameters:
-    ///   - message: request message to send.
-    ///   - metadata: Additional metadata to send, defaults to empty.
-    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
-    ///   - handleResponse: A closure which handles the response, the result of which is
-    ///       returned to the caller. Returning from the closure will cancel the RPC if it
-    ///       hasn't already finished.
-    /// - Returns: The result of `handleResponse`.
-    internal func start_transaction<Result>(
-        _ message: SparkToken_StartTransactionRequest,
-        metadata: GRPCCore.Metadata = [:],
-        options: GRPCCore.CallOptions = .defaults,
-        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SparkToken_StartTransactionResponse>) async throws -> Result = { response in
-            try response.message
-        }
-    ) async throws -> Result where Result: Sendable {
-        let request = GRPCCore.ClientRequest<SparkToken_StartTransactionRequest>(
-            message: message,
-            metadata: metadata
-        )
-        return try await self.start_transaction(
-            request: request,
-            options: options,
-            onResponse: handleResponse
-        )
-    }
-
-    /// Call the "commit_transaction" method.
-    ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Complete the transaction and commit it with all SOs. This will be
-    /// > coordinated by one SO.
-    ///
-    /// - Parameters:
-    ///   - message: request message to send.
-    ///   - metadata: Additional metadata to send, defaults to empty.
-    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
-    ///   - handleResponse: A closure which handles the response, the result of which is
-    ///       returned to the caller. Returning from the closure will cancel the RPC if it
-    ///       hasn't already finished.
-    /// - Returns: The result of `handleResponse`.
-    internal func commit_transaction<Result>(
-        _ message: SparkToken_CommitTransactionRequest,
-        metadata: GRPCCore.Metadata = [:],
-        options: GRPCCore.CallOptions = .defaults,
-        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SparkToken_CommitTransactionResponse>) async throws -> Result = { response in
-            try response.message
-        }
-    ) async throws -> Result where Result: Sendable {
-        let request = GRPCCore.ClientRequest<SparkToken_CommitTransactionRequest>(
-            message: message,
-            metadata: metadata
-        )
-        return try await self.commit_transaction(
-            request: request,
-            options: options,
-            onResponse: handleResponse
-        )
-    }
-
     /// Call the "query_token_metadata" method.
     ///
     /// - Parameters:
@@ -2079,10 +1545,6 @@ extension SparkToken_SparkTokenService.ClientProtocol {
 
     /// Call the "broadcast_transaction" method.
     ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Replaces start_transaction and commit_transaction in single phase transaction flow.
-    ///
     /// - Parameters:
     ///   - message: request message to send.
     ///   - metadata: Additional metadata to send, defaults to empty.
@@ -2112,11 +1574,6 @@ extension SparkToken_SparkTokenService.ClientProtocol {
 
     /// Call the "create_token_allowance" method.
     ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Install an owner-signed spending allowance granting a spender bounded
-    /// > authority over the owner's token outputs. Coordinated across all SOs.
-    ///
     /// - Parameters:
     ///   - message: request message to send.
     ///   - metadata: Additional metadata to send, defaults to empty.
@@ -2145,10 +1602,6 @@ extension SparkToken_SparkTokenService.ClientProtocol {
     }
 
     /// Call the "revoke_token_allowance" method.
-    ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Tombstone an existing allowance so no further delegated spends succeed.
     ///
     /// - Parameters:
     ///   - message: request message to send.

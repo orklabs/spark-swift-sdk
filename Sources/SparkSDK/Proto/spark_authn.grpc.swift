@@ -44,10 +44,23 @@ internal enum SparkAuthn_SparkAuthnService: Sendable {
                 method: "verify_challenge"
             )
         }
+        /// Namespace for "refresh_session" metadata.
+        internal enum refresh_session: Sendable {
+            /// Request type for "refresh_session".
+            internal typealias Input = SparkAuthn_RefreshSessionRequest
+            /// Response type for "refresh_session".
+            internal typealias Output = SparkAuthn_RefreshSessionResponse
+            /// Descriptor for "refresh_session".
+            internal static let descriptor = GRPCCore.MethodDescriptor(
+                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "spark_authn.SparkAuthnService"),
+                method: "refresh_session"
+            )
+        }
         /// Descriptors for all methods in the "spark_authn.SparkAuthnService" service.
         internal static let descriptors: [GRPCCore.MethodDescriptor] = [
             get_challenge.descriptor,
-            verify_challenge.descriptor
+            verify_challenge.descriptor,
+            refresh_session.descriptor
         ]
     }
 }
@@ -75,10 +88,6 @@ extension SparkAuthn_SparkAuthnService {
     internal protocol StreamingServiceProtocol: GRPCCore.RegistrableRPCService {
         /// Handle the "get_challenge" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Request a new authentication challenge for a public key
-        ///
         /// - Parameters:
         ///   - request: A streaming request of `SparkAuthn_GetChallengeRequest` messages.
         ///   - context: Context providing information about the RPC.
@@ -93,10 +102,6 @@ extension SparkAuthn_SparkAuthnService {
 
         /// Handle the "verify_challenge" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Verify a signed challenge and return a session token
-        ///
         /// - Parameters:
         ///   - request: A streaming request of `SparkAuthn_VerifyChallengeRequest` messages.
         ///   - context: Context providing information about the RPC.
@@ -108,6 +113,20 @@ extension SparkAuthn_SparkAuthnService {
             request: GRPCCore.StreamingServerRequest<SparkAuthn_VerifyChallengeRequest>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.StreamingServerResponse<SparkAuthn_VerifyChallengeResponse>
+
+        /// Handle the "refresh_session" method.
+        ///
+        /// - Parameters:
+        ///   - request: A streaming request of `SparkAuthn_RefreshSessionRequest` messages.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A streaming response of `SparkAuthn_RefreshSessionResponse` messages.
+        func refresh_session(
+            request: GRPCCore.StreamingServerRequest<SparkAuthn_RefreshSessionRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.StreamingServerResponse<SparkAuthn_RefreshSessionResponse>
     }
 
     /// Service protocol for the "spark_authn.SparkAuthnService" service.
@@ -119,10 +138,6 @@ extension SparkAuthn_SparkAuthnService {
     /// use ``StreamingServiceProtocol``.
     internal protocol ServiceProtocol: SparkAuthn_SparkAuthnService.StreamingServiceProtocol {
         /// Handle the "get_challenge" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Request a new authentication challenge for a public key
         ///
         /// - Parameters:
         ///   - request: A request containing a single `SparkAuthn_GetChallengeRequest` message.
@@ -138,10 +153,6 @@ extension SparkAuthn_SparkAuthnService {
 
         /// Handle the "verify_challenge" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Verify a signed challenge and return a session token
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `SparkAuthn_VerifyChallengeRequest` message.
         ///   - context: Context providing information about the RPC.
@@ -153,6 +164,20 @@ extension SparkAuthn_SparkAuthnService {
             request: GRPCCore.ServerRequest<SparkAuthn_VerifyChallengeRequest>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.ServerResponse<SparkAuthn_VerifyChallengeResponse>
+
+        /// Handle the "refresh_session" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `SparkAuthn_RefreshSessionRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A response containing a single `SparkAuthn_RefreshSessionResponse` message.
+        func refresh_session(
+            request: GRPCCore.ServerRequest<SparkAuthn_RefreshSessionRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.ServerResponse<SparkAuthn_RefreshSessionResponse>
     }
 
     /// Simple service protocol for the "spark_authn.SparkAuthnService" service.
@@ -162,10 +187,6 @@ extension SparkAuthn_SparkAuthnService {
     /// then use ``ServiceProtocol`` instead.
     internal protocol SimpleServiceProtocol: SparkAuthn_SparkAuthnService.ServiceProtocol {
         /// Handle the "get_challenge" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Request a new authentication challenge for a public key
         ///
         /// - Parameters:
         ///   - request: A `SparkAuthn_GetChallengeRequest` message.
@@ -181,10 +202,6 @@ extension SparkAuthn_SparkAuthnService {
 
         /// Handle the "verify_challenge" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Verify a signed challenge and return a session token
-        ///
         /// - Parameters:
         ///   - request: A `SparkAuthn_VerifyChallengeRequest` message.
         ///   - context: Context providing information about the RPC.
@@ -196,6 +213,20 @@ extension SparkAuthn_SparkAuthnService {
             request: SparkAuthn_VerifyChallengeRequest,
             context: GRPCCore.ServerContext
         ) async throws -> SparkAuthn_VerifyChallengeResponse
+
+        /// Handle the "refresh_session" method.
+        ///
+        /// - Parameters:
+        ///   - request: A `SparkAuthn_RefreshSessionRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A `SparkAuthn_RefreshSessionResponse` to respond with.
+        func refresh_session(
+            request: SparkAuthn_RefreshSessionRequest,
+            context: GRPCCore.ServerContext
+        ) async throws -> SparkAuthn_RefreshSessionResponse
     }
 }
 
@@ -225,6 +256,17 @@ extension SparkAuthn_SparkAuthnService.StreamingServiceProtocol {
                 )
             }
         )
+        router.registerHandler(
+            forMethod: SparkAuthn_SparkAuthnService.Method.refresh_session.descriptor,
+            deserializer: GRPCProtobuf.ProtobufDeserializer<SparkAuthn_RefreshSessionRequest>(),
+            serializer: GRPCProtobuf.ProtobufSerializer<SparkAuthn_RefreshSessionResponse>(),
+            handler: { request, context in
+                try await self.refresh_session(
+                    request: request,
+                    context: context
+                )
+            }
+        )
     }
 }
 
@@ -247,6 +289,17 @@ extension SparkAuthn_SparkAuthnService.ServiceProtocol {
         context: GRPCCore.ServerContext
     ) async throws -> GRPCCore.StreamingServerResponse<SparkAuthn_VerifyChallengeResponse> {
         let response = try await self.verify_challenge(
+            request: GRPCCore.ServerRequest(stream: request),
+            context: context
+        )
+        return GRPCCore.StreamingServerResponse(single: response)
+    }
+
+    internal func refresh_session(
+        request: GRPCCore.StreamingServerRequest<SparkAuthn_RefreshSessionRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.StreamingServerResponse<SparkAuthn_RefreshSessionResponse> {
+        let response = try await self.refresh_session(
             request: GRPCCore.ServerRequest(stream: request),
             context: context
         )
@@ -282,6 +335,19 @@ extension SparkAuthn_SparkAuthnService.SimpleServiceProtocol {
             metadata: [:]
         )
     }
+
+    internal func refresh_session(
+        request: GRPCCore.ServerRequest<SparkAuthn_RefreshSessionRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.ServerResponse<SparkAuthn_RefreshSessionResponse> {
+        return GRPCCore.ServerResponse<SparkAuthn_RefreshSessionResponse>(
+            message: try await self.refresh_session(
+                request: request.message,
+                context: context
+            ),
+            metadata: [:]
+        )
+    }
 }
 
 // MARK: spark_authn.SparkAuthnService (client)
@@ -294,10 +360,6 @@ extension SparkAuthn_SparkAuthnService {
     /// implementation, ``Client``.
     internal protocol ClientProtocol: Sendable {
         /// Call the "get_challenge" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Request a new authentication challenge for a public key
         ///
         /// - Parameters:
         ///   - request: A request containing a single `SparkAuthn_GetChallengeRequest` message.
@@ -318,10 +380,6 @@ extension SparkAuthn_SparkAuthnService {
 
         /// Call the "verify_challenge" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Verify a signed challenge and return a session token
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `SparkAuthn_VerifyChallengeRequest` message.
         ///   - serializer: A serializer for `SparkAuthn_VerifyChallengeRequest` messages.
@@ -337,6 +395,25 @@ extension SparkAuthn_SparkAuthnService {
             deserializer: some GRPCCore.MessageDeserializer<SparkAuthn_VerifyChallengeResponse>,
             options: GRPCCore.CallOptions,
             onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SparkAuthn_VerifyChallengeResponse>) async throws -> Result
+        ) async throws -> Result where Result: Sendable
+
+        /// Call the "refresh_session" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `SparkAuthn_RefreshSessionRequest` message.
+        ///   - serializer: A serializer for `SparkAuthn_RefreshSessionRequest` messages.
+        ///   - deserializer: A deserializer for `SparkAuthn_RefreshSessionResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        func refresh_session<Result>(
+            request: GRPCCore.ClientRequest<SparkAuthn_RefreshSessionRequest>,
+            serializer: some GRPCCore.MessageSerializer<SparkAuthn_RefreshSessionRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<SparkAuthn_RefreshSessionResponse>,
+            options: GRPCCore.CallOptions,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SparkAuthn_RefreshSessionResponse>) async throws -> Result
         ) async throws -> Result where Result: Sendable
     }
 
@@ -357,10 +434,6 @@ extension SparkAuthn_SparkAuthnService {
         }
 
         /// Call the "get_challenge" method.
-        ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Request a new authentication challenge for a public key
         ///
         /// - Parameters:
         ///   - request: A request containing a single `SparkAuthn_GetChallengeRequest` message.
@@ -392,10 +465,6 @@ extension SparkAuthn_SparkAuthnService {
 
         /// Call the "verify_challenge" method.
         ///
-        /// > Source IDL Documentation:
-        /// >
-        /// > Verify a signed challenge and return a session token
-        ///
         /// - Parameters:
         ///   - request: A request containing a single `SparkAuthn_VerifyChallengeRequest` message.
         ///   - serializer: A serializer for `SparkAuthn_VerifyChallengeRequest` messages.
@@ -423,6 +492,36 @@ extension SparkAuthn_SparkAuthnService {
                 onResponse: handleResponse
             )
         }
+
+        /// Call the "refresh_session" method.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `SparkAuthn_RefreshSessionRequest` message.
+        ///   - serializer: A serializer for `SparkAuthn_RefreshSessionRequest` messages.
+        ///   - deserializer: A deserializer for `SparkAuthn_RefreshSessionResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        internal func refresh_session<Result>(
+            request: GRPCCore.ClientRequest<SparkAuthn_RefreshSessionRequest>,
+            serializer: some GRPCCore.MessageSerializer<SparkAuthn_RefreshSessionRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<SparkAuthn_RefreshSessionResponse>,
+            options: GRPCCore.CallOptions = .defaults,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SparkAuthn_RefreshSessionResponse>) async throws -> Result = { response in
+                try response.message
+            }
+        ) async throws -> Result where Result: Sendable {
+            try await self.client.unary(
+                request: request,
+                descriptor: SparkAuthn_SparkAuthnService.Method.refresh_session.descriptor,
+                serializer: serializer,
+                deserializer: deserializer,
+                options: options,
+                onResponse: handleResponse
+            )
+        }
     }
 }
 
@@ -430,10 +529,6 @@ extension SparkAuthn_SparkAuthnService {
 @available(macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
 extension SparkAuthn_SparkAuthnService.ClientProtocol {
     /// Call the "get_challenge" method.
-    ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Request a new authentication challenge for a public key
     ///
     /// - Parameters:
     ///   - request: A request containing a single `SparkAuthn_GetChallengeRequest` message.
@@ -460,10 +555,6 @@ extension SparkAuthn_SparkAuthnService.ClientProtocol {
 
     /// Call the "verify_challenge" method.
     ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Verify a signed challenge and return a session token
-    ///
     /// - Parameters:
     ///   - request: A request containing a single `SparkAuthn_VerifyChallengeRequest` message.
     ///   - options: Options to apply to this RPC.
@@ -486,16 +577,37 @@ extension SparkAuthn_SparkAuthnService.ClientProtocol {
             onResponse: handleResponse
         )
     }
+
+    /// Call the "refresh_session" method.
+    ///
+    /// - Parameters:
+    ///   - request: A request containing a single `SparkAuthn_RefreshSessionRequest` message.
+    ///   - options: Options to apply to this RPC.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func refresh_session<Result>(
+        request: GRPCCore.ClientRequest<SparkAuthn_RefreshSessionRequest>,
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SparkAuthn_RefreshSessionResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        try await self.refresh_session(
+            request: request,
+            serializer: GRPCProtobuf.ProtobufSerializer<SparkAuthn_RefreshSessionRequest>(),
+            deserializer: GRPCProtobuf.ProtobufDeserializer<SparkAuthn_RefreshSessionResponse>(),
+            options: options,
+            onResponse: handleResponse
+        )
+    }
 }
 
 // Helpers providing sugared APIs for 'ClientProtocol' methods.
 @available(macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
 extension SparkAuthn_SparkAuthnService.ClientProtocol {
     /// Call the "get_challenge" method.
-    ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Request a new authentication challenge for a public key
     ///
     /// - Parameters:
     ///   - message: request message to send.
@@ -526,10 +638,6 @@ extension SparkAuthn_SparkAuthnService.ClientProtocol {
 
     /// Call the "verify_challenge" method.
     ///
-    /// > Source IDL Documentation:
-    /// >
-    /// > Verify a signed challenge and return a session token
-    ///
     /// - Parameters:
     ///   - message: request message to send.
     ///   - metadata: Additional metadata to send, defaults to empty.
@@ -551,6 +659,35 @@ extension SparkAuthn_SparkAuthnService.ClientProtocol {
             metadata: metadata
         )
         return try await self.verify_challenge(
+            request: request,
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "refresh_session" method.
+    ///
+    /// - Parameters:
+    ///   - message: request message to send.
+    ///   - metadata: Additional metadata to send, defaults to empty.
+    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func refresh_session<Result>(
+        _ message: SparkAuthn_RefreshSessionRequest,
+        metadata: GRPCCore.Metadata = [:],
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SparkAuthn_RefreshSessionResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        let request = GRPCCore.ClientRequest<SparkAuthn_RefreshSessionRequest>(
+            message: message,
+            metadata: metadata
+        )
+        return try await self.refresh_session(
             request: request,
             options: options,
             onResponse: handleResponse

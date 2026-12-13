@@ -30,7 +30,6 @@ struct Multisig_MultisigConfig: Sendable {
 
   var threshold: UInt32 = 0
 
-  /// Public keys sorted lexicographically. Order determines canonical hash.
   var publicKeys: [Data] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
