@@ -63,6 +63,35 @@ struct ClaimVerificationTests {
         #expect(!TransferLeafVerifier.verifyECDSA(signature: flipped, digest: digest, compressedPublicKey: sender.identityPublicKey))
     }
 
+    @Test("A delegated transfer's leaves are checked against the spender that signed them")
+    func delegatedSpender() throws {
+        let spender = try KeyDerivation(mnemonic: "legal winner thank year wave sausage worth useful legal winner thank yellow", account: 0)
+        let id = "0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b"
+        let bySpender = [
+            try leaf(id: "leaf-a", transferId: id, cipher: Data(repeating: 1, count: 40), signWith: spender),
+            try leaf(id: "leaf-b", transferId: id, cipher: Data(repeating: 2, count: 40), signWith: spender, compact: false),
+        ]
+        var delegated = transfer(bySpender, id: id)
+        delegated.spenderIdentityPublicKey = spender.identityPublicKey
+        #expect(TransferLeafVerifier.leafSignerKey(of: delegated) == spender.identityPublicKey)
+        try TransferLeafVerifier.verify(transfer: delegated, receiverIdentityPublicKey: receiver.identityPublicKey)
+
+        // Without the spender named, the spender's signatures are not the sender's.
+        let undeclared = transfer(bySpender, id: id)
+        #expect(TransferLeafVerifier.leafSignerKey(of: undeclared) == sender.identityPublicKey)
+        #expect(throws: SparkError.self) {
+            try TransferLeafVerifier.verify(transfer: undeclared, receiverIdentityPublicKey: receiver.identityPublicKey)
+        }
+        // Once a spender is named, only its signatures count, as in the reference SDK.
+        var bySender = transfer([
+            try leaf(id: "leaf-a", transferId: id, cipher: Data(repeating: 1, count: 40), signWith: sender),
+        ], id: id)
+        bySender.spenderIdentityPublicKey = spender.identityPublicKey
+        #expect(throws: SparkError.self) {
+            try TransferLeafVerifier.verify(transfer: bySender, receiverIdentityPublicKey: receiver.identityPublicKey)
+        }
+    }
+
     @Test("A transfer whose leaves are all signed by the sender passes")
     func acceptsSignedTransfer() throws {
         let id = "0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b"

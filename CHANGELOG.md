@@ -113,6 +113,12 @@ migration note.
     goes on for the callers still waiting, which get its session. Before, cancelling a caller,
     such as a SwiftUI `.task`, did not end its wait. A call waiting for a session also ran past
     its own 60 s deadline, because grpc-swift waits for a call it cancels to finish.
+- Payments from a delegated spender (Spark Pull) can be claimed. Their leaves are signed by the
+  spender, not the sender, and the SDK checked them against the sender's key only, so such a
+  payment failed every claim pass while it still showed as incoming. The leaves are now checked
+  against the transfer's spender key when it names one, as the reference SDK does since 0.17.0.
+  As the protocol notes, nothing in such a transfer ties the spender to the sender, so the check
+  then authenticates the spender the operator names.
 
 ---
 

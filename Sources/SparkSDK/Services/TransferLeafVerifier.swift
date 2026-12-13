@@ -132,9 +132,18 @@ enum TransferLeafVerifier {
         return transfer.receivers.first { $0.identityPublicKey == receiverIdentityPublicKey }?.status == .completed
     }
 
+    /// The key that signed a transfer's leaves: on a delegated transfer (Spark Pull) the spender
+    /// that authored it under the sender's grant, otherwise the sender — the reference SDK's
+    /// `verifyPendingTransfer` since 0.17.0. The transfer carries nothing that ties the spender
+    /// to the sender, so on a delegated transfer the signature authenticates only the spender the
+    /// serving operator names (the protocol's own caveat).
+    static func leafSignerKey(of transfer: Spark_Transfer) -> Data {
+        transfer.spenderIdentityPublicKey.isEmpty ? transfer.senderIdentityPublicKey : transfer.spenderIdentityPublicKey
+    }
+
     /// Throws `SparkError.untrustedResponse` unless every leaf is present and carries a valid
-    /// sender signature, and the transfer is addressed to `receiverIdentityPublicKey` — as its
-    /// recorded receiver or one of its receivers.
+    /// signature by its signer (`leafSignerKey`), and the transfer is addressed to
+    /// `receiverIdentityPublicKey` — as its recorded receiver or one of its receivers.
     static func verify(transfer: Spark_Transfer, receiverIdentityPublicKey: Data) throws {
         guard transfer.receiverIdentityPublicKey == receiverIdentityPublicKey
                 || transfer.receivers.contains(where: { $0.identityPublicKey == receiverIdentityPublicKey }) else {
@@ -152,7 +161,7 @@ enum TransferLeafVerifier {
             }
             let digest = payloadHash(leafId: transferLeaf.leaf.id, transferId: transfer.id, secretCipher: transferLeaf.secretCipher)
             guard verifySenderSignature(
-                transferLeaf.sig, digest: digest, compressedPublicKey: transfer.senderIdentityPublicKey
+                transferLeaf.sig, digest: digest, compressedPublicKey: leafSignerKey(of: transfer)
             ) else {
                 throw SparkError.untrustedResponse(
                     "sender signature on leaf \(transferLeaf.leaf.id) in transfer \(transfer.id) is missing or invalid"
