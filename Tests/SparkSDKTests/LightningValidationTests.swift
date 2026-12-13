@@ -301,6 +301,64 @@ struct LightningValidatorTests {
         #expect(GraphQLMutations.requestLightningSend.contains("amount_sats: $amount_sats"))
     }
 
+    @Test("The SSP's answer to a Lightning send must be a send of this invoice that it does not report unpaid")
+    func checkedLightningSendRequest() throws {
+        let invoice = Bolt11InvoiceTests.coffee2500u
+        func answer(id: String? = "req", invoice: String? = invoice, status: String? = "LIGHTNING_PAYMENT_INITIATED") -> [String: Any] {
+            var request: [String: Any] = [:]
+            request["id"] = id
+            request["encoded_invoice"] = invoice
+            request["status"] = status
+            return ["request_lightning_send": ["request": request]]
+        }
+        func check(_ response: [String: Any]) throws -> String {
+            try SparkWallet.checkedLightningSendRequestId(response, encodedInvoice: invoice, transferId: "t")
+        }
+        func refusal(_ response: [String: Any]) -> String? {
+            do {
+                _ = try check(response)
+                return nil
+            } catch SparkError.lightningSendIncomplete(let transferId, let reason) {
+                #expect(transferId == "t")
+                return reason
+            } catch {
+                Issue.record("expected lightningSendIncomplete, got \(error)")
+                return nil
+            }
+        }
+
+        // A send in progress or paid, or a status this SDK does not know yet, is the request id.
+        for status in ["CREATED", "REQUEST_VALIDATED", "LIGHTNING_PAYMENT_INITIATED", "LIGHTNING_PAYMENT_SUCCEEDED",
+                       "PREIMAGE_PROVIDED", "PREIMAGE_PROVIDING_FAILED", "TRANSFER_COMPLETED", "TRANSFER_FAILED",
+                       "SOMETHING_NEW"] {
+            #expect(try check(answer(status: status)) == "req")
+        }
+        // The SSP may spell the invoice in upper case.
+        #expect(try check(answer(invoice: invoice.uppercased())) == "req")
+
+        // The request of an earlier send under a reused transfer id or idempotency key.
+        let other = try #require(refusal(answer(invoice: Bolt11InvoiceTests.upper25m.lowercased())))
+        #expect(other.contains("another invoice"))
+        // A send the SSP reports unpaid is not a payment.
+        for status in SparkWallet.unpaidLightningSendStatuses {
+            let reason = try #require(refusal(answer(status: status)))
+            #expect(reason.contains(status))
+        }
+        #expect(SparkWallet.unpaidLightningSendStatuses == [
+            "USER_TRANSFER_VALIDATION_FAILED", "LIGHTNING_PAYMENT_FAILED",
+            "PENDING_USER_SWAP_RETURN", "USER_SWAP_RETURNED", "USER_SWAP_RETURN_FAILED",
+        ])
+        // An answer without a request id or invoice.
+        #expect(refusal(answer(id: nil))?.contains("invalid") == true)
+        #expect(refusal(answer(invoice: nil))?.contains("invalid") == true)
+        #expect(refusal([:])?.contains("invalid") == true)
+
+        // The mutation selects what the check reads.
+        let selection = try #require(GraphQLMutations.requestLightningSend.components(separatedBy: "request {").last)
+        #expect(selection.contains("encoded_invoice"))
+        #expect(selection.contains("status"))
+    }
+
     @Test("Preimage shares are encrypted to each operator's key, recover the preimage, and carry no user signature")
     func storePreimageShares() throws {
         let keys = try (0..<3).map { _ in try secp256k1.Signing.PrivateKey() }

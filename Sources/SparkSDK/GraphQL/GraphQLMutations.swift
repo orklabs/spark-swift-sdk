@@ -67,6 +67,7 @@ enum GraphQLMutations {
             }) {
                 request {
                     id
+                    encoded_invoice
                     status
                 }
             }
