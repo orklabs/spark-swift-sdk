@@ -82,6 +82,82 @@ struct AuthRetryTests {
         #expect(await state.calls.count == 5)
     }
 
+    /// The authenticator alone, on the operator stand-in at `address`, with `budget`.
+    private static func authenticate(
+        at address: String, budget: Duration = SparkAuthenticator.defaultBudget
+    ) -> (SparkAuthenticator, @Sendable () async throws -> String) {
+        let authenticator = SparkAuthenticator(budget: budget)
+        let manager = GrpcConnectionManager(addresses: [address], allowsPlaintext: true)
+        let mnemonic = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+        let signer = try? SparkSigner(mnemonic: mnemonic)
+        return (authenticator, {
+            guard let signer else { throw SparkError.keyDerivationFailed }
+            return try await authenticator.getToken(connectionManager: manager, soAddress: address, signer: signer)
+        })
+    }
+
+    @Test("All of an authentication's exchanges share one time budget: the reference SDK's 10 s",
+          .timeLimit(.minutes(1)))
+    func authenticationBudget() async throws {
+        #expect(SparkAuthenticator.defaultBudget == .seconds(10))
+        let state = FakeOperatorState { _ in false }
+        await state.setVerifyDelay(.seconds(5))
+        let clock = ContinuousClock()
+        let started = clock.now
+        try await withFakeOperatorAddress(state) { address in
+            let (_, getToken) = Self.authenticate(at: address, budget: .milliseconds(500))
+            await #expect {
+                _ = try await getToken()
+            } throws: { ($0 as? RPCError)?.code == .deadlineExceeded }
+        }
+        // One exchange spent the budget; none was started after it.
+        #expect(started.duration(to: clock.now) < .seconds(3))
+        #expect(await state.challengesIssued == 1)
+        #expect(await state.issuedTokens.isEmpty)
+    }
+
+    @Test("A caller that stops waiting leaves the shared authentication to the others", .timeLimit(.minutes(1)))
+    func cancelledWaiter() async throws {
+        let state = FakeOperatorState { _ in false }
+        await state.setVerifyDelay(.seconds(1))
+        let clock = ContinuousClock()
+        try await withFakeOperatorAddress(state) { address in
+            let (_, getToken) = Self.authenticate(at: address)
+            let started = clock.now
+            let first = Task { try await getToken() }
+            try await Task.sleep(for: .milliseconds(200))
+            first.cancel()
+            await #expect(throws: CancellationError.self) { _ = try await first.value }
+            #expect(started.duration(to: clock.now) < .milliseconds(800))
+            // The authentication it started goes on, and the next caller gets its session.
+            #expect(try await getToken() == "session-1")
+        }
+        #expect(await state.challengesIssued == 1)
+        #expect(await state.issuedTokens == ["session-1"])
+    }
+
+    @Test("A waiter gets the shared task's result, or its own cancellation, which never reaches the task")
+    func cancellableValue() async throws {
+        #expect(try await SparkAuthenticator.value(of: Task<Int, any Swift.Error> { 42 }) == 42)
+        await #expect(throws: SparkError.self) {
+            _ = try await SparkAuthenticator.value(of: Task<Int, any Swift.Error> { throw SparkError.invalidArgument("refused") })
+        }
+        let slow = Task<Int, any Swift.Error> {
+            try await Task.sleep(for: .seconds(30))
+            return 1
+        }
+        // Cancelled before it starts waiting, and while it waits.
+        let early = Task { try await SparkAuthenticator.value(of: slow) }
+        early.cancel()
+        let late = Task { try await SparkAuthenticator.value(of: slow) }
+        try await Task.sleep(for: .milliseconds(50))
+        late.cancel()
+        await #expect(throws: CancellationError.self) { _ = try await early.value }
+        await #expect(throws: CancellationError.self) { _ = try await late.value }
+        #expect(!slow.isCancelled)
+        slow.cancel()
+    }
+
     @Test("An expired or already used challenge is replaced by a fresh one; other refusals end authentication",
           .timeLimit(.minutes(1)))
     func staleChallenges() async throws {

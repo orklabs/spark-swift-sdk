@@ -613,10 +613,10 @@ struct FakeOperator: RegistrableRPCService {
 /// Runs `body` against a regtest wallet whose only operator is a `FakeOperator` on a local port.
 /// The wallet's SSP URL cannot be sent to, so any SSP call fails fast offline.
 @discardableResult
-func withFakeOperator<T: Sendable>(
+/// Runs `body` with the address of a local operator stand-in serving `state`.
+func withFakeOperatorAddress<T: Sendable>(
     _ state: FakeOperatorState,
-    tokenTransactionVersion: TokenTransactionVersion = .v3,
-    _ body: (SparkWallet) async throws -> T
+    _ body: (_ address: String) async throws -> T
 ) async throws -> T {
     let transport = HTTP2ServerTransport.Posix(
         address: .ipv4(host: "127.0.0.1", port: 0),
@@ -628,10 +628,29 @@ func withFakeOperator<T: Sendable>(
     let serving = Task { try await server.serve() }
     defer { serving.cancel() }
     let port = try #require(try await transport.listeningAddress.ipv4?.port)
+    return try await body("http://127.0.0.1:\(port)")
+}
+
+func withFakeOperator<T: Sendable>(
+    _ state: FakeOperatorState,
+    tokenTransactionVersion: TokenTransactionVersion = .v3,
+    _ body: (SparkWallet) async throws -> T
+) async throws -> T {
+    try await withFakeOperatorAddress(state) { address in
+        try await withWallet(on: address, tokenTransactionVersion: tokenTransactionVersion, body)
+    }
+}
+
+/// A regtest wallet whose one operator is at `address`, closed after `body`.
+private func withWallet<T: Sendable>(
+    on address: String,
+    tokenTransactionVersion: TokenTransactionVersion,
+    _ body: (SparkWallet) async throws -> T
+) async throws -> T {
     let config = SparkConfig(
         network: .regtest,
         signingOperators: [SigningOperatorConfig(
-            address: "http://127.0.0.1:\(port)",
+            address: address,
             identifier: FakeOperator.operatorIdentifier,
             identityPublicKeyHex: "03dfbdff4b6332c220f8fa2ba8ed496c698ceada563fa01b67d9983bfc5c95e763"
         )],

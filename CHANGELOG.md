@@ -98,6 +98,15 @@ migration note.
   died silently — after a Wi-Fi to cellular switch, or one a NAT or load balancer dropped — was
   found out only by each call's 60 s deadline, and the event stream, which has none, could hang
   on it after a reconnect.
+- Authenticating with an operator takes at most 10 s, and a caller can stop waiting for it.
+  Callers share one authentication per operator, which made up to 8 challenge exchanges of up to
+  60 s each, and a caller waited for it whatever happened to its own task:
+  - all exchanges now share one 10 s budget, as in the reference SDK since 0.12.0. Each call gets
+    the time left, and a spent budget fails with DEADLINE_EXCEEDED;
+  - a cancelled caller stops waiting at once with `CancellationError`, and the authentication
+    goes on for the callers still waiting, which get its session. Before, cancelling a caller,
+    such as a SwiftUI `.task`, did not end its wait. A call waiting for a session also ran past
+    its own 60 s deadline, because grpc-swift waits for a call it cancels to finish.
 
 ---
 
