@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import GRPCCore
+import GRPCNIOTransportHTTP2
 @testable import SparkSDK
 
 /// Pins the transport behaviour that stops a wedged connection or a rejected session token from
@@ -34,6 +35,20 @@ struct TransportHardeningTests {
         #expect(policy.backoffMultiplier == 2)
         #expect(policy.retryableStatusCodes == Set<Status.Code>([.unavailable, .cancelled, .unauthenticated]))
         #expect(!policy.retryableStatusCodes.contains(Status.Code.deadlineExceeded))
+    }
+
+    @Test("Connections are pinged every 30 s, idle ones too, and dropped after 10 s without an answer")
+    func keepalive() {
+        let keepalive = GrpcConnectionManager.transportConfig.connection.keepalive
+        #expect(keepalive == GrpcConnectionManager.keepalive)
+        #expect(keepalive?.time == .seconds(30))
+        #expect(keepalive?.timeout == .seconds(10))
+        #expect(keepalive?.allowWithoutCalls == true)
+        // The operators answer pings closer than 20 s apart with GOAWAY too_many_pings.
+        #expect((keepalive?.time ?? .zero) >= .seconds(20))
+        // Everything else stays on the transport's defaults.
+        #expect(GrpcConnectionManager.transportConfig.connection.maxIdleTime == HTTP2ClientTransport.Config.Connection.defaults.maxIdleTime)
+        #expect(GrpcConnectionManager.transportConfig.http2 == HTTP2ClientTransport.Config.HTTP2.defaults)
     }
 
     @Test("Messages up to the reference SDK's 20 MB are sent and received, the event stream included")

@@ -35,6 +35,18 @@ actor GrpcConnectionManager {
         retryableStatusCodes: [.unavailable, .cancelled, .unauthenticated]
     )
 
+    /// Keepalive pings, as the reference SDK sends them since 0.16.0: every 30 s, even with no call
+    /// open, and a connection whose ping goes unanswered for 10 s is closed. Without them a
+    /// connection that died silently — a Wi-Fi to cellular switch, a NAT or load balancer that
+    /// dropped it — is found out only by each call's 60 s deadline, and the event stream, which has
+    /// none, can hang on it. The operators refuse pings closer than 20 s apart.
+    static let keepalive = HTTP2ClientTransport.Config.Keepalive(
+        time: .seconds(30), timeout: .seconds(10), allowWithoutCalls: true
+    )
+
+    /// The transport's defaults, with `keepalive`.
+    static let transportConfig = HTTP2ClientTransport.Posix.Config.defaults { $0.connection.keepalive = keepalive }
+
     /// Largest message sent or received: the reference SDK's 20 MB, raised from gRPC's 4 MiB
     /// default after `start_transfer_v2` answers of ~5 MB. (grpc-swift's HTTP/2 transport
     /// applies the request limit to the messages a client decodes as well.)
@@ -87,11 +99,10 @@ actor GrpcConnectionManager {
 
         let port = url.port ?? (useTLS ? 443 : 80)
 
-        // Transport on the defaults, like the official SDK: no client keepalive (the operators
-        // send their own keepalive pings and bound how often clients may ping), default idle time.
         let transport = try HTTP2ClientTransport.Posix(
             target: .dns(host: host, port: port),
             transportSecurity: useTLS ? .tls(.defaults) : .plaintext,
+            config: Self.transportConfig,
             serviceConfig: Self.serviceConfig
         )
 
