@@ -100,3 +100,34 @@ func brokenNeededChainThrows() {
         )
     }
 }
+
+@Test("Leaves whose exit has started on chain stay in the snapshot, flagged; exited ones do not")
+func exitStartedLeaves() throws {
+    let me = Data(repeating: 0x02, count: 33)
+    let root = makeNode(id: "root", owner: me, status: "SPLITTED")
+    // An intermediate node went on chain; the leaf under it can still exit.
+    let mid = makeNode(id: "mid", parent: "root", owner: me, status: "ON_CHAIN")
+    let child = makeNode(id: "child", parent: "mid", owner: me, status: "PARENT_EXITED", value: 400)
+    let onChain = makeNode(id: "on-chain", parent: "root", owner: me, status: "ON_CHAIN", value: 300)
+    let available = makeNode(id: "available", parent: "root", owner: me, status: "AVAILABLE", value: 200)
+    // Finished exits, and watchtower exits only the operators can help sweep.
+    let gone = [
+        makeNode(id: "exited", parent: "root", owner: me, status: "EXITED"),
+        makeNode(id: "watched", parent: "root", owner: me, status: "WATCHTOWER_EXITED"),
+        makeNode(id: "recovered", parent: "root", owner: me, status: "WATCHTOWER_EXIT_RECOVERED"),
+    ]
+    var all = ["root": root, "mid": mid, "child": child, "on-chain": onChain, "available": available]
+    for node in gone { all[node.id] = node }
+
+    let snapshot = try SparkWallet.buildRecoverySnapshot(from: all, identityPublicKey: me, network: "MAINNET")
+    #expect(snapshot.leaves.map(\.id) == ["available", "child", "on-chain"])
+    #expect(snapshot.leaves.filter(\.isExitStarted).map(\.id) == ["child", "on-chain"])
+    #expect(snapshot.nodes.map(\.id) == ["mid", "root"])
+    #expect(snapshot.totalLeafSats == 900)
+
+    // The flag is derived, so the bundle format does not change.
+    let encoded = try JSONEncoder().encode(snapshot)
+    #expect(String(bytes: encoded, encoding: .utf8)?.contains("isExitStarted") == false)
+    let decoded = try JSONDecoder().decode(SparkRecoverySnapshot.self, from: encoded)
+    #expect(decoded.leaves.filter(\.isExitStarted).map(\.id) == ["child", "on-chain"])
+}

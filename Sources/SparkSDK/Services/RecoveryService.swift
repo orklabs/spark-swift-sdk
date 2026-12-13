@@ -10,6 +10,14 @@ public struct SparkRecoveryLeaf: Codable, Sendable {
     public let valueSats: Int64
     /// Hex of the protobuf-serialized TreeNode (`TreeNode.encode().finish()` bytes).
     public let treeNodeHex: String
+
+    /// Whether the leaf's exit has begun on chain: its own node transaction confirmed
+    /// (`ON_CHAIN`), or an ancestor's (`PARENT_EXITED`). Such a leaf is no longer in the wallet's
+    /// balance, but its exit chain still works, so the snapshot keeps it: broadcasting its
+    /// remaining transactions gets its sats to the wallet's key.
+    public var isExitStarted: Bool {
+        SparkWallet.exitStartedLeafStatuses.contains(status)
+    }
 }
 
 /// An ancestor node on the path from a leaf to its tree root.
@@ -29,10 +37,17 @@ public struct SparkRecoverySnapshot: Codable, Sendable {
     public let leaves: [SparkRecoveryLeaf]
     public let nodes: [SparkRecoveryNode]
 
+    /// Every leaf's value, those whose exit has started (`SparkRecoveryLeaf.isExitStarted`)
+    /// included.
     public var totalLeafSats: Int64 { leaves.reduce(0) { $0 + $1.valueSats } }
 }
 
 extension SparkWallet {
+    /// Statuses of the leaves whose exit has begun on chain but can still be finished with their
+    /// pre-signed transactions (`SparkRecoveryLeaf.isExitStarted`). A watchtower-exited leaf is
+    /// not one of them: its sats wait in an output only the operators can help sweep.
+    static let exitStartedLeafStatuses: Set<String> = ["ON_CHAIN", "PARENT_EXITED"]
+
     /// query_nodes with include_parents returns every leaf's full ancestor
     /// chain in ONE message, and long-lived wallets exceed the transport's
     /// 4 MiB default cap (seen live: 6.9 MB → resourceExhausted). Raise both
@@ -99,8 +114,8 @@ extension SparkWallet {
     }
 
     /// Pure classification of a complete node map into snapshot leaves + ancestors.
-    /// A leaf is a node we own, in a spendable/locked status, that no other node
-    /// claims as parent. Ancestors are PRUNED to the union of the current leaves'
+    /// A leaf is a node we own, in a spendable or locked status or one whose exit has started on
+    /// chain, that no other node claims as parent. Ancestors are PRUNED to the union of the current leaves'
     /// parent chains — the owner query also returns historical nodes (old splits,
     /// spent intermediates) that no exit package will ever use, and keeping them
     /// bloats the bundle severalfold. Throws if a needed chain has a hole.
@@ -109,11 +124,12 @@ extension SparkWallet {
         identityPublicKey: Data,
         network: String
     ) throws -> SparkRecoverySnapshot {
-        // The wallet's leaves, RETURNED ones included (owned, and spendable once renewed), and
-        // those locked by an in-flight operation.
-        let ownedStatuses: Set<String> = [
+        // The wallet's leaves, RETURNED ones included (owned, and spendable once renewed), those
+        // locked by an in-flight operation, and those whose exit has started on chain: dropping
+        // them lost the pre-signed transactions that finish their exit.
+        let ownedStatuses = Set([
             "AVAILABLE", returnedLeafStatus, "TRANSFER_LOCKED", "SPLIT_LOCKED", "AGGREGATE_LOCK", "RENEW_LOCKED"
-        ]
+        ]).union(exitStartedLeafStatuses)
         let referencedAsParent = Set(
             all.values.filter { $0.hasParentNodeID && !$0.parentNodeID.isEmpty }.map(\.parentNodeID)
         )
