@@ -87,25 +87,21 @@ extension SparkWallet {
 
         // Create the CPFP root node transaction spending the deposit UTXO
         // Root node tx uses sequence=0, direct uses DIRECT_TIMELOCK_OFFSET
-        let rootNodeTx = try constructNodeTxPair(
+        let rootNodeTx = try Self.nodeTxPair(
             parentTx: rawTx, vout: outputIndex,
             address: depositInfo.depositAddress,
             sequence: initialRootNodeSequence,
-            directSequence: 50, // DIRECT_TIMELOCK_OFFSET
-            feeSats: sparkDefaultFeeSats
+            directSequence: 50 // DIRECT_TIMELOCK_OFFSET
         )
 
         // Create initial timelock refund txs
         // cpfp refund: sequence = 2000, directFromCpfp: sequence = 2050 (2000 + DIRECT_OFFSET)
-        let refundTrio = try constructRefundTxTrio(
+        let refundTrio = try Self.refundTxTrio(
             cpfpNodeTx: rootNodeTx.cpfp.tx,
             directNodeTx: nil,
-            vout: 0,
             receivingPubkey: signingPubKey,
             network: networkStr,
-            sequence: initialRefundSequence,
-            directSequence: initialRefundSequence + 50,
-            feeSats: sparkDefaultFeeSats
+            sequences: (cpfp: initialRefundSequence, direct: initialRefundSequence + 50)
         )
 
         // Get signing commitments (3: root, cpfpRefund, directFromCpfpRefund)

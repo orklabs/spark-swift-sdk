@@ -298,12 +298,11 @@ extension SparkWallet {
             throw SparkError.leafTimelockExhausted("Node timelock \(nodeTimelock) too low for refund renewal")
         }
         let newNodeSequence = bit30 | (nodeTimelock - sparkTimeLockInterval)
-        let nodePair = try constructNodeTxPair(
+        let nodePair = try nodeTxPair(
             parentTx: Data(parent.nodeTx), vout: node.vout,
             address: try leafNodeAddress(verifyingKey: Data(node.verifyingPublicKey), network: config.network),
             sequence: newNodeSequence,
-            directSequence: newNodeSequence + sparkDirectTimelockOffset,
-            feeSats: sparkDefaultFeeSats
+            directSequence: newNodeSequence + sparkDirectTimelockOffset
         )
         return RenewalTransactions(
             split: nil,
@@ -322,17 +321,15 @@ extension SparkWallet {
         config: SparkConfig
     ) throws -> RenewalTransactions {
         let address = try leafNodeAddress(verifyingKey: Data(node.verifyingPublicKey), network: config.network)
-        let splitPair = try constructNodeTxPair(
+        let splitPair = try nodeTxPair(
             parentTx: Data(parent.nodeTx), vout: node.vout, address: address,
             sequence: 0,
-            directSequence: sparkDirectTimelockOffset,
-            feeSats: sparkDefaultFeeSats
+            directSequence: sparkDirectTimelockOffset
         )
-        let nodePair = try constructNodeTxPair(
+        let nodePair = try nodeTxPair(
             parentTx: splitPair.cpfp.tx, vout: 0, address: address,
             sequence: renewalInitialSequence,
-            directSequence: renewalInitialSequence + sparkDirectTimelockOffset,
-            feeSats: sparkDefaultFeeSats
+            directSequence: renewalInitialSequence + sparkDirectTimelockOffset
         )
         return RenewalTransactions(
             split: splitPair,
@@ -348,23 +345,19 @@ extension SparkWallet {
         signingPublicKey: Data,
         config: SparkConfig
     ) throws -> RenewalTransactions {
-        let nodePair = try constructNodeTxPair(
+        let nodePair = try nodeTxPair(
             parentTx: Data(node.nodeTx), vout: 0,
             address: try leafNodeAddress(verifyingKey: Data(node.verifyingPublicKey), network: config.network),
             sequence: 0,
-            directSequence: sparkDirectTimelockOffset,
-            feeSats: sparkDefaultFeeSats
+            directSequence: sparkDirectTimelockOffset
         )
         // Zero-timelock node → no direct node context for the refunds.
-        let refunds = try constructRefundTxTrio(
+        let refunds = try refundTxTrio(
             cpfpNodeTx: nodePair.cpfp.tx,
             directNodeTx: nil,
-            vout: 0,
             receivingPubkey: signingPublicKey,
             network: config.networkString,
-            sequence: renewalInitialSequence,
-            directSequence: renewalInitialSequence + sparkDirectTimelockOffset,
-            feeSats: sparkDefaultFeeSats
+            sequences: (cpfp: renewalInitialSequence, direct: renewalInitialSequence + sparkDirectTimelockOffset)
         )
         return RenewalTransactions(split: nil, node: nodePair, refunds: refunds)
     }
@@ -375,15 +368,12 @@ extension SparkWallet {
         signingPublicKey: Data,
         config: SparkConfig
     ) throws -> RefundTxTrioResult {
-        try constructRefundTxTrio(
+        try refundTxTrio(
             cpfpNodeTx: nodePair.cpfp.tx,
             directNodeTx: nodePair.direct.tx,
-            vout: 0,
             receivingPubkey: signingPublicKey,
             network: config.networkString,
-            sequence: renewalInitialSequence,
-            directSequence: renewalInitialSequence + sparkDirectTimelockOffset,
-            feeSats: sparkDefaultFeeSats
+            sequences: (cpfp: renewalInitialSequence, direct: renewalInitialSequence + sparkDirectTimelockOffset)
         )
     }
 

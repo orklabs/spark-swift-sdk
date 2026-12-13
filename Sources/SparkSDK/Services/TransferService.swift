@@ -154,15 +154,12 @@ extension SparkWallet {
         sequence: UInt32,
         directSequence: UInt32
     ) throws -> RefundTxTrioResult {
-        try constructRefundTxTrio(
+        try refundTxTrio(
             cpfpNodeTx: Data(node.nodeTx),
             directNodeTx: try directNodeTxForRefund(node),
-            vout: 0,
             receivingPubkey: receivingPubkey,
             network: network,
-            sequence: sequence,
-            directSequence: directSequence,
-            feeSats: sparkDefaultFeeSats
+            sequences: (cpfp: sequence, direct: directSequence)
         )
     }
 
