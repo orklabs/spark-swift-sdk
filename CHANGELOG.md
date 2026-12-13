@@ -126,6 +126,10 @@ migration note.
   its exit, so the snapshot total simply shrank. Such leaves are now kept and flagged by
   `SparkRecoveryLeaf.isExitStarted`. The flag is computed, so the snapshot's JSON is unchanged.
   Watchtower-exited leaves stay out: only the operators can help sweep them.
+- `querySparkInvoices` refuses an invoice for another network, or one that does not decode, with
+  `SparkError.invalidAddress` before asking the coordinator, as the reference SDK does since
+  0.15.0. It forwarded every string, and the answer could describe a payment this wallet cannot
+  hold.
 
 ---
 

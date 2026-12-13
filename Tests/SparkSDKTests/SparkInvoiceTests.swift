@@ -25,6 +25,19 @@ struct SparkInvoiceTests {
         return Bech32m.encode(hrp: SparkAddress.hrp(for: network), data: Bech32.toWords(try payload.serializedData()))
     }
 
+    @Test("Invoices for another network are refused before their status is asked", .timeLimit(.minutes(1)))
+    func queryOtherNetworkInvoices() async throws {
+        let state = FakeOperatorState { _ in false }
+        let identity = try #require(Data(hexString: Self.vectorIdentity))
+        try await withFakeOperator(state) { wallet in
+            let mainnet = try Self.satsInvoice(identityPublicKey: identity, amountSats: 10, network: .mainnet)
+            let regtest = try Self.satsInvoice(identityPublicKey: identity, amountSats: 10, network: .regtest)
+            await #expect(throws: SparkError.self) { _ = try await wallet.querySparkInvoices(invoices: [regtest, mainnet]) }
+            await #expect(throws: SparkError.self) { _ = try await wallet.querySparkInvoices(invoices: ["not an invoice"]) }
+        }
+        #expect(await state.methods.isEmpty)
+    }
+
     @Test("Known addresses decode to their identity keys and carry no invoice")
     func knownAddresses() throws {
         #expect(try SparkAddress.decode(Self.regtestAddress, network: .regtest).hexString == Self.vectorIdentity)

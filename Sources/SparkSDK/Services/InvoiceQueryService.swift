@@ -15,12 +15,18 @@ extension SparkWallet {
 
     /// Query the status of Spark invoices and get associated transfer IDs.
     ///
-    /// This is the primary way to match Spark invoices to the transfers that paid them.
+    /// This is the primary way to match Spark invoices to the transfers that paid them. An
+    /// invoice for another network than the wallet's, or one that does not decode, is refused
+    /// with `SparkError.invalidAddress` before anything is asked, as the reference SDK refuses it
+    /// since 0.15.0: the answer would describe a payment this wallet cannot hold.
     public func querySparkInvoices(
         invoices: [String],
         limit: Int64 = 0,
         offset: Int64 = 0
     ) async throws -> [SparkInvoiceStatus] {
+        for invoice in invoices {
+            _ = try SparkAddress.decodePayload(invoice, network: config.network)
+        }
         let client = try await getCoordinatorClient()
         let metadata = try await getAuthMetadata(for: config.coordinatorAddress)
 
