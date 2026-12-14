@@ -6,7 +6,8 @@
 #   ./scripts/build-xcframework.sh [IPHONEOS_DEPLOYMENT_TARGET] [SPARK_COMMIT_SHA]
 #
 # Example:
-#   ./scripts/build-xcframework.sh 18.0 51af50a
+#   ./scripts/build-xcframework.sh 18.0
+#   ./scripts/build-xcframework.sh 18.0 467d3893d06d6d4c3c2d0c4ea83409ae9c6e9647
 #
 # Prerequisites:
 #   - Rust toolchain (rustup)
@@ -19,10 +20,12 @@ SDK_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 XCFW_DIR="$SDK_ROOT/Frameworks/spark_frostFFI.xcframework"
 
 MIN_IOS="${1:-18.0}"
-SPARK_COMMIT="${2:-}"
+SPARK_COMMIT="${2:-467d3893d06d6d4c3c2d0c4ea83409ae9c6e9647}"
 MIN_MACOS="15.0"
 SPARK_REPO="https://github.com/buildonspark/spark.git"
 SPARK_DIR="${SPARK_SOURCE_DIR:-/tmp/spark-frost-build}"
+PATCH_FILE="$SCRIPT_DIR/patches/spark-frost-adaptor-v2.patch"
+SWIFT_BINDINGS_OUT="$SDK_ROOT/Sources/SparkFrostBindings/spark_frost.swift"
 CARGO="$HOME/.cargo/bin/cargo"
 RUSTUP="$HOME/.cargo/bin/rustup"
 
@@ -39,12 +42,25 @@ else
         git clone --depth 1 "$SPARK_REPO" "$SPARK_DIR"
     fi
 fi
-if [ -n "$SPARK_COMMIT" ]; then
+if [ -n "$SPARK_COMMIT" ] && [ "$(git -C "$SPARK_DIR" rev-parse HEAD)" != "$SPARK_COMMIT" ]; then
     echo "==> Checking out pinned commit $SPARK_COMMIT..."
     git -C "$SPARK_DIR" fetch origin "$SPARK_COMMIT" --depth 1 || true
     git -C "$SPARK_DIR" checkout "$SPARK_COMMIT"
 fi
 echo "==> Spark commit: $(git -C "$SPARK_DIR" rev-parse HEAD)"
+
+# ── 1b. Apply adaptor v2 patch (lightsparkdev/frost@0248c4b) ────────
+if [ -f "$PATCH_FILE" ]; then
+    if git -C "$SPARK_DIR" apply --check "$PATCH_FILE" 2>/dev/null; then
+        echo "==> Applying $(basename "$PATCH_FILE")..."
+        git -C "$SPARK_DIR" apply "$PATCH_FILE"
+    elif git -C "$SPARK_DIR" apply --reverse --check "$PATCH_FILE" 2>/dev/null; then
+        echo "==> Patch $(basename "$PATCH_FILE") already applied."
+    else
+        echo "ERROR: Patch $PATCH_FILE does not apply cleanly to $SPARK_DIR"
+        exit 1
+    fi
+fi
 
 # ── 2. Ensure spark-frost-uniffi is in workspace ────────────────────
 WORKSPACE_TOML="$SPARK_DIR/signer/Cargo.toml"
@@ -53,25 +69,61 @@ if ! grep -q '"spark-frost-uniffi"' "$WORKSPACE_TOML"; then
     sed -i '' 's/# *"spark-frost-uniffi"/"spark-frost-uniffi"/' "$WORKSPACE_TOML"
 fi
 
-# ── 3. Install Rust targets ────────────────────────────────────────
+# ── 3. Install Rust targets on the workspace's active toolchain ─────
+BUILD_DIR="$SPARK_DIR/signer"
+CRATE="spark-frost-uniffi"
 echo "==> Installing Rust targets..."
-"$RUSTUP" target add \
+(cd "$BUILD_DIR" && "$RUSTUP" target add \
     aarch64-apple-ios \
     aarch64-apple-ios-sim \
     x86_64-apple-ios \
     aarch64-apple-darwin \
-    x86_64-apple-darwin
+    x86_64-apple-darwin)
+
+# ── 3b. Generate Swift UniFFI bindings and FFI header ───────────────
+STAGING="/tmp/spark_frostFFI_staging"
+rm -rf "$STAGING"
+mkdir -p "$STAGING/uniffi-swift"
+
+echo "==> Generating Swift UniFFI bindings..."
+(cd "$BUILD_DIR" && "$CARGO" run --release -p "$CRATE" --bin uniffi-bindgen -- generate \
+    "$BUILD_DIR/$CRATE/src/spark_frost.udl" \
+    --language swift \
+    --out-dir "$STAGING/uniffi-swift")
+
+python3 - "$STAGING/uniffi-swift/spark_frost.swift" "$SWIFT_BINDINGS_OUT" <<'PYEOF'
+import pathlib, sys
+src = pathlib.Path(sys.argv[1]).read_text()
+if "// swiftlint:disable all" not in src:
+    src = src.replace("import Foundation\n", "// swiftlint:disable all\nimport Foundation\n", 1)
+src = src.replace(
+    "\nprivate var initializationResult: InitializationResult = {",
+    "\nnonisolated(unsafe) private var initializationResult: InitializationResult = {",
+    1,
+)
+pathlib.Path(sys.argv[2]).write_text(src)
+PYEOF
 
 # ── 4. Build for all platforms ──────────────────────────────────────
-BUILD_DIR="$SPARK_DIR/signer"
-CRATE="spark-frost-uniffi"
+# Remap local home, cargo/rustup, and source directories so shipped static
+# libraries do not embed the builder's username or local checkout path and
+# produce reproducible paths across machines.
+CARGO_HOME_RESOLVED="${CARGO_HOME:-$HOME/.cargo}"
+RUSTUP_HOME_RESOLVED="${RUSTUP_HOME:-$HOME/.rustup}"
+SPARK_DIR_REAL="$(cd "$SPARK_DIR" && pwd -P)"
+REMAP_RUSTFLAGS="--remap-path-prefix=${CARGO_HOME_RESOLVED}=/cargo --remap-path-prefix=${RUSTUP_HOME_RESOLVED}=/rustup --remap-path-prefix=${SPARK_DIR_REAL}=/build/spark --remap-path-prefix=${SPARK_DIR}=/build/spark --remap-path-prefix=${HOME}=/home/builder"
+REMAP_CFLAGS="-ffile-prefix-map=${CARGO_HOME_RESOLVED}=/cargo -ffile-prefix-map=${SPARK_DIR_REAL}=/build/spark -ffile-prefix-map=${SPARK_DIR}=/build/spark -ffile-prefix-map=${HOME}=/home/builder"
 
 build_target() {
     local target="$1"
     local env_key="$2"
     local env_val="$3"
     echo "==> Building $target ($env_key=$env_val)..."
-    env "$env_key=$env_val" "$CARGO" build \
+    env "$env_key=$env_val" \
+        CARGO_INCREMENTAL=0 \
+        RUSTFLAGS="${RUSTFLAGS:+${RUSTFLAGS} }${REMAP_RUSTFLAGS}" \
+        CFLAGS="${CFLAGS:+${CFLAGS} }${REMAP_CFLAGS}" \
+        "$CARGO" build \
         --manifest-path "$BUILD_DIR/Cargo.toml" \
         --release -p "$CRATE" --target "$target"
 }
@@ -103,10 +155,6 @@ for lib in "$LIB_IOS" "$LIB_SIM_ARM" "$LIB_SIM_X86" "$LIB_MAC_ARM" "$LIB_MAC_X86
 done
 
 # ── 6. Create fat libraries ────────────────────────────────────────
-STAGING="/tmp/spark_frostFFI_staging"
-rm -rf "$STAGING"
-mkdir -p "$STAGING"
-
 echo "==> Creating fat simulator library..."
 lipo -create "$LIB_SIM_ARM" "$LIB_SIM_X86" -output "$STAGING/libspark_frost_sim.a"
 
@@ -124,11 +172,16 @@ lipo -create "$LIB_MAC_ARM" "$LIB_MAC_X86" -output "$STAGING/libspark_frost_maco
 # embedded, so that check never applies and any app deployment target works.
 
 # Shared headers dir + a (non-framework) module map so `import spark_frostFFI`
-# resolves. Headers are stable and bootstrapped from the current xcframework.
+# resolves. Uses the freshly generated spark_frostFFI.h from uniffi-bindgen.
 HEADERS="$STAGING/Headers"
 mkdir -p "$HEADERS"
-cp "$XCFW_DIR/ios-arm64/Headers/spark_frostFFI.h"          "$HEADERS/"
-cp "$XCFW_DIR/ios-arm64/Headers/spark_frostFFI-umbrella.h" "$HEADERS/"
+cp "$STAGING/uniffi-swift/spark_frostFFI.h" "$HEADERS/spark_frostFFI.h"
+cat > "$HEADERS/spark_frostFFI-umbrella.h" << 'UMBRELLA'
+// This is the "umbrella header" for our combined Rust code library.
+// It needs to import all of the individual headers.
+
+#import "spark_frostFFI.h"
+UMBRELLA
 cat > "$HEADERS/module.modulemap" << 'MODMAP'
 module spark_frostFFI {
   umbrella header "spark_frostFFI-umbrella.h"
@@ -164,7 +217,14 @@ echo "==> Verifying static-library xcframework..."
 LIB="$XCFW_DIR/ios-arm64/libspark_frostFFI.a"
 file "$LIB"
 echo "    minos (must be <= the consuming app's deployment target):"
-otool -l "$LIB" 2>/dev/null | grep -m1 -A2 'LC_BUILD_VERSION' | grep -E 'platform|minos'
+otool -l "$LIB" 2>/dev/null | awk '/LC_BUILD_VERSION/{c=4} c&&c--{print} /minos/{exit}' || true
+for slice in ios-arm64 ios-arm64_x86_64-simulator macos-arm64_x86_64; do
+    if strings "$XCFW_DIR/$slice/libspark_frostFFI.a" | grep -Fq "$HOME"; then
+        echo "ERROR: Found builder home path ($HOME) embedded in $slice/libspark_frostFFI.a" >&2
+        exit 1
+    fi
+done
+echo "    host path check: clean (no $HOME paths embedded)"
 
 echo ""
 echo "==> Done! xcframework rebuilt at:"

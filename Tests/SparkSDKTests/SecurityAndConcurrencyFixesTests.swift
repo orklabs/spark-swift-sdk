@@ -138,6 +138,52 @@ struct SecurityAndConcurrencyFixesTests {
         #expect(throws: SparkError.self) { _ = try SparkWallet.checkedPositiveSum([Int64.max, 1], label: "targets") }
     }
 
+    @Test("Adaptor v2 FROST signing binds the adaptor public key into the signature share")
+    func adaptorV2BindsSignatureShareToAdaptorPublicKey() throws {
+        let secretKey = try randomSecretKeyBytes()
+        let publicKey = try getPublicKeyBytes(privateKeyBytes: secretKey, compressed: true)
+        let keyPackage = KeyPackage(secretKey: secretKey, publicKey: publicKey, verifyingKey: publicKey)
+        let userNonce = try frostNonce(keyPackage: keyPackage)
+        let soNonce = try frostNonce(keyPackage: keyPackage)
+        let soIdentifier = Data(repeating: 0, count: 31) + Data([0x01])
+        let statechainCommitments = [soIdentifier.hexString: soNonce.commitment]
+        let msg = Data(SHA256.hash(data: Data("adaptor-v2-binding-check".utf8)))
+        let adaptorA = try getPublicKeyBytes(privateKeyBytes: try randomSecretKeyBytes(), compressed: true)
+        let adaptorB = try getPublicKeyBytes(privateKeyBytes: try randomSecretKeyBytes(), compressed: true)
+
+        let shareV1 = try signFrost(
+            msg: msg,
+            keyPackage: keyPackage,
+            nonce: userNonce.nonce,
+            selfCommitment: userNonce.commitment,
+            statechainCommitments: statechainCommitments,
+            adaptorPublicKey: adaptorA,
+            adaptorV2: false
+        )
+        let shareV2A = try signFrost(
+            msg: msg,
+            keyPackage: keyPackage,
+            nonce: userNonce.nonce,
+            selfCommitment: userNonce.commitment,
+            statechainCommitments: statechainCommitments,
+            adaptorPublicKey: adaptorA,
+            adaptorV2: true
+        )
+        let shareV2B = try signFrost(
+            msg: msg,
+            keyPackage: keyPackage,
+            nonce: userNonce.nonce,
+            selfCommitment: userNonce.commitment,
+            statechainCommitments: statechainCommitments,
+            adaptorPublicKey: adaptorB,
+            adaptorV2: true
+        )
+
+        #expect(shareV2A.count == 32)
+        #expect(shareV1 != shareV2A)
+        #expect(shareV2A != shareV2B)
+    }
+
     @Test("Mainnet refuses plaintext http:// SSP endpoints, and SspAuthenticator coalesces concurrent sign-ins",
           .timeLimit(.minutes(1)))
     func sspTransportAndAuthHardening() async throws {

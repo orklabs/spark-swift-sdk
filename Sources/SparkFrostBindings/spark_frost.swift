@@ -8,10 +8,10 @@ import Foundation
 // might be in a separate module, or it might be compiled inline into
 // this module. This is a bit of light hackery to work with both.
 #if canImport(spark_frostFFI)
-    import spark_frostFFI
+import spark_frostFFI
 #endif
 
-private extension RustBuffer {
+fileprivate extension RustBuffer {
     // Allocate a new buffer, copying the contents of a `UInt8` array.
     init(bytes: [UInt8]) {
         let rbuf = bytes.withUnsafeBufferPointer { ptr in
@@ -21,7 +21,7 @@ private extension RustBuffer {
     }
 
     static func empty() -> RustBuffer {
-        RustBuffer(capacity: 0, len: 0, data: nil)
+        RustBuffer(capacity: 0, len:0, data: nil)
     }
 
     static func from(_ ptr: UnsafeBufferPointer<UInt8>) -> RustBuffer {
@@ -35,7 +35,7 @@ private extension RustBuffer {
     }
 }
 
-private extension ForeignBytes {
+fileprivate extension ForeignBytes {
     init(bufferPointer: UnsafeBufferPointer<UInt8>) {
         self.init(len: Int32(bufferPointer.count), data: bufferPointer.baseAddress)
     }
@@ -48,7 +48,7 @@ private extension ForeignBytes {
 // Helper classes/extensions that don't change.
 // Someday, this will be in a library of its own.
 
-private extension Data {
+fileprivate extension Data {
     init(rustBuffer: RustBuffer) {
         self.init(
             bytesNoCopy: rustBuffer.data!,
@@ -72,15 +72,15 @@ private extension Data {
 //
 // Instead, the read() method and these helper functions input a tuple of data
 
-private func createReader(data: Data) -> (data: Data, offset: Data.Index) {
+fileprivate func createReader(data: Data) -> (data: Data, offset: Data.Index) {
     (data: data, offset: 0)
 }
 
 // Reads an integer at the current offset, in big-endian order, and advances
 // the offset on success. Throws if reading the integer would move the
 // offset past the end of the buffer.
-private func readInt<T: FixedWidthInteger>(_ reader: inout (data: Data, offset: Data.Index)) throws -> T {
-    let range = reader.offset ..< reader.offset + MemoryLayout<T>.size
+fileprivate func readInt<T: FixedWidthInteger>(_ reader: inout (data: Data, offset: Data.Index)) throws -> T {
+    let range = reader.offset..<reader.offset + MemoryLayout<T>.size
     guard reader.data.count >= range.upperBound else {
         throw UniffiInternalError.bufferOverflow
     }
@@ -90,38 +90,38 @@ private func readInt<T: FixedWidthInteger>(_ reader: inout (data: Data, offset: 
         return value as! T
     }
     var value: T = 0
-    let _ = withUnsafeMutableBytes(of: &value) { reader.data.copyBytes(to: $0, from: range) }
+    let _ = withUnsafeMutableBytes(of: &value, { reader.data.copyBytes(to: $0, from: range)})
     reader.offset = range.upperBound
     return value.bigEndian
 }
 
 // Reads an arbitrary number of bytes, to be used to read
 // raw bytes, this is useful when lifting strings
-private func readBytes(_ reader: inout (data: Data, offset: Data.Index), count: Int) throws -> [UInt8] {
-    let range = reader.offset ..< (reader.offset + count)
+fileprivate func readBytes(_ reader: inout (data: Data, offset: Data.Index), count: Int) throws -> Array<UInt8> {
+    let range = reader.offset..<(reader.offset+count)
     guard reader.data.count >= range.upperBound else {
         throw UniffiInternalError.bufferOverflow
     }
     var value = [UInt8](repeating: 0, count: count)
-    value.withUnsafeMutableBufferPointer { buffer in
+    value.withUnsafeMutableBufferPointer({ buffer in
         reader.data.copyBytes(to: buffer, from: range)
-    }
+    })
     reader.offset = range.upperBound
     return value
 }
 
 // Reads a float at the current offset.
-private func readFloat(_ reader: inout (data: Data, offset: Data.Index)) throws -> Float {
-    return try Float(bitPattern: readInt(&reader))
+fileprivate func readFloat(_ reader: inout (data: Data, offset: Data.Index)) throws -> Float {
+    return Float(bitPattern: try readInt(&reader))
 }
 
 // Reads a float at the current offset.
-private func readDouble(_ reader: inout (data: Data, offset: Data.Index)) throws -> Double {
-    return try Double(bitPattern: readInt(&reader))
+fileprivate func readDouble(_ reader: inout (data: Data, offset: Data.Index)) throws -> Double {
+    return Double(bitPattern: try readInt(&reader))
 }
 
 // Indicates if the offset has reached the end of the buffer.
-private func hasRemaining(_ reader: (data: Data, offset: Data.Index)) -> Bool {
+fileprivate func hasRemaining(_ reader: (data: Data, offset: Data.Index)) -> Bool {
     return reader.offset < reader.data.count
 }
 
@@ -129,11 +129,11 @@ private func hasRemaining(_ reader: (data: Data, offset: Data.Index)) -> Bool {
 // struct, but we use standalone functions instead in order to make external
 // types work.  See the above discussion on Readers for details.
 
-private func createWriter() -> [UInt8] {
+fileprivate func createWriter() -> [UInt8] {
     return []
 }
 
-private func writeBytes<S>(_ writer: inout [UInt8], _ byteArr: S) where S: Sequence, S.Element == UInt8 {
+fileprivate func writeBytes<S>(_ writer: inout [UInt8], _ byteArr: S) where S: Sequence, S.Element == UInt8 {
     writer.append(contentsOf: byteArr)
 }
 
@@ -141,22 +141,22 @@ private func writeBytes<S>(_ writer: inout [UInt8], _ byteArr: S) where S: Seque
 //
 // Warning: make sure what you are trying to write
 // is in the correct type!
-private func writeInt<T: FixedWidthInteger>(_ writer: inout [UInt8], _ value: T) {
+fileprivate func writeInt<T: FixedWidthInteger>(_ writer: inout [UInt8], _ value: T) {
     var value = value.bigEndian
     withUnsafeBytes(of: &value) { writer.append(contentsOf: $0) }
 }
 
-private func writeFloat(_ writer: inout [UInt8], _ value: Float) {
+fileprivate func writeFloat(_ writer: inout [UInt8], _ value: Float) {
     writeInt(&writer, value.bitPattern)
 }
 
-private func writeDouble(_ writer: inout [UInt8], _ value: Double) {
+fileprivate func writeDouble(_ writer: inout [UInt8], _ value: Double) {
     writeInt(&writer, value.bitPattern)
 }
 
 // Protocol for types that transfer other types across the FFI. This is
 // analogous to the Rust trait of the same name.
-private protocol FfiConverter {
+fileprivate protocol FfiConverter {
     associatedtype FfiType
     associatedtype SwiftType
 
@@ -167,19 +167,19 @@ private protocol FfiConverter {
 }
 
 // Types conforming to `Primitive` pass themselves directly over the FFI.
-private protocol FfiConverterPrimitive: FfiConverter where FfiType == SwiftType {}
+fileprivate protocol FfiConverterPrimitive: FfiConverter where FfiType == SwiftType { }
 
 extension FfiConverterPrimitive {
-    #if swift(>=5.8)
-        @_documentation(visibility: private)
-    #endif
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
     public static func lift(_ value: FfiType) throws -> SwiftType {
         return value
     }
 
-    #if swift(>=5.8)
-        @_documentation(visibility: private)
-    #endif
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
     public static func lower(_ value: SwiftType) -> FfiType {
         return value
     }
@@ -187,12 +187,12 @@ extension FfiConverterPrimitive {
 
 // Types conforming to `FfiConverterRustBuffer` lift and lower into a `RustBuffer`.
 // Used for complex types where it's hard to write a custom lift/lower.
-private protocol FfiConverterRustBuffer: FfiConverter where FfiType == RustBuffer {}
+fileprivate protocol FfiConverterRustBuffer: FfiConverter where FfiType == RustBuffer {}
 
 extension FfiConverterRustBuffer {
-    #if swift(>=5.8)
-        @_documentation(visibility: private)
-    #endif
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
     public static func lift(_ buf: RustBuffer) throws -> SwiftType {
         var reader = createReader(data: Data(rustBuffer: buf))
         let value = try read(from: &reader)
@@ -203,19 +203,18 @@ extension FfiConverterRustBuffer {
         return value
     }
 
-    #if swift(>=5.8)
-        @_documentation(visibility: private)
-    #endif
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
     public static func lower(_ value: SwiftType) -> RustBuffer {
-        var writer = createWriter()
-        write(value, into: &writer)
-        return RustBuffer(bytes: writer)
+          var writer = createWriter()
+          write(value, into: &writer)
+          return RustBuffer(bytes: writer)
     }
 }
-
 // An error type for FFI errors. These errors occur at the UniFFI level, not
 // the library level.
-private enum UniffiInternalError: LocalizedError {
+fileprivate enum UniffiInternalError: LocalizedError {
     case bufferOverflow
     case incompleteData
     case unexpectedOptionalTag
@@ -226,7 +225,7 @@ private enum UniffiInternalError: LocalizedError {
     case unexpectedStaleHandle
     case rustPanic(_ message: String)
 
-    var errorDescription: String? {
+    public var errorDescription: String? {
         switch self {
         case .bufferOverflow: return "Reading the requested value would read past the end of the buffer"
         case .incompleteData: return "The buffer still has data after lifting its containing value"
@@ -241,24 +240,24 @@ private enum UniffiInternalError: LocalizedError {
     }
 }
 
-private extension NSLock {
+fileprivate extension NSLock {
     func withLock<T>(f: () throws -> T) rethrows -> T {
-        lock()
+        self.lock()
         defer { self.unlock() }
         return try f()
     }
 }
 
-private let CALL_SUCCESS: Int8 = 0
-private let CALL_ERROR: Int8 = 1
-private let CALL_UNEXPECTED_ERROR: Int8 = 2
-private let CALL_CANCELLED: Int8 = 3
+fileprivate let CALL_SUCCESS: Int8 = 0
+fileprivate let CALL_ERROR: Int8 = 1
+fileprivate let CALL_UNEXPECTED_ERROR: Int8 = 2
+fileprivate let CALL_CANCELLED: Int8 = 3
 
-private extension RustCallStatus {
+fileprivate extension RustCallStatus {
     init() {
         self.init(
             code: CALL_SUCCESS,
-            errorBuf: RustBuffer(
+            errorBuf: RustBuffer.init(
                 capacity: 0,
                 len: 0,
                 data: nil
@@ -274,8 +273,7 @@ private func rustCall<T>(_ callback: (UnsafeMutablePointer<RustCallStatus>) -> T
 
 private func rustCallWithError<T, E: Swift.Error>(
     _ errorHandler: @escaping (RustBuffer) throws -> E,
-    _ callback: (UnsafeMutablePointer<RustCallStatus>) -> T
-) throws -> T {
+    _ callback: (UnsafeMutablePointer<RustCallStatus>) -> T) throws -> T {
     try makeRustCall(callback, errorHandler: errorHandler)
 }
 
@@ -284,7 +282,7 @@ private func makeRustCall<T, E: Swift.Error>(
     errorHandler: ((RustBuffer) throws -> E)?
 ) throws -> T {
     uniffiEnsureInitialized()
-    var callStatus = RustCallStatus()
+    var callStatus = RustCallStatus.init()
     let returnedVal = callback(&callStatus)
     try uniffiCheckCallStatus(callStatus: callStatus, errorHandler: errorHandler)
     return returnedVal
@@ -295,44 +293,44 @@ private func uniffiCheckCallStatus<E: Swift.Error>(
     errorHandler: ((RustBuffer) throws -> E)?
 ) throws {
     switch callStatus.code {
-    case CALL_SUCCESS:
-        return
+        case CALL_SUCCESS:
+            return
 
-    case CALL_ERROR:
-        if let errorHandler = errorHandler {
-            throw try errorHandler(callStatus.errorBuf)
-        } else {
-            callStatus.errorBuf.deallocate()
-            throw UniffiInternalError.unexpectedRustCallError
-        }
+        case CALL_ERROR:
+            if let errorHandler = errorHandler {
+                throw try errorHandler(callStatus.errorBuf)
+            } else {
+                callStatus.errorBuf.deallocate()
+                throw UniffiInternalError.unexpectedRustCallError
+            }
 
-    case CALL_UNEXPECTED_ERROR:
-        // When the rust code sees a panic, it tries to construct a RustBuffer
-        // with the message.  But if that code panics, then it just sends back
-        // an empty buffer.
-        if callStatus.errorBuf.len > 0 {
-            throw try UniffiInternalError.rustPanic(FfiConverterString.lift(callStatus.errorBuf))
-        } else {
-            callStatus.errorBuf.deallocate()
-            throw UniffiInternalError.rustPanic("Rust panic")
-        }
+        case CALL_UNEXPECTED_ERROR:
+            // When the rust code sees a panic, it tries to construct a RustBuffer
+            // with the message.  But if that code panics, then it just sends back
+            // an empty buffer.
+            if callStatus.errorBuf.len > 0 {
+                throw UniffiInternalError.rustPanic(try FfiConverterString.lift(callStatus.errorBuf))
+            } else {
+                callStatus.errorBuf.deallocate()
+                throw UniffiInternalError.rustPanic("Rust panic")
+            }
 
-    case CALL_CANCELLED:
-        fatalError("Cancellation not supported yet")
+        case CALL_CANCELLED:
+            fatalError("Cancellation not supported yet")
 
-    default:
-        throw UniffiInternalError.unexpectedRustCallStatusCode
+        default:
+            throw UniffiInternalError.unexpectedRustCallStatusCode
     }
 }
 
 private func uniffiTraitInterfaceCall<T>(
     callStatus: UnsafeMutablePointer<RustCallStatus>,
     makeCall: () throws -> T,
-    writeReturn: (T) -> Void
+    writeReturn: (T) -> ()
 ) {
     do {
         try writeReturn(makeCall())
-    } catch {
+    } catch let error {
         callStatus.pointee.code = CALL_UNEXPECTED_ERROR
         callStatus.pointee.errorBuf = FfiConverterString.lower(String(describing: error))
     }
@@ -341,7 +339,7 @@ private func uniffiTraitInterfaceCall<T>(
 private func uniffiTraitInterfaceCallWithError<T, E>(
     callStatus: UnsafeMutablePointer<RustCallStatus>,
     makeCall: () throws -> T,
-    writeReturn: (T) -> Void,
+    writeReturn: (T) -> (),
     lowerError: (E) -> RustBuffer
 ) {
     do {
@@ -354,8 +352,7 @@ private func uniffiTraitInterfaceCallWithError<T, E>(
         callStatus.pointee.errorBuf = FfiConverterString.lower(String(describing: error))
     }
 }
-
-private class UniffiHandleMap<T> {
+fileprivate class UniffiHandleMap<T> {
     private var map: [UInt64: T] = [:]
     private let lock = NSLock()
     private var currentHandle: UInt64 = 1
@@ -369,7 +366,7 @@ private class UniffiHandleMap<T> {
         }
     }
 
-    func get(handle: UInt64) throws -> T {
+     func get(handle: UInt64) throws -> T {
         try lock.withLock {
             guard let obj = map[handle] else {
                 throw UniffiInternalError.unexpectedStaleHandle
@@ -389,92 +386,96 @@ private class UniffiHandleMap<T> {
     }
 
     var count: Int {
-        map.count
+        get {
+            map.count
+        }
     }
 }
+
 
 // Public interface members begin here.
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
-private struct FfiConverterUInt16: FfiConverterPrimitive {
+fileprivate struct FfiConverterUInt16: FfiConverterPrimitive {
     typealias FfiType = UInt16
     typealias SwiftType = UInt16
 
-    static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt16 {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt16 {
         return try lift(readInt(&buf))
     }
 
-    static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
         writeInt(&buf, lower(value))
     }
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
-private struct FfiConverterUInt32: FfiConverterPrimitive {
+fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
     typealias FfiType = UInt32
     typealias SwiftType = UInt32
 
-    static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt32 {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt32 {
         return try lift(readInt(&buf))
     }
 
-    static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
         writeInt(&buf, lower(value))
     }
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
-private struct FfiConverterUInt64: FfiConverterPrimitive {
+fileprivate struct FfiConverterUInt64: FfiConverterPrimitive {
     typealias FfiType = UInt64
     typealias SwiftType = UInt64
 
-    static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt64 {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt64 {
         return try lift(readInt(&buf))
     }
 
-    static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
         writeInt(&buf, lower(value))
     }
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
-private struct FfiConverterBool: FfiConverter {
+fileprivate struct FfiConverterBool : FfiConverter {
     typealias FfiType = Int8
     typealias SwiftType = Bool
 
-    static func lift(_ value: Int8) throws -> Bool {
+    public static func lift(_ value: Int8) throws -> Bool {
         return value != 0
     }
 
-    static func lower(_ value: Bool) -> Int8 {
+    public static func lower(_ value: Bool) -> Int8 {
         return value ? 1 : 0
     }
 
-    static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Bool {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Bool {
         return try lift(readInt(&buf))
     }
 
-    static func write(_ value: Bool, into buf: inout [UInt8]) {
+    public static func write(_ value: Bool, into buf: inout [UInt8]) {
         writeInt(&buf, lower(value))
     }
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
-private struct FfiConverterString: FfiConverter {
+fileprivate struct FfiConverterString: FfiConverter {
     typealias SwiftType = String
     typealias FfiType = RustBuffer
 
-    static func lift(_ value: RustBuffer) throws -> String {
+    public static func lift(_ value: RustBuffer) throws -> String {
         defer {
             value.deallocate()
         }
@@ -485,7 +486,7 @@ private struct FfiConverterString: FfiConverter {
         return String(bytes: bytes, encoding: String.Encoding.utf8)!
     }
 
-    static func lower(_ value: String) -> RustBuffer {
+    public static func lower(_ value: String) -> RustBuffer {
         return value.utf8CString.withUnsafeBufferPointer { ptr in
             // The swift string gives us int8_t, we want uint8_t.
             ptr.withMemoryRebound(to: UInt8.self) { ptr in
@@ -496,12 +497,12 @@ private struct FfiConverterString: FfiConverter {
         }
     }
 
-    static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> String {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> String {
         let len: Int32 = try readInt(&buf)
-        return try String(bytes: readBytes(&buf, count: Int(len)), encoding: String.Encoding.utf8)!
+        return String(bytes: try readBytes(&buf, count: Int(len)), encoding: String.Encoding.utf8)!
     }
 
-    static func write(_ value: String, into buf: inout [UInt8]) {
+    public static func write(_ value: String, into buf: inout [UInt8]) {
         let len = Int32(value.utf8.count)
         writeInt(&buf, len)
         writeBytes(&buf, value.utf8)
@@ -509,22 +510,23 @@ private struct FfiConverterString: FfiConverter {
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
-private struct FfiConverterData: FfiConverterRustBuffer {
+fileprivate struct FfiConverterData: FfiConverterRustBuffer {
     typealias SwiftType = Data
 
-    static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Data {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Data {
         let len: Int32 = try readInt(&buf)
-        return try Data(readBytes(&buf, count: Int(len)))
+        return Data(try readBytes(&buf, count: Int(len)))
     }
 
-    static func write(_ value: Data, into buf: inout [UInt8]) {
+    public static func write(_ value: Data, into buf: inout [UInt8]) {
         let len = Int32(value.count)
         writeInt(&buf, len)
         writeBytes(&buf, value)
     }
 }
+
 
 public struct AdaptorSignatureResult {
     public var signature: Data
@@ -538,8 +540,10 @@ public struct AdaptorSignatureResult {
     }
 }
 
+
+
 extension AdaptorSignatureResult: Equatable, Hashable {
-    public static func == (lhs: AdaptorSignatureResult, rhs: AdaptorSignatureResult) -> Bool {
+    public static func ==(lhs: AdaptorSignatureResult, rhs: AdaptorSignatureResult) -> Bool {
         if lhs.signature != rhs.signature {
             return false
         }
@@ -555,16 +559,17 @@ extension AdaptorSignatureResult: Equatable, Hashable {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public struct FfiConverterTypeAdaptorSignatureResult: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AdaptorSignatureResult {
         return
             try AdaptorSignatureResult(
-                signature: FfiConverterData.read(from: &buf),
+                signature: FfiConverterData.read(from: &buf), 
                 adaptorPrivateKey: FfiConverterData.read(from: &buf)
-            )
+        )
     }
 
     public static func write(_ value: AdaptorSignatureResult, into buf: inout [UInt8]) {
@@ -573,19 +578,21 @@ public struct FfiConverterTypeAdaptorSignatureResult: FfiConverterRustBuffer {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeAdaptorSignatureResult_lift(_ buf: RustBuffer) throws -> AdaptorSignatureResult {
     return try FfiConverterTypeAdaptorSignatureResult.lift(buf)
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeAdaptorSignatureResult_lower(_ value: AdaptorSignatureResult) -> RustBuffer {
     return FfiConverterTypeAdaptorSignatureResult.lower(value)
 }
+
 
 public struct DummyTx {
     public var tx: Data
@@ -599,8 +606,10 @@ public struct DummyTx {
     }
 }
 
+
+
 extension DummyTx: Equatable, Hashable {
-    public static func == (lhs: DummyTx, rhs: DummyTx) -> Bool {
+    public static func ==(lhs: DummyTx, rhs: DummyTx) -> Bool {
         if lhs.tx != rhs.tx {
             return false
         }
@@ -616,16 +625,17 @@ extension DummyTx: Equatable, Hashable {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public struct FfiConverterTypeDummyTx: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DummyTx {
         return
             try DummyTx(
-                tx: FfiConverterData.read(from: &buf),
+                tx: FfiConverterData.read(from: &buf), 
                 txid: FfiConverterString.read(from: &buf)
-            )
+        )
     }
 
     public static func write(_ value: DummyTx, into buf: inout [UInt8]) {
@@ -634,19 +644,21 @@ public struct FfiConverterTypeDummyTx: FfiConverterRustBuffer {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeDummyTx_lift(_ buf: RustBuffer) throws -> DummyTx {
     return try FfiConverterTypeDummyTx.lift(buf)
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeDummyTx_lower(_ value: DummyTx) -> RustBuffer {
     return FfiConverterTypeDummyTx.lower(value)
 }
+
 
 public struct HtlcSpendResult {
     public var tx: Data
@@ -664,8 +676,10 @@ public struct HtlcSpendResult {
     }
 }
 
+
+
 extension HtlcSpendResult: Equatable, Hashable {
-    public static func == (lhs: HtlcSpendResult, rhs: HtlcSpendResult) -> Bool {
+    public static func ==(lhs: HtlcSpendResult, rhs: HtlcSpendResult) -> Bool {
         if lhs.tx != rhs.tx {
             return false
         }
@@ -689,18 +703,19 @@ extension HtlcSpendResult: Equatable, Hashable {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public struct FfiConverterTypeHTLCSpendResult: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HtlcSpendResult {
         return
             try HtlcSpendResult(
-                tx: FfiConverterData.read(from: &buf),
-                sighash: FfiConverterData.read(from: &buf),
-                script: FfiConverterData.read(from: &buf),
+                tx: FfiConverterData.read(from: &buf), 
+                sighash: FfiConverterData.read(from: &buf), 
+                script: FfiConverterData.read(from: &buf), 
                 controlBlock: FfiConverterData.read(from: &buf)
-            )
+        )
     }
 
     public static func write(_ value: HtlcSpendResult, into buf: inout [UInt8]) {
@@ -711,19 +726,21 @@ public struct FfiConverterTypeHTLCSpendResult: FfiConverterRustBuffer {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeHTLCSpendResult_lift(_ buf: RustBuffer) throws -> HtlcSpendResult {
     return try FfiConverterTypeHTLCSpendResult.lift(buf)
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeHTLCSpendResult_lower(_ value: HtlcSpendResult) -> RustBuffer {
     return FfiConverterTypeHTLCSpendResult.lower(value)
 }
+
 
 public struct KeyPackage {
     public var secretKey: Data
@@ -739,8 +756,10 @@ public struct KeyPackage {
     }
 }
 
+
+
 extension KeyPackage: Equatable, Hashable {
-    public static func == (lhs: KeyPackage, rhs: KeyPackage) -> Bool {
+    public static func ==(lhs: KeyPackage, rhs: KeyPackage) -> Bool {
         if lhs.secretKey != rhs.secretKey {
             return false
         }
@@ -760,17 +779,18 @@ extension KeyPackage: Equatable, Hashable {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public struct FfiConverterTypeKeyPackage: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> KeyPackage {
         return
             try KeyPackage(
-                secretKey: FfiConverterData.read(from: &buf),
-                publicKey: FfiConverterData.read(from: &buf),
+                secretKey: FfiConverterData.read(from: &buf), 
+                publicKey: FfiConverterData.read(from: &buf), 
                 verifyingKey: FfiConverterData.read(from: &buf)
-            )
+        )
     }
 
     public static func write(_ value: KeyPackage, into buf: inout [UInt8]) {
@@ -780,19 +800,21 @@ public struct FfiConverterTypeKeyPackage: FfiConverterRustBuffer {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeKeyPackage_lift(_ buf: RustBuffer) throws -> KeyPackage {
     return try FfiConverterTypeKeyPackage.lift(buf)
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeKeyPackage_lower(_ value: KeyPackage) -> RustBuffer {
     return FfiConverterTypeKeyPackage.lower(value)
 }
+
 
 public struct NodeTxPairResult {
     public var cpfp: TransactionResult
@@ -806,8 +828,10 @@ public struct NodeTxPairResult {
     }
 }
 
+
+
 extension NodeTxPairResult: Equatable, Hashable {
-    public static func == (lhs: NodeTxPairResult, rhs: NodeTxPairResult) -> Bool {
+    public static func ==(lhs: NodeTxPairResult, rhs: NodeTxPairResult) -> Bool {
         if lhs.cpfp != rhs.cpfp {
             return false
         }
@@ -823,16 +847,17 @@ extension NodeTxPairResult: Equatable, Hashable {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public struct FfiConverterTypeNodeTxPairResult: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NodeTxPairResult {
         return
             try NodeTxPairResult(
-                cpfp: FfiConverterTypeTransactionResult.read(from: &buf),
+                cpfp: FfiConverterTypeTransactionResult.read(from: &buf), 
                 direct: FfiConverterTypeTransactionResult.read(from: &buf)
-            )
+        )
     }
 
     public static func write(_ value: NodeTxPairResult, into buf: inout [UInt8]) {
@@ -841,19 +866,21 @@ public struct FfiConverterTypeNodeTxPairResult: FfiConverterRustBuffer {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeNodeTxPairResult_lift(_ buf: RustBuffer) throws -> NodeTxPairResult {
     return try FfiConverterTypeNodeTxPairResult.lift(buf)
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeNodeTxPairResult_lower(_ value: NodeTxPairResult) -> RustBuffer {
     return FfiConverterTypeNodeTxPairResult.lower(value)
 }
+
 
 public struct NonceResult {
     public var nonce: SigningNonce
@@ -867,8 +894,10 @@ public struct NonceResult {
     }
 }
 
+
+
 extension NonceResult: Equatable, Hashable {
-    public static func == (lhs: NonceResult, rhs: NonceResult) -> Bool {
+    public static func ==(lhs: NonceResult, rhs: NonceResult) -> Bool {
         if lhs.nonce != rhs.nonce {
             return false
         }
@@ -884,16 +913,17 @@ extension NonceResult: Equatable, Hashable {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public struct FfiConverterTypeNonceResult: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NonceResult {
         return
             try NonceResult(
-                nonce: FfiConverterTypeSigningNonce.read(from: &buf),
+                nonce: FfiConverterTypeSigningNonce.read(from: &buf), 
                 commitment: FfiConverterTypeSigningCommitment.read(from: &buf)
-            )
+        )
     }
 
     public static func write(_ value: NonceResult, into buf: inout [UInt8]) {
@@ -902,19 +932,21 @@ public struct FfiConverterTypeNonceResult: FfiConverterRustBuffer {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeNonceResult_lift(_ buf: RustBuffer) throws -> NonceResult {
     return try FfiConverterTypeNonceResult.lift(buf)
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeNonceResult_lower(_ value: NonceResult) -> RustBuffer {
     return FfiConverterTypeNonceResult.lower(value)
 }
+
 
 public struct RefundTxTrioResult {
     public var cpfpRefund: TransactionResult
@@ -930,8 +962,10 @@ public struct RefundTxTrioResult {
     }
 }
 
+
+
 extension RefundTxTrioResult: Equatable, Hashable {
-    public static func == (lhs: RefundTxTrioResult, rhs: RefundTxTrioResult) -> Bool {
+    public static func ==(lhs: RefundTxTrioResult, rhs: RefundTxTrioResult) -> Bool {
         if lhs.cpfpRefund != rhs.cpfpRefund {
             return false
         }
@@ -951,17 +985,18 @@ extension RefundTxTrioResult: Equatable, Hashable {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public struct FfiConverterTypeRefundTxTrioResult: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RefundTxTrioResult {
         return
             try RefundTxTrioResult(
-                cpfpRefund: FfiConverterTypeTransactionResult.read(from: &buf),
-                directRefund: FfiConverterOptionTypeTransactionResult.read(from: &buf),
+                cpfpRefund: FfiConverterTypeTransactionResult.read(from: &buf), 
+                directRefund: FfiConverterOptionTypeTransactionResult.read(from: &buf), 
                 directFromCpfpRefund: FfiConverterTypeTransactionResult.read(from: &buf)
-            )
+        )
     }
 
     public static func write(_ value: RefundTxTrioResult, into buf: inout [UInt8]) {
@@ -971,19 +1006,21 @@ public struct FfiConverterTypeRefundTxTrioResult: FfiConverterRustBuffer {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeRefundTxTrioResult_lift(_ buf: RustBuffer) throws -> RefundTxTrioResult {
     return try FfiConverterTypeRefundTxTrioResult.lift(buf)
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeRefundTxTrioResult_lower(_ value: RefundTxTrioResult) -> RustBuffer {
     return FfiConverterTypeRefundTxTrioResult.lower(value)
 }
+
 
 public struct SecretShareResult {
     public var threshold: UInt32
@@ -999,8 +1036,10 @@ public struct SecretShareResult {
     }
 }
 
+
+
 extension SecretShareResult: Equatable, Hashable {
-    public static func == (lhs: SecretShareResult, rhs: SecretShareResult) -> Bool {
+    public static func ==(lhs: SecretShareResult, rhs: SecretShareResult) -> Bool {
         if lhs.threshold != rhs.threshold {
             return false
         }
@@ -1020,17 +1059,18 @@ extension SecretShareResult: Equatable, Hashable {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public struct FfiConverterTypeSecretShareResult: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SecretShareResult {
         return
             try SecretShareResult(
-                threshold: FfiConverterUInt32.read(from: &buf),
-                index: FfiConverterUInt32.read(from: &buf),
+                threshold: FfiConverterUInt32.read(from: &buf), 
+                index: FfiConverterUInt32.read(from: &buf), 
                 share: FfiConverterData.read(from: &buf)
-            )
+        )
     }
 
     public static func write(_ value: SecretShareResult, into buf: inout [UInt8]) {
@@ -1040,19 +1080,21 @@ public struct FfiConverterTypeSecretShareResult: FfiConverterRustBuffer {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeSecretShareResult_lift(_ buf: RustBuffer) throws -> SecretShareResult {
     return try FfiConverterTypeSecretShareResult.lift(buf)
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeSecretShareResult_lower(_ value: SecretShareResult) -> RustBuffer {
     return FfiConverterTypeSecretShareResult.lower(value)
 }
+
 
 public struct SigningCommitment {
     public var hiding: Data
@@ -1066,8 +1108,10 @@ public struct SigningCommitment {
     }
 }
 
+
+
 extension SigningCommitment: Equatable, Hashable {
-    public static func == (lhs: SigningCommitment, rhs: SigningCommitment) -> Bool {
+    public static func ==(lhs: SigningCommitment, rhs: SigningCommitment) -> Bool {
         if lhs.hiding != rhs.hiding {
             return false
         }
@@ -1083,16 +1127,17 @@ extension SigningCommitment: Equatable, Hashable {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public struct FfiConverterTypeSigningCommitment: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SigningCommitment {
         return
             try SigningCommitment(
-                hiding: FfiConverterData.read(from: &buf),
+                hiding: FfiConverterData.read(from: &buf), 
                 binding: FfiConverterData.read(from: &buf)
-            )
+        )
     }
 
     public static func write(_ value: SigningCommitment, into buf: inout [UInt8]) {
@@ -1101,19 +1146,21 @@ public struct FfiConverterTypeSigningCommitment: FfiConverterRustBuffer {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeSigningCommitment_lift(_ buf: RustBuffer) throws -> SigningCommitment {
     return try FfiConverterTypeSigningCommitment.lift(buf)
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeSigningCommitment_lower(_ value: SigningCommitment) -> RustBuffer {
     return FfiConverterTypeSigningCommitment.lower(value)
 }
+
 
 public struct SigningNonce {
     public var hiding: Data
@@ -1127,8 +1174,10 @@ public struct SigningNonce {
     }
 }
 
+
+
 extension SigningNonce: Equatable, Hashable {
-    public static func == (lhs: SigningNonce, rhs: SigningNonce) -> Bool {
+    public static func ==(lhs: SigningNonce, rhs: SigningNonce) -> Bool {
         if lhs.hiding != rhs.hiding {
             return false
         }
@@ -1144,16 +1193,17 @@ extension SigningNonce: Equatable, Hashable {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public struct FfiConverterTypeSigningNonce: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SigningNonce {
         return
             try SigningNonce(
-                hiding: FfiConverterData.read(from: &buf),
+                hiding: FfiConverterData.read(from: &buf), 
                 binding: FfiConverterData.read(from: &buf)
-            )
+        )
     }
 
     public static func write(_ value: SigningNonce, into buf: inout [UInt8]) {
@@ -1162,19 +1212,21 @@ public struct FfiConverterTypeSigningNonce: FfiConverterRustBuffer {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeSigningNonce_lift(_ buf: RustBuffer) throws -> SigningNonce {
     return try FfiConverterTypeSigningNonce.lift(buf)
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeSigningNonce_lower(_ value: SigningNonce) -> RustBuffer {
     return FfiConverterTypeSigningNonce.lower(value)
 }
+
 
 public struct TimelockResult {
     public var nextSequence: UInt32
@@ -1188,8 +1240,10 @@ public struct TimelockResult {
     }
 }
 
+
+
 extension TimelockResult: Equatable, Hashable {
-    public static func == (lhs: TimelockResult, rhs: TimelockResult) -> Bool {
+    public static func ==(lhs: TimelockResult, rhs: TimelockResult) -> Bool {
         if lhs.nextSequence != rhs.nextSequence {
             return false
         }
@@ -1205,16 +1259,17 @@ extension TimelockResult: Equatable, Hashable {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public struct FfiConverterTypeTimelockResult: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TimelockResult {
         return
             try TimelockResult(
-                nextSequence: FfiConverterUInt32.read(from: &buf),
+                nextSequence: FfiConverterUInt32.read(from: &buf), 
                 nextDirectSequence: FfiConverterUInt32.read(from: &buf)
-            )
+        )
     }
 
     public static func write(_ value: TimelockResult, into buf: inout [UInt8]) {
@@ -1223,19 +1278,21 @@ public struct FfiConverterTypeTimelockResult: FfiConverterRustBuffer {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeTimelockResult_lift(_ buf: RustBuffer) throws -> TimelockResult {
     return try FfiConverterTypeTimelockResult.lift(buf)
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeTimelockResult_lower(_ value: TimelockResult) -> RustBuffer {
     return FfiConverterTypeTimelockResult.lower(value)
 }
+
 
 public struct TransactionResult {
     public var tx: Data
@@ -1251,8 +1308,10 @@ public struct TransactionResult {
     }
 }
 
+
+
 extension TransactionResult: Equatable, Hashable {
-    public static func == (lhs: TransactionResult, rhs: TransactionResult) -> Bool {
+    public static func ==(lhs: TransactionResult, rhs: TransactionResult) -> Bool {
         if lhs.tx != rhs.tx {
             return false
         }
@@ -1272,17 +1331,18 @@ extension TransactionResult: Equatable, Hashable {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public struct FfiConverterTypeTransactionResult: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TransactionResult {
         return
             try TransactionResult(
-                tx: FfiConverterData.read(from: &buf),
-                sighash: FfiConverterData.read(from: &buf),
+                tx: FfiConverterData.read(from: &buf), 
+                sighash: FfiConverterData.read(from: &buf), 
                 inputs: FfiConverterSequenceTypeTxInResult.read(from: &buf)
-            )
+        )
     }
 
     public static func write(_ value: TransactionResult, into buf: inout [UInt8]) {
@@ -1292,19 +1352,21 @@ public struct FfiConverterTypeTransactionResult: FfiConverterRustBuffer {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeTransactionResult_lift(_ buf: RustBuffer) throws -> TransactionResult {
     return try FfiConverterTypeTransactionResult.lift(buf)
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeTransactionResult_lower(_ value: TransactionResult) -> RustBuffer {
     return FfiConverterTypeTransactionResult.lower(value)
 }
+
 
 public struct TxInResult {
     public var sequence: UInt32
@@ -1316,8 +1378,10 @@ public struct TxInResult {
     }
 }
 
+
+
 extension TxInResult: Equatable, Hashable {
-    public static func == (lhs: TxInResult, rhs: TxInResult) -> Bool {
+    public static func ==(lhs: TxInResult, rhs: TxInResult) -> Bool {
         if lhs.sequence != rhs.sequence {
             return false
         }
@@ -1329,15 +1393,16 @@ extension TxInResult: Equatable, Hashable {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public struct FfiConverterTypeTxInResult: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TxInResult {
         return
             try TxInResult(
                 sequence: FfiConverterUInt32.read(from: &buf)
-            )
+        )
     }
 
     public static func write(_ value: TxInResult, into buf: inout [UInt8]) {
@@ -1345,19 +1410,21 @@ public struct FfiConverterTypeTxInResult: FfiConverterRustBuffer {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeTxInResult_lift(_ buf: RustBuffer) throws -> TxInResult {
     return try FfiConverterTypeTxInResult.lift(buf)
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeTxInResult_lower(_ value: TxInResult) -> RustBuffer {
     return FfiConverterTypeTxInResult.lower(value)
 }
+
 
 public struct VerifiableSecretShareResult {
     public var threshold: UInt32
@@ -1375,8 +1442,10 @@ public struct VerifiableSecretShareResult {
     }
 }
 
+
+
 extension VerifiableSecretShareResult: Equatable, Hashable {
-    public static func == (lhs: VerifiableSecretShareResult, rhs: VerifiableSecretShareResult) -> Bool {
+    public static func ==(lhs: VerifiableSecretShareResult, rhs: VerifiableSecretShareResult) -> Bool {
         if lhs.threshold != rhs.threshold {
             return false
         }
@@ -1400,18 +1469,19 @@ extension VerifiableSecretShareResult: Equatable, Hashable {
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public struct FfiConverterTypeVerifiableSecretShareResult: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> VerifiableSecretShareResult {
         return
             try VerifiableSecretShareResult(
-                threshold: FfiConverterUInt32.read(from: &buf),
-                index: FfiConverterUInt32.read(from: &buf),
-                share: FfiConverterData.read(from: &buf),
+                threshold: FfiConverterUInt32.read(from: &buf), 
+                index: FfiConverterUInt32.read(from: &buf), 
+                share: FfiConverterData.read(from: &buf), 
                 proofs: FfiConverterSequenceData.read(from: &buf)
-            )
+        )
     }
 
     public static func write(_ value: VerifiableSecretShareResult, into buf: inout [UInt8]) {
@@ -1422,26 +1492,33 @@ public struct FfiConverterTypeVerifiableSecretShareResult: FfiConverterRustBuffe
     }
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeVerifiableSecretShareResult_lift(_ buf: RustBuffer) throws -> VerifiableSecretShareResult {
     return try FfiConverterTypeVerifiableSecretShareResult.lift(buf)
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public func FfiConverterTypeVerifiableSecretShareResult_lower(_ value: VerifiableSecretShareResult) -> RustBuffer {
     return FfiConverterTypeVerifiableSecretShareResult.lower(value)
 }
 
+
 public enum Error {
+
+    
+    
     case Spark(message: String)
+    
 }
 
+
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
 public struct FfiConverterTypeError: FfiConverterRustBuffer {
     typealias SwiftType = Error
@@ -1449,9 +1526,14 @@ public struct FfiConverterTypeError: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Error {
         let variant: Int32 = try readInt(&buf)
         switch variant {
-        case 1: return try .Spark(
-                message: FfiConverterString.read(from: &buf)
-            )
+
+        
+
+        
+        case 1: return .Spark(
+            message: try FfiConverterString.read(from: &buf)
+        )
+        
 
         default: throw UniffiInternalError.unexpectedEnumCase
         }
@@ -1459,11 +1541,18 @@ public struct FfiConverterTypeError: FfiConverterRustBuffer {
 
     public static func write(_ value: Error, into buf: inout [UInt8]) {
         switch value {
-        case .Spark(_ /* message is ignored*/ ):
+
+        
+
+        
+        case .Spark(_ /* message is ignored*/):
             writeInt(&buf, Int32(1))
+
+        
         }
     }
 }
+
 
 extension Error: Equatable, Hashable {}
 
@@ -1474,12 +1563,12 @@ extension Error: Foundation.LocalizedError {
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
-private struct FfiConverterOptionData: FfiConverterRustBuffer {
+fileprivate struct FfiConverterOptionData: FfiConverterRustBuffer {
     typealias SwiftType = Data?
 
-    static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
         guard let value = value else {
             writeInt(&buf, Int8(0))
             return
@@ -1488,7 +1577,7 @@ private struct FfiConverterOptionData: FfiConverterRustBuffer {
         FfiConverterData.write(value, into: &buf)
     }
 
-    static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterData.read(from: &buf)
@@ -1498,12 +1587,12 @@ private struct FfiConverterOptionData: FfiConverterRustBuffer {
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
-private struct FfiConverterOptionTypeTransactionResult: FfiConverterRustBuffer {
+fileprivate struct FfiConverterOptionTypeTransactionResult: FfiConverterRustBuffer {
     typealias SwiftType = TransactionResult?
 
-    static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
         guard let value = value else {
             writeInt(&buf, Int8(0))
             return
@@ -1512,7 +1601,7 @@ private struct FfiConverterOptionTypeTransactionResult: FfiConverterRustBuffer {
         FfiConverterTypeTransactionResult.write(value, into: &buf)
     }
 
-    static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeTransactionResult.read(from: &buf)
@@ -1522,12 +1611,12 @@ private struct FfiConverterOptionTypeTransactionResult: FfiConverterRustBuffer {
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
-private struct FfiConverterSequenceUInt64: FfiConverterRustBuffer {
+fileprivate struct FfiConverterSequenceUInt64: FfiConverterRustBuffer {
     typealias SwiftType = [UInt64]
 
-    static func write(_ value: [UInt64], into buf: inout [UInt8]) {
+    public static func write(_ value: [UInt64], into buf: inout [UInt8]) {
         let len = Int32(value.count)
         writeInt(&buf, len)
         for item in value {
@@ -1535,24 +1624,24 @@ private struct FfiConverterSequenceUInt64: FfiConverterRustBuffer {
         }
     }
 
-    static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [UInt64] {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [UInt64] {
         let len: Int32 = try readInt(&buf)
         var seq = [UInt64]()
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
-            try seq.append(FfiConverterUInt64.read(from: &buf))
+            seq.append(try FfiConverterUInt64.read(from: &buf))
         }
         return seq
     }
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
-private struct FfiConverterSequenceString: FfiConverterRustBuffer {
+fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
     typealias SwiftType = [String]
 
-    static func write(_ value: [String], into buf: inout [UInt8]) {
+    public static func write(_ value: [String], into buf: inout [UInt8]) {
         let len = Int32(value.count)
         writeInt(&buf, len)
         for item in value {
@@ -1560,24 +1649,24 @@ private struct FfiConverterSequenceString: FfiConverterRustBuffer {
         }
     }
 
-    static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String] {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String] {
         let len: Int32 = try readInt(&buf)
         var seq = [String]()
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
-            try seq.append(FfiConverterString.read(from: &buf))
+            seq.append(try FfiConverterString.read(from: &buf))
         }
         return seq
     }
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
-private struct FfiConverterSequenceData: FfiConverterRustBuffer {
+fileprivate struct FfiConverterSequenceData: FfiConverterRustBuffer {
     typealias SwiftType = [Data]
 
-    static func write(_ value: [Data], into buf: inout [UInt8]) {
+    public static func write(_ value: [Data], into buf: inout [UInt8]) {
         let len = Int32(value.count)
         writeInt(&buf, len)
         for item in value {
@@ -1585,24 +1674,24 @@ private struct FfiConverterSequenceData: FfiConverterRustBuffer {
         }
     }
 
-    static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Data] {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Data] {
         let len: Int32 = try readInt(&buf)
         var seq = [Data]()
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
-            try seq.append(FfiConverterData.read(from: &buf))
+            seq.append(try FfiConverterData.read(from: &buf))
         }
         return seq
     }
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
-private struct FfiConverterSequenceTypeSecretShareResult: FfiConverterRustBuffer {
+fileprivate struct FfiConverterSequenceTypeSecretShareResult: FfiConverterRustBuffer {
     typealias SwiftType = [SecretShareResult]
 
-    static func write(_ value: [SecretShareResult], into buf: inout [UInt8]) {
+    public static func write(_ value: [SecretShareResult], into buf: inout [UInt8]) {
         let len = Int32(value.count)
         writeInt(&buf, len)
         for item in value {
@@ -1610,24 +1699,24 @@ private struct FfiConverterSequenceTypeSecretShareResult: FfiConverterRustBuffer
         }
     }
 
-    static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [SecretShareResult] {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [SecretShareResult] {
         let len: Int32 = try readInt(&buf)
         var seq = [SecretShareResult]()
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
-            try seq.append(FfiConverterTypeSecretShareResult.read(from: &buf))
+            seq.append(try FfiConverterTypeSecretShareResult.read(from: &buf))
         }
         return seq
     }
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
-private struct FfiConverterSequenceTypeTxInResult: FfiConverterRustBuffer {
+fileprivate struct FfiConverterSequenceTypeTxInResult: FfiConverterRustBuffer {
     typealias SwiftType = [TxInResult]
 
-    static func write(_ value: [TxInResult], into buf: inout [UInt8]) {
+    public static func write(_ value: [TxInResult], into buf: inout [UInt8]) {
         let len = Int32(value.count)
         writeInt(&buf, len)
         for item in value {
@@ -1635,24 +1724,24 @@ private struct FfiConverterSequenceTypeTxInResult: FfiConverterRustBuffer {
         }
     }
 
-    static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TxInResult] {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TxInResult] {
         let len: Int32 = try readInt(&buf)
         var seq = [TxInResult]()
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
-            try seq.append(FfiConverterTypeTxInResult.read(from: &buf))
+            seq.append(try FfiConverterTypeTxInResult.read(from: &buf))
         }
         return seq
     }
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
-private struct FfiConverterSequenceTypeVerifiableSecretShareResult: FfiConverterRustBuffer {
+fileprivate struct FfiConverterSequenceTypeVerifiableSecretShareResult: FfiConverterRustBuffer {
     typealias SwiftType = [VerifiableSecretShareResult]
 
-    static func write(_ value: [VerifiableSecretShareResult], into buf: inout [UInt8]) {
+    public static func write(_ value: [VerifiableSecretShareResult], into buf: inout [UInt8]) {
         let len = Int32(value.count)
         writeInt(&buf, len)
         for item in value {
@@ -1660,22 +1749,22 @@ private struct FfiConverterSequenceTypeVerifiableSecretShareResult: FfiConverter
         }
     }
 
-    static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [VerifiableSecretShareResult] {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [VerifiableSecretShareResult] {
         let len: Int32 = try readInt(&buf)
         var seq = [VerifiableSecretShareResult]()
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
-            try seq.append(FfiConverterTypeVerifiableSecretShareResult.read(from: &buf))
+            seq.append(try FfiConverterTypeVerifiableSecretShareResult.read(from: &buf))
         }
         return seq
     }
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
-private struct FfiConverterDictionaryStringData: FfiConverterRustBuffer {
-    static func write(_ value: [String: Data], into buf: inout [UInt8]) {
+fileprivate struct FfiConverterDictionaryStringData: FfiConverterRustBuffer {
+    public static func write(_ value: [String: Data], into buf: inout [UInt8]) {
         let len = Int32(value.count)
         writeInt(&buf, len)
         for (key, value) in value {
@@ -1684,11 +1773,11 @@ private struct FfiConverterDictionaryStringData: FfiConverterRustBuffer {
         }
     }
 
-    static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String: Data] {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String: Data] {
         let len: Int32 = try readInt(&buf)
         var dict = [String: Data]()
         dict.reserveCapacity(Int(len))
-        for _ in 0 ..< len {
+        for _ in 0..<len {
             let key = try FfiConverterString.read(from: &buf)
             let value = try FfiConverterData.read(from: &buf)
             dict[key] = value
@@ -1698,10 +1787,10 @@ private struct FfiConverterDictionaryStringData: FfiConverterRustBuffer {
 }
 
 #if swift(>=5.8)
-    @_documentation(visibility: private)
+@_documentation(visibility: private)
 #endif
-private struct FfiConverterDictionaryStringTypeSigningCommitment: FfiConverterRustBuffer {
-    static func write(_ value: [String: SigningCommitment], into buf: inout [UInt8]) {
+fileprivate struct FfiConverterDictionaryStringTypeSigningCommitment: FfiConverterRustBuffer {
+    public static func write(_ value: [String: SigningCommitment], into buf: inout [UInt8]) {
         let len = Int32(value.count)
         writeInt(&buf, len)
         for (key, value) in value {
@@ -1710,11 +1799,11 @@ private struct FfiConverterDictionaryStringTypeSigningCommitment: FfiConverterRu
         }
     }
 
-    static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String: SigningCommitment] {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String: SigningCommitment] {
         let len: Int32 = try readInt(&buf)
         var dict = [String: SigningCommitment]()
         dict.reserveCapacity(Int(len))
-        for _ in 0 ..< len {
+        for _ in 0..<len {
             let key = try FfiConverterString.read(from: &buf)
             let value = try FfiConverterTypeSigningCommitment.read(from: &buf)
             dict[key] = value
@@ -1722,366 +1811,334 @@ private struct FfiConverterDictionaryStringTypeSigningCommitment: FfiConverterRu
         return dict
     }
 }
-
-public func aggregateFrost(msg: Data, statechainCommitments: [String: SigningCommitment], selfCommitment: SigningCommitment, statechainSignatures: [String: Data], selfSignature: Data, statechainPublicKeys: [String: Data], selfPublicKey: Data, verifyingKey: Data, adaptorPublicKey: Data?) throws -> Data {
-    return try FfiConverterData.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_aggregate_frost(
-            FfiConverterData.lower(msg),
-            FfiConverterDictionaryStringTypeSigningCommitment.lower(statechainCommitments),
-            FfiConverterTypeSigningCommitment.lower(selfCommitment),
-            FfiConverterDictionaryStringData.lower(statechainSignatures),
-            FfiConverterData.lower(selfSignature),
-            FfiConverterDictionaryStringData.lower(statechainPublicKeys),
-            FfiConverterData.lower(selfPublicKey),
-            FfiConverterData.lower(verifyingKey),
-            FfiConverterOptionData.lower(adaptorPublicKey), $0
-        )
-    })
+public func aggregateFrost(msg: Data, statechainCommitments: [String: SigningCommitment], selfCommitment: SigningCommitment, statechainSignatures: [String: Data], selfSignature: Data, statechainPublicKeys: [String: Data], selfPublicKey: Data, verifyingKey: Data, adaptorPublicKey: Data?, adaptorV2: Bool = false)throws  -> Data {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_aggregate_frost(
+        FfiConverterData.lower(msg),
+        FfiConverterDictionaryStringTypeSigningCommitment.lower(statechainCommitments),
+        FfiConverterTypeSigningCommitment.lower(selfCommitment),
+        FfiConverterDictionaryStringData.lower(statechainSignatures),
+        FfiConverterData.lower(selfSignature),
+        FfiConverterDictionaryStringData.lower(statechainPublicKeys),
+        FfiConverterData.lower(selfPublicKey),
+        FfiConverterData.lower(verifyingKey),
+        FfiConverterOptionData.lower(adaptorPublicKey),
+        FfiConverterBool.lower(adaptorV2),$0
+    )
+})
 }
-
-public func applyAdaptorToSignature(pubKey: Data, hash: Data, signature: Data, adaptorPrivateKey: Data) throws -> Data {
-    return try FfiConverterData.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_apply_adaptor_to_signature(
-            FfiConverterData.lower(pubKey),
-            FfiConverterData.lower(hash),
-            FfiConverterData.lower(signature),
-            FfiConverterData.lower(adaptorPrivateKey), $0
-        )
-    })
+public func applyAdaptorToSignature(pubKey: Data, hash: Data, signature: Data, adaptorPrivateKey: Data)throws  -> Data {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_apply_adaptor_to_signature(
+        FfiConverterData.lower(pubKey),
+        FfiConverterData.lower(hash),
+        FfiConverterData.lower(signature),
+        FfiConverterData.lower(adaptorPrivateKey),$0
+    )
+})
 }
-
-public func checkIfValidSequence(sequence: UInt32) throws { try rustCallWithError(FfiConverterTypeError.lift) {
+public func checkIfValidSequence(sequence: UInt32)throws  {try rustCallWithError(FfiConverterTypeError.lift) {
     uniffi_spark_frost_fn_func_check_if_valid_sequence(
-        FfiConverterUInt32.lower(sequence), $0
+        FfiConverterUInt32.lower(sequence),$0
     )
 }
 }
-
-public func computeMultiInputSighashUniffi(tx: Data, inputIndex: UInt32, prevOutScripts: [Data], prevOutValues: [UInt64]) throws -> Data {
-    return try FfiConverterData.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_compute_multi_input_sighash_uniffi(
-            FfiConverterData.lower(tx),
-            FfiConverterUInt32.lower(inputIndex),
-            FfiConverterSequenceData.lower(prevOutScripts),
-            FfiConverterSequenceUInt64.lower(prevOutValues), $0
-        )
-    })
+public func computeMultiInputSighashUniffi(tx: Data, inputIndex: UInt32, prevOutScripts: [Data], prevOutValues: [UInt64])throws  -> Data {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_compute_multi_input_sighash_uniffi(
+        FfiConverterData.lower(tx),
+        FfiConverterUInt32.lower(inputIndex),
+        FfiConverterSequenceData.lower(prevOutScripts),
+        FfiConverterSequenceUInt64.lower(prevOutValues),$0
+    )
+})
 }
-
-public func constructDirectRefundTx(tx: Data, vout: UInt32, pubkey: Data, network: String, sequence: UInt32) throws -> TransactionResult {
-    return try FfiConverterTypeTransactionResult.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_construct_direct_refund_tx(
-            FfiConverterData.lower(tx),
-            FfiConverterUInt32.lower(vout),
-            FfiConverterData.lower(pubkey),
-            FfiConverterString.lower(network),
-            FfiConverterUInt32.lower(sequence), $0
-        )
-    })
+public func constructDirectRefundTx(tx: Data, vout: UInt32, pubkey: Data, network: String, sequence: UInt32)throws  -> TransactionResult {
+    return try  FfiConverterTypeTransactionResult.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_construct_direct_refund_tx(
+        FfiConverterData.lower(tx),
+        FfiConverterUInt32.lower(vout),
+        FfiConverterData.lower(pubkey),
+        FfiConverterString.lower(network),
+        FfiConverterUInt32.lower(sequence),$0
+    )
+})
 }
-
-public func constructHtlcReceiverSpend(htlcTx: Data, destinationPubkey: Data, paymentHash: Data, hashlockPubkey: Data, seqlockPubkey: Data, htlcSequence: UInt32, feeSats: UInt64, network: String) throws -> HtlcSpendResult {
-    return try FfiConverterTypeHTLCSpendResult.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_construct_htlc_receiver_spend(
-            FfiConverterData.lower(htlcTx),
-            FfiConverterData.lower(destinationPubkey),
-            FfiConverterData.lower(paymentHash),
-            FfiConverterData.lower(hashlockPubkey),
-            FfiConverterData.lower(seqlockPubkey),
-            FfiConverterUInt32.lower(htlcSequence),
-            FfiConverterUInt64.lower(feeSats),
-            FfiConverterString.lower(network), $0
-        )
-    })
+public func constructHtlcReceiverSpend(htlcTx: Data, destinationPubkey: Data, paymentHash: Data, hashlockPubkey: Data, seqlockPubkey: Data, htlcSequence: UInt32, feeSats: UInt64, network: String)throws  -> HtlcSpendResult {
+    return try  FfiConverterTypeHTLCSpendResult.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_construct_htlc_receiver_spend(
+        FfiConverterData.lower(htlcTx),
+        FfiConverterData.lower(destinationPubkey),
+        FfiConverterData.lower(paymentHash),
+        FfiConverterData.lower(hashlockPubkey),
+        FfiConverterData.lower(seqlockPubkey),
+        FfiConverterUInt32.lower(htlcSequence),
+        FfiConverterUInt64.lower(feeSats),
+        FfiConverterString.lower(network),$0
+    )
+})
 }
-
-public func constructHtlcSenderSpend(htlcTx: Data, destinationPubkey: Data, paymentHash: Data, hashlockPubkey: Data, seqlockPubkey: Data, htlcSequence: UInt32, feeSats: UInt64, network: String) throws -> HtlcSpendResult {
-    return try FfiConverterTypeHTLCSpendResult.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_construct_htlc_sender_spend(
-            FfiConverterData.lower(htlcTx),
-            FfiConverterData.lower(destinationPubkey),
-            FfiConverterData.lower(paymentHash),
-            FfiConverterData.lower(hashlockPubkey),
-            FfiConverterData.lower(seqlockPubkey),
-            FfiConverterUInt32.lower(htlcSequence),
-            FfiConverterUInt64.lower(feeSats),
-            FfiConverterString.lower(network), $0
-        )
-    })
+public func constructHtlcSenderSpend(htlcTx: Data, destinationPubkey: Data, paymentHash: Data, hashlockPubkey: Data, seqlockPubkey: Data, htlcSequence: UInt32, feeSats: UInt64, network: String)throws  -> HtlcSpendResult {
+    return try  FfiConverterTypeHTLCSpendResult.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_construct_htlc_sender_spend(
+        FfiConverterData.lower(htlcTx),
+        FfiConverterData.lower(destinationPubkey),
+        FfiConverterData.lower(paymentHash),
+        FfiConverterData.lower(hashlockPubkey),
+        FfiConverterData.lower(seqlockPubkey),
+        FfiConverterUInt32.lower(htlcSequence),
+        FfiConverterUInt64.lower(feeSats),
+        FfiConverterString.lower(network),$0
+    )
+})
 }
-
-public func constructHtlcTransaction(nodeTx: Data, vout: UInt32, sequence: UInt32, paymentHash: Data, hashlockPubkey: Data, seqlockPubkey: Data, htlcSequence: UInt32, applyFee: Bool, feeSats: UInt64, network: String) throws -> TransactionResult {
-    return try FfiConverterTypeTransactionResult.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_construct_htlc_transaction(
-            FfiConverterData.lower(nodeTx),
-            FfiConverterUInt32.lower(vout),
-            FfiConverterUInt32.lower(sequence),
-            FfiConverterData.lower(paymentHash),
-            FfiConverterData.lower(hashlockPubkey),
-            FfiConverterData.lower(seqlockPubkey),
-            FfiConverterUInt32.lower(htlcSequence),
-            FfiConverterBool.lower(applyFee),
-            FfiConverterUInt64.lower(feeSats),
-            FfiConverterString.lower(network), $0
-        )
-    })
+public func constructHtlcTransaction(nodeTx: Data, vout: UInt32, sequence: UInt32, paymentHash: Data, hashlockPubkey: Data, seqlockPubkey: Data, htlcSequence: UInt32, applyFee: Bool, feeSats: UInt64, network: String)throws  -> TransactionResult {
+    return try  FfiConverterTypeTransactionResult.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_construct_htlc_transaction(
+        FfiConverterData.lower(nodeTx),
+        FfiConverterUInt32.lower(vout),
+        FfiConverterUInt32.lower(sequence),
+        FfiConverterData.lower(paymentHash),
+        FfiConverterData.lower(hashlockPubkey),
+        FfiConverterData.lower(seqlockPubkey),
+        FfiConverterUInt32.lower(htlcSequence),
+        FfiConverterBool.lower(applyFee),
+        FfiConverterUInt64.lower(feeSats),
+        FfiConverterString.lower(network),$0
+    )
+})
 }
-
-public func constructNodeTx(tx: Data, vout: UInt32, address: String, locktime: UInt16) throws -> TransactionResult {
-    return try FfiConverterTypeTransactionResult.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_construct_node_tx(
-            FfiConverterData.lower(tx),
-            FfiConverterUInt32.lower(vout),
-            FfiConverterString.lower(address),
-            FfiConverterUInt16.lower(locktime), $0
-        )
-    })
+public func constructNodeTx(tx: Data, vout: UInt32, address: String, locktime: UInt16)throws  -> TransactionResult {
+    return try  FfiConverterTypeTransactionResult.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_construct_node_tx(
+        FfiConverterData.lower(tx),
+        FfiConverterUInt32.lower(vout),
+        FfiConverterString.lower(address),
+        FfiConverterUInt16.lower(locktime),$0
+    )
+})
 }
-
-public func constructNodeTxPair(parentTx: Data, vout: UInt32, address: String, sequence: UInt32, directSequence: UInt32, feeSats: UInt64) throws -> NodeTxPairResult {
-    return try FfiConverterTypeNodeTxPairResult.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_construct_node_tx_pair(
-            FfiConverterData.lower(parentTx),
-            FfiConverterUInt32.lower(vout),
-            FfiConverterString.lower(address),
-            FfiConverterUInt32.lower(sequence),
-            FfiConverterUInt32.lower(directSequence),
-            FfiConverterUInt64.lower(feeSats), $0
-        )
-    })
+public func constructNodeTxPair(parentTx: Data, vout: UInt32, address: String, sequence: UInt32, directSequence: UInt32, feeSats: UInt64)throws  -> NodeTxPairResult {
+    return try  FfiConverterTypeNodeTxPairResult.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_construct_node_tx_pair(
+        FfiConverterData.lower(parentTx),
+        FfiConverterUInt32.lower(vout),
+        FfiConverterString.lower(address),
+        FfiConverterUInt32.lower(sequence),
+        FfiConverterUInt32.lower(directSequence),
+        FfiConverterUInt64.lower(feeSats),$0
+    )
+})
 }
-
-public func constructRefundTx(tx: Data, vout: UInt32, pubkey: Data, network: String, sequence: UInt32) throws -> TransactionResult {
-    return try FfiConverterTypeTransactionResult.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_construct_refund_tx(
-            FfiConverterData.lower(tx),
-            FfiConverterUInt32.lower(vout),
-            FfiConverterData.lower(pubkey),
-            FfiConverterString.lower(network),
-            FfiConverterUInt32.lower(sequence), $0
-        )
-    })
+public func constructRefundTx(tx: Data, vout: UInt32, pubkey: Data, network: String, sequence: UInt32)throws  -> TransactionResult {
+    return try  FfiConverterTypeTransactionResult.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_construct_refund_tx(
+        FfiConverterData.lower(tx),
+        FfiConverterUInt32.lower(vout),
+        FfiConverterData.lower(pubkey),
+        FfiConverterString.lower(network),
+        FfiConverterUInt32.lower(sequence),$0
+    )
+})
 }
-
-public func constructRefundTxTrio(cpfpNodeTx: Data, directNodeTx: Data?, vout: UInt32, receivingPubkey: Data, network: String, sequence: UInt32, directSequence: UInt32, feeSats: UInt64) throws -> RefundTxTrioResult {
-    return try FfiConverterTypeRefundTxTrioResult.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_construct_refund_tx_trio(
-            FfiConverterData.lower(cpfpNodeTx),
-            FfiConverterOptionData.lower(directNodeTx),
-            FfiConverterUInt32.lower(vout),
-            FfiConverterData.lower(receivingPubkey),
-            FfiConverterString.lower(network),
-            FfiConverterUInt32.lower(sequence),
-            FfiConverterUInt32.lower(directSequence),
-            FfiConverterUInt64.lower(feeSats), $0
-        )
-    })
+public func constructRefundTxTrio(cpfpNodeTx: Data, directNodeTx: Data?, vout: UInt32, receivingPubkey: Data, network: String, sequence: UInt32, directSequence: UInt32, feeSats: UInt64)throws  -> RefundTxTrioResult {
+    return try  FfiConverterTypeRefundTxTrioResult.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_construct_refund_tx_trio(
+        FfiConverterData.lower(cpfpNodeTx),
+        FfiConverterOptionData.lower(directNodeTx),
+        FfiConverterUInt32.lower(vout),
+        FfiConverterData.lower(receivingPubkey),
+        FfiConverterString.lower(network),
+        FfiConverterUInt32.lower(sequence),
+        FfiConverterUInt32.lower(directSequence),
+        FfiConverterUInt64.lower(feeSats),$0
+    )
+})
 }
-
-public func constructSplitTx(tx: Data, vout: UInt32, addresses: [String], locktime: UInt16) throws -> TransactionResult {
-    return try FfiConverterTypeTransactionResult.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_construct_split_tx(
-            FfiConverterData.lower(tx),
-            FfiConverterUInt32.lower(vout),
-            FfiConverterSequenceString.lower(addresses),
-            FfiConverterUInt16.lower(locktime), $0
-        )
-    })
+public func constructSplitTx(tx: Data, vout: UInt32, addresses: [String], locktime: UInt16)throws  -> TransactionResult {
+    return try  FfiConverterTypeTransactionResult.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_construct_split_tx(
+        FfiConverterData.lower(tx),
+        FfiConverterUInt32.lower(vout),
+        FfiConverterSequenceString.lower(addresses),
+        FfiConverterUInt16.lower(locktime),$0
+    )
+})
 }
-
-public func createDummyTx(address: String, amountSats: UInt64) throws -> DummyTx {
-    return try FfiConverterTypeDummyTx.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_create_dummy_tx(
-            FfiConverterString.lower(address),
-            FfiConverterUInt64.lower(amountSats), $0
-        )
-    })
+public func createDummyTx(address: String, amountSats: UInt64)throws  -> DummyTx {
+    return try  FfiConverterTypeDummyTx.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_create_dummy_tx(
+        FfiConverterString.lower(address),
+        FfiConverterUInt64.lower(amountSats),$0
+    )
+})
 }
-
-public func decryptEcies(encryptedMsg: Data, privateKey: Data) throws -> Data {
-    return try FfiConverterData.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_decrypt_ecies(
-            FfiConverterData.lower(encryptedMsg),
-            FfiConverterData.lower(privateKey), $0
-        )
-    })
+public func decryptEcies(encryptedMsg: Data, privateKey: Data)throws  -> Data {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_decrypt_ecies(
+        FfiConverterData.lower(encryptedMsg),
+        FfiConverterData.lower(privateKey),$0
+    )
+})
 }
-
-public func encryptEcies(msg: Data, publicKey: Data) throws -> Data {
-    return try FfiConverterData.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_encrypt_ecies(
-            FfiConverterData.lower(msg),
-            FfiConverterData.lower(publicKey), $0
-        )
-    })
+public func encryptEcies(msg: Data, publicKey: Data)throws  -> Data {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_encrypt_ecies(
+        FfiConverterData.lower(msg),
+        FfiConverterData.lower(publicKey),$0
+    )
+})
 }
-
-public func frostNonce(keyPackage: KeyPackage) throws -> NonceResult {
-    return try FfiConverterTypeNonceResult.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_frost_nonce(
-            FfiConverterTypeKeyPackage.lower(keyPackage), $0
-        )
-    })
+public func frostNonce(keyPackage: KeyPackage)throws  -> NonceResult {
+    return try  FfiConverterTypeNonceResult.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_frost_nonce(
+        FfiConverterTypeKeyPackage.lower(keyPackage),$0
+    )
+})
 }
-
-public func generateAdaptorFromSignature(signature: Data) throws -> AdaptorSignatureResult {
-    return try FfiConverterTypeAdaptorSignatureResult.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_generate_adaptor_from_signature(
-            FfiConverterData.lower(signature), $0
-        )
-    })
+public func generateAdaptorFromSignature(signature: Data)throws  -> AdaptorSignatureResult {
+    return try  FfiConverterTypeAdaptorSignatureResult.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_generate_adaptor_from_signature(
+        FfiConverterData.lower(signature),$0
+    )
+})
 }
-
-public func generateSignatureFromExistingAdaptor(signature: Data, adaptorPrivateKey: Data) throws -> Data {
-    return try FfiConverterData.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_generate_signature_from_existing_adaptor(
-            FfiConverterData.lower(signature),
-            FfiConverterData.lower(adaptorPrivateKey), $0
-        )
-    })
+public func generateSignatureFromExistingAdaptor(signature: Data, adaptorPrivateKey: Data)throws  -> Data {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_generate_signature_from_existing_adaptor(
+        FfiConverterData.lower(signature),
+        FfiConverterData.lower(adaptorPrivateKey),$0
+    )
+})
 }
-
-public func getPublicKeyBytes(privateKeyBytes: Data, compressed: Bool) throws -> Data {
-    return try FfiConverterData.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_get_public_key_bytes(
-            FfiConverterData.lower(privateKeyBytes),
-            FfiConverterBool.lower(compressed), $0
-        )
-    })
+public func getPublicKeyBytes(privateKeyBytes: Data, compressed: Bool)throws  -> Data {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_get_public_key_bytes(
+        FfiConverterData.lower(privateKeyBytes),
+        FfiConverterBool.lower(compressed),$0
+    )
+})
 }
-
-public func getTaprootPubkey(verifyingPubkey: Data) throws -> Data {
-    return try FfiConverterData.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_get_taproot_pubkey(
-            FfiConverterData.lower(verifyingPubkey), $0
-        )
-    })
+public func getTaprootPubkey(verifyingPubkey: Data)throws  -> Data {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_get_taproot_pubkey(
+        FfiConverterData.lower(verifyingPubkey),$0
+    )
+})
 }
-
 public func getTimelockFromSequence(sequence: UInt32) -> UInt32 {
-    return try! FfiConverterUInt32.lift(try! rustCall {
-        uniffi_spark_frost_fn_func_get_timelock_from_sequence(
-            FfiConverterUInt32.lower(sequence), $0
-        )
-    })
+    return try!  FfiConverterUInt32.lift(try! rustCall() {
+    uniffi_spark_frost_fn_func_get_timelock_from_sequence(
+        FfiConverterUInt32.lower(sequence),$0
+    )
+})
 }
-
 public func isZeroTimelock(sequence: UInt32) -> Bool {
-    return try! FfiConverterBool.lift(try! rustCall {
-        uniffi_spark_frost_fn_func_is_zero_timelock(
-            FfiConverterUInt32.lower(sequence), $0
-        )
-    })
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_spark_frost_fn_func_is_zero_timelock(
+        FfiConverterUInt32.lower(sequence),$0
+    )
+})
 }
-
-public func nextSequence(currSequence: UInt32, timeLockInterval: UInt32, directTimelockOffset: UInt32) throws -> TimelockResult {
-    return try FfiConverterTypeTimelockResult.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_next_sequence(
-            FfiConverterUInt32.lower(currSequence),
-            FfiConverterUInt32.lower(timeLockInterval),
-            FfiConverterUInt32.lower(directTimelockOffset), $0
-        )
-    })
+public func nextSequence(currSequence: UInt32, timeLockInterval: UInt32, directTimelockOffset: UInt32)throws  -> TimelockResult {
+    return try  FfiConverterTypeTimelockResult.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_next_sequence(
+        FfiConverterUInt32.lower(currSequence),
+        FfiConverterUInt32.lower(timeLockInterval),
+        FfiConverterUInt32.lower(directTimelockOffset),$0
+    )
+})
 }
-
-public func randomSecretKeyBytes() throws -> Data {
-    return try FfiConverterData.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_random_secret_key_bytes($0
-        )
-    })
+public func randomSecretKeyBytes()throws  -> Data {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_random_secret_key_bytes($0
+    )
+})
 }
-
-public func recoverSecretUniffi(shares: [SecretShareResult]) throws -> Data {
-    return try FfiConverterData.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_recover_secret_uniffi(
-            FfiConverterSequenceTypeSecretShareResult.lower(shares), $0
-        )
-    })
+public func recoverSecretUniffi(shares: [SecretShareResult])throws  -> Data {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_recover_secret_uniffi(
+        FfiConverterSequenceTypeSecretShareResult.lower(shares),$0
+    )
+})
 }
-
 public func roundDownToTimelockInterval(timelock: UInt32, timeLockInterval: UInt32) -> UInt32 {
-    return try! FfiConverterUInt32.lift(try! rustCall {
-        uniffi_spark_frost_fn_func_round_down_to_timelock_interval(
-            FfiConverterUInt32.lower(timelock),
-            FfiConverterUInt32.lower(timeLockInterval), $0
-        )
-    })
+    return try!  FfiConverterUInt32.lift(try! rustCall() {
+    uniffi_spark_frost_fn_func_round_down_to_timelock_interval(
+        FfiConverterUInt32.lower(timelock),
+        FfiConverterUInt32.lower(timeLockInterval),$0
+    )
+})
 }
-
-public func signFrost(msg: Data, keyPackage: KeyPackage, nonce: SigningNonce, selfCommitment: SigningCommitment, statechainCommitments: [String: SigningCommitment], adaptorPublicKey: Data?) throws -> Data {
-    return try FfiConverterData.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_sign_frost(
-            FfiConverterData.lower(msg),
-            FfiConverterTypeKeyPackage.lower(keyPackage),
-            FfiConverterTypeSigningNonce.lower(nonce),
-            FfiConverterTypeSigningCommitment.lower(selfCommitment),
-            FfiConverterDictionaryStringTypeSigningCommitment.lower(statechainCommitments),
-            FfiConverterOptionData.lower(adaptorPublicKey), $0
-        )
-    })
+public func signFrost(msg: Data, keyPackage: KeyPackage, nonce: SigningNonce, selfCommitment: SigningCommitment, statechainCommitments: [String: SigningCommitment], adaptorPublicKey: Data?, adaptorV2: Bool = false)throws  -> Data {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_sign_frost(
+        FfiConverterData.lower(msg),
+        FfiConverterTypeKeyPackage.lower(keyPackage),
+        FfiConverterTypeSigningNonce.lower(nonce),
+        FfiConverterTypeSigningCommitment.lower(selfCommitment),
+        FfiConverterDictionaryStringTypeSigningCommitment.lower(statechainCommitments),
+        FfiConverterOptionData.lower(adaptorPublicKey),
+        FfiConverterBool.lower(adaptorV2),$0
+    )
+})
 }
-
-public func splitSecret(secret: Data, threshold: UInt32, numShares: UInt32) throws -> [SecretShareResult] {
-    return try FfiConverterSequenceTypeSecretShareResult.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_split_secret(
-            FfiConverterData.lower(secret),
-            FfiConverterUInt32.lower(threshold),
-            FfiConverterUInt32.lower(numShares), $0
-        )
-    })
+public func splitSecret(secret: Data, threshold: UInt32, numShares: UInt32)throws  -> [SecretShareResult] {
+    return try  FfiConverterSequenceTypeSecretShareResult.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_split_secret(
+        FfiConverterData.lower(secret),
+        FfiConverterUInt32.lower(threshold),
+        FfiConverterUInt32.lower(numShares),$0
+    )
+})
 }
-
-public func splitSecretWithProofsUniffi(secret: Data, threshold: UInt32, numShares: UInt32) throws -> [VerifiableSecretShareResult] {
-    return try FfiConverterSequenceTypeVerifiableSecretShareResult.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_split_secret_with_proofs_uniffi(
-            FfiConverterData.lower(secret),
-            FfiConverterUInt32.lower(threshold),
-            FfiConverterUInt32.lower(numShares), $0
-        )
-    })
+public func splitSecretWithProofsUniffi(secret: Data, threshold: UInt32, numShares: UInt32)throws  -> [VerifiableSecretShareResult] {
+    return try  FfiConverterSequenceTypeVerifiableSecretShareResult.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_split_secret_with_proofs_uniffi(
+        FfiConverterData.lower(secret),
+        FfiConverterUInt32.lower(threshold),
+        FfiConverterUInt32.lower(numShares),$0
+    )
+})
 }
-
-public func validateAdaptorSignature(pubKey: Data, hash: Data, signature: Data, adaptorPubKey: Data) throws { try rustCallWithError(FfiConverterTypeError.lift) {
+public func validateAdaptorSignature(pubKey: Data, hash: Data, signature: Data, adaptorPubKey: Data)throws  {try rustCallWithError(FfiConverterTypeError.lift) {
     uniffi_spark_frost_fn_func_validate_adaptor_signature(
         FfiConverterData.lower(pubKey),
         FfiConverterData.lower(hash),
         FfiConverterData.lower(signature),
-        FfiConverterData.lower(adaptorPubKey), $0
+        FfiConverterData.lower(adaptorPubKey),$0
     )
 }
 }
-
-public func validateShareUniffi(share: Data, index: UInt32, threshold: UInt32, proofs: [Data]) throws { try rustCallWithError(FfiConverterTypeError.lift) {
+public func validateShareUniffi(share: Data, index: UInt32, threshold: UInt32, proofs: [Data])throws  {try rustCallWithError(FfiConverterTypeError.lift) {
     uniffi_spark_frost_fn_func_validate_share_uniffi(
         FfiConverterData.lower(share),
         FfiConverterUInt32.lower(index),
         FfiConverterUInt32.lower(threshold),
-        FfiConverterSequenceData.lower(proofs), $0
+        FfiConverterSequenceData.lower(proofs),$0
     )
 }
 }
-
 public func validateSignatureShare(msg: Data, statechainCommitments: [String: SigningCommitment], selfCommitment: SigningCommitment, signatureShare: Data, publicShare: Data, verifyingKey: Data) -> Bool {
-    return try! FfiConverterBool.lift(try! rustCall {
-        uniffi_spark_frost_fn_func_validate_signature_share(
-            FfiConverterData.lower(msg),
-            FfiConverterDictionaryStringTypeSigningCommitment.lower(statechainCommitments),
-            FfiConverterTypeSigningCommitment.lower(selfCommitment),
-            FfiConverterData.lower(signatureShare),
-            FfiConverterData.lower(publicShare),
-            FfiConverterData.lower(verifyingKey), $0
-        )
-    })
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_spark_frost_fn_func_validate_signature_share(
+        FfiConverterData.lower(msg),
+        FfiConverterDictionaryStringTypeSigningCommitment.lower(statechainCommitments),
+        FfiConverterTypeSigningCommitment.lower(selfCommitment),
+        FfiConverterData.lower(signatureShare),
+        FfiConverterData.lower(publicShare),
+        FfiConverterData.lower(verifyingKey),$0
+    )
+})
 }
-
-public func verifySignatureBytes(signature: Data, message: Data, pubkey: Data) throws -> Bool {
-    return try FfiConverterBool.lift(rustCallWithError(FfiConverterTypeError.lift) {
-        uniffi_spark_frost_fn_func_verify_signature_bytes(
-            FfiConverterData.lower(signature),
-            FfiConverterData.lower(message),
-            FfiConverterData.lower(pubkey), $0
-        )
-    })
+public func verifySignatureBytes(signature: Data, message: Data, pubkey: Data)throws  -> Bool {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeError.lift) {
+    uniffi_spark_frost_fn_func_verify_signature_bytes(
+        FfiConverterData.lower(signature),
+        FfiConverterData.lower(message),
+        FfiConverterData.lower(pubkey),$0
+    )
+})
 }
 
 private enum InitializationResult {
@@ -2089,7 +2146,6 @@ private enum InitializationResult {
     case contractVersionMismatch
     case apiChecksumMismatch
 }
-
 // Use a global variable to perform the versioning checks. Swift ensures that
 // the code inside is only computed once.
 nonisolated(unsafe) private var initializationResult: InitializationResult = {
@@ -2100,106 +2156,106 @@ nonisolated(unsafe) private var initializationResult: InitializationResult = {
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
-    if uniffi_spark_frost_checksum_func_aggregate_frost() != 50841 {
+    if (uniffi_spark_frost_checksum_func_aggregate_frost() != 46603) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_apply_adaptor_to_signature() != 54040 {
+    if (uniffi_spark_frost_checksum_func_apply_adaptor_to_signature() != 54040) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_check_if_valid_sequence() != 4423 {
+    if (uniffi_spark_frost_checksum_func_check_if_valid_sequence() != 4423) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_compute_multi_input_sighash_uniffi() != 17203 {
+    if (uniffi_spark_frost_checksum_func_compute_multi_input_sighash_uniffi() != 17203) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_construct_direct_refund_tx() != 36543 {
+    if (uniffi_spark_frost_checksum_func_construct_direct_refund_tx() != 36543) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_construct_htlc_receiver_spend() != 51844 {
+    if (uniffi_spark_frost_checksum_func_construct_htlc_receiver_spend() != 51844) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_construct_htlc_sender_spend() != 61474 {
+    if (uniffi_spark_frost_checksum_func_construct_htlc_sender_spend() != 61474) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_construct_htlc_transaction() != 22858 {
+    if (uniffi_spark_frost_checksum_func_construct_htlc_transaction() != 22858) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_construct_node_tx() != 50549 {
+    if (uniffi_spark_frost_checksum_func_construct_node_tx() != 50549) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_construct_node_tx_pair() != 27137 {
+    if (uniffi_spark_frost_checksum_func_construct_node_tx_pair() != 27137) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_construct_refund_tx() != 31658 {
+    if (uniffi_spark_frost_checksum_func_construct_refund_tx() != 31658) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_construct_refund_tx_trio() != 54483 {
+    if (uniffi_spark_frost_checksum_func_construct_refund_tx_trio() != 54483) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_construct_split_tx() != 55511 {
+    if (uniffi_spark_frost_checksum_func_construct_split_tx() != 55511) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_create_dummy_tx() != 14929 {
+    if (uniffi_spark_frost_checksum_func_create_dummy_tx() != 14929) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_decrypt_ecies() != 30948 {
+    if (uniffi_spark_frost_checksum_func_decrypt_ecies() != 30948) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_encrypt_ecies() != 55565 {
+    if (uniffi_spark_frost_checksum_func_encrypt_ecies() != 55565) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_frost_nonce() != 5111 {
+    if (uniffi_spark_frost_checksum_func_frost_nonce() != 5111) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_generate_adaptor_from_signature() != 53829 {
+    if (uniffi_spark_frost_checksum_func_generate_adaptor_from_signature() != 53829) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_generate_signature_from_existing_adaptor() != 37886 {
+    if (uniffi_spark_frost_checksum_func_generate_signature_from_existing_adaptor() != 37886) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_get_public_key_bytes() != 20406 {
+    if (uniffi_spark_frost_checksum_func_get_public_key_bytes() != 20406) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_get_taproot_pubkey() != 13153 {
+    if (uniffi_spark_frost_checksum_func_get_taproot_pubkey() != 13153) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_get_timelock_from_sequence() != 29556 {
+    if (uniffi_spark_frost_checksum_func_get_timelock_from_sequence() != 29556) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_is_zero_timelock() != 12763 {
+    if (uniffi_spark_frost_checksum_func_is_zero_timelock() != 12763) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_next_sequence() != 1516 {
+    if (uniffi_spark_frost_checksum_func_next_sequence() != 1516) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_random_secret_key_bytes() != 35662 {
+    if (uniffi_spark_frost_checksum_func_random_secret_key_bytes() != 35662) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_recover_secret_uniffi() != 55746 {
+    if (uniffi_spark_frost_checksum_func_recover_secret_uniffi() != 55746) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_round_down_to_timelock_interval() != 47844 {
+    if (uniffi_spark_frost_checksum_func_round_down_to_timelock_interval() != 47844) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_sign_frost() != 4845 {
+    if (uniffi_spark_frost_checksum_func_sign_frost() != 49653) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_split_secret() != 58536 {
+    if (uniffi_spark_frost_checksum_func_split_secret() != 58536) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_split_secret_with_proofs_uniffi() != 24021 {
+    if (uniffi_spark_frost_checksum_func_split_secret_with_proofs_uniffi() != 24021) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_validate_adaptor_signature() != 6960 {
+    if (uniffi_spark_frost_checksum_func_validate_adaptor_signature() != 6960) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_validate_share_uniffi() != 40553 {
+    if (uniffi_spark_frost_checksum_func_validate_share_uniffi() != 40553) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_validate_signature_share() != 64132 {
+    if (uniffi_spark_frost_checksum_func_validate_signature_share() != 64132) {
         return InitializationResult.apiChecksumMismatch
     }
-    if uniffi_spark_frost_checksum_func_verify_signature_bytes() != 29644 {
+    if (uniffi_spark_frost_checksum_func_verify_signature_bytes() != 29644) {
         return InitializationResult.apiChecksumMismatch
     }
 

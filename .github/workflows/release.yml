@@ -44,6 +44,21 @@ jobs:
         # Integration suites auto-skip via @Suite(.enabled(if:)) when env vars absent.
         run: swift test
 
+      - name: Verify xcframework provenance checksums
+        run: |
+          python3 - <<'PY'
+          import hashlib, pathlib, re, sys
+          prov = pathlib.Path("Frameworks/PROVENANCE.md").read_text()
+          rows = re.findall(r"^\|\s*`([^`]+)`\s*\|\s*`([0-9a-f]{64})`\s*\|$", prov, re.M)
+          assert len(rows) == 4, f"Expected 4 checksum rows in PROVENANCE.md, found {len(rows)}"
+          for rel, expected in rows:
+              path = pathlib.Path("Frameworks/spark_frostFFI.xcframework") / rel
+              actual = hashlib.sha256(path.read_bytes()).hexdigest()
+              if actual != expected:
+                  sys.exit(f"SHA-256 mismatch for {path}: PROVENANCE.md has {expected}, actual is {actual}")
+          print(f"Verified {len(rows)} xcframework SHA-256 checksums against Frameworks/PROVENANCE.md")
+          PY
+
       - name: Compute xcframework checksum
         id: hash
         run: |

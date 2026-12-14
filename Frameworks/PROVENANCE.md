@@ -15,9 +15,10 @@ matches its open-source Rust source.
 | Upstream repository | <https://github.com/buildonspark/spark> |
 | Crate path          | `signer/spark-frost-uniffi/` |
 | Bound API           | UniFFI bindings for the `spark-frost` FROST signing implementation |
-| Upstream commit     | _**TODO** — record the exact `buildonspark/spark` commit SHA used to build the bundled binary_ |
-| Build date          | _**TODO** — fill in_ |
-| Builder             | _**TODO** — name / build host_ |
+| Upstream commit     | `467d3893d06d6d4c3c2d0c4ea83409ae9c6e9647` |
+| Patch applied       | [`scripts/patches/spark-frost-adaptor-v2.patch`](../scripts/patches/spark-frost-adaptor-v2.patch) (pins `lightsparkdev/frost` to `0248c4be09f878cac5c284244da36ef3a185b001` and exposes `adaptor_v2` in `spark-frost` / `spark-frost-uniffi`) |
+| Build date          | `2026-12-14` |
+| Toolchain           | Rust `1.92.0` (`signer/rust-toolchain.toml`), Xcode `26.6` (`17F113`), macOS `26.5.2` (arm64) |
 
 ## Targets
 
@@ -39,16 +40,20 @@ ITMS-90208 once the app's deployment target is raised above the archive's frozen
 
 ## Reproducible build
 
-```bash
-# 1. Pin upstream to the recorded commit
-git clone https://github.com/buildonspark/spark /tmp/spark
-git -C /tmp/spark checkout <UPSTREAM_COMMIT_SHA>
+`scripts/build-xcframework.sh` pins the exact upstream commit above, applies
+`scripts/patches/spark-frost-adaptor-v2.patch`, builds all five Apple targets
+under the workspace Rust toolchain (`1.92.0`) with `--remap-path-prefix` and
+`-ffile-prefix-map` (so no builder home directory or checkout path is embedded
+in the archives), regenerates `Sources/SparkFrostBindings/spark_frost.swift`
+and `spark_frostFFI.h`, and assembles `Frameworks/spark_frostFFI.xcframework`:
 
-# 2. Run the bundled build script — it will use /tmp/spark and assemble the xcframework
+```bash
+# 1. Run the bundled build script (clones pinned upstream commit & applies adaptor-v2 patch)
 ./scripts/build-xcframework.sh 18.0
 
-# 3. Compare checksums (should match the table below)
+# 2. Compare checksums (should match the table below on the same Xcode/Rust toolchain)
 shasum -a 256 \
+  Frameworks/spark_frostFFI.xcframework/Info.plist \
   Frameworks/spark_frostFFI.xcframework/ios-arm64/libspark_frostFFI.a \
   Frameworks/spark_frostFFI.xcframework/ios-arm64_x86_64-simulator/libspark_frostFFI.a \
   Frameworks/spark_frostFFI.xcframework/macos-arm64_x86_64/libspark_frostFFI.a
@@ -57,14 +62,14 @@ shasum -a 256 \
 ## Checksums (SHA-256)
 
 These are the checksums of the binary slices currently committed to this repository.
-They are recomputed and verified by the `release.yml` workflow on every tagged release.
+They are verified against this table by `ci.yml` and `release.yml`.
 
 | Path | SHA-256 |
 |---|---|
-| `Info.plist` | `fef1ec1aa0b7464a97a909256a9ef5babe65ba83ff84a573cd7f77a689f2d51a` |
-| `ios-arm64/libspark_frostFFI.a` | `4cbe90ae7c4c68c881a4eb88e070e91232c55072ea30e65a55b21d57404b38a0` |
-| `ios-arm64_x86_64-simulator/libspark_frostFFI.a` | `a8743b1723f3a5c8fad21fb5236759d7ae9862b3999a0f191d71b516b8391648` |
-| `macos-arm64_x86_64/libspark_frostFFI.a` | `2f5a61513fd158214043d2223eee68af88e7409c7392dbf365eeeade633686df` |
+| `Info.plist` | `6f97211fd2d0435c4f89a146f873cdf85cb8f6ad0ef186cefa7d24508bd77dfc` |
+| `ios-arm64/libspark_frostFFI.a` | `6474b7ce8689250a028f17a94837cdc7d43fa4eafcf8f8c177c88c108d32487d` |
+| `ios-arm64_x86_64-simulator/libspark_frostFFI.a` | `d97bdf923647425eb1354a8e5b1f8e8ce5b7ce8ae074491d69f743625130aab7` |
+| `macos-arm64_x86_64/libspark_frostFFI.a` | `3b2f6622ee39c2d1ef70418a2333b8aba982834ce37abac97818fffe4ca0d5bc` |
 
 To regenerate this table:
 

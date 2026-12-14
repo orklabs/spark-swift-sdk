@@ -253,7 +253,7 @@ typedef void (*UniffiForeignFutureCompleteVoid)(uint64_t, UniffiForeignFutureStr
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_SPARK_FROST_FN_FUNC_AGGREGATE_FROST
 #define UNIFFI_FFIDEF_UNIFFI_SPARK_FROST_FN_FUNC_AGGREGATE_FROST
-RustBuffer uniffi_spark_frost_fn_func_aggregate_frost(RustBuffer msg, RustBuffer statechain_commitments, RustBuffer self_commitment, RustBuffer statechain_signatures, RustBuffer self_signature, RustBuffer statechain_public_keys, RustBuffer self_public_key, RustBuffer verifying_key, RustBuffer adaptor_public_key, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_spark_frost_fn_func_aggregate_frost(RustBuffer msg, RustBuffer statechain_commitments, RustBuffer self_commitment, RustBuffer statechain_signatures, RustBuffer self_signature, RustBuffer statechain_public_keys, RustBuffer self_public_key, RustBuffer verifying_key, RustBuffer adaptor_public_key, int8_t adaptor_v2, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_SPARK_FROST_FN_FUNC_APPLY_ADAPTOR_TO_SIGNATURE
@@ -389,7 +389,7 @@ uint32_t uniffi_spark_frost_fn_func_round_down_to_timelock_interval(uint32_t tim
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_SPARK_FROST_FN_FUNC_SIGN_FROST
 #define UNIFFI_FFIDEF_UNIFFI_SPARK_FROST_FN_FUNC_SIGN_FROST
-RustBuffer uniffi_spark_frost_fn_func_sign_frost(RustBuffer msg, RustBuffer key_package, RustBuffer nonce, RustBuffer self_commitment, RustBuffer statechain_commitments, RustBuffer adaptor_public_key, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_spark_frost_fn_func_sign_frost(RustBuffer msg, RustBuffer key_package, RustBuffer nonce, RustBuffer self_commitment, RustBuffer statechain_commitments, RustBuffer adaptor_public_key, int8_t adaptor_v2, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_SPARK_FROST_FN_FUNC_SPLIT_SECRET
