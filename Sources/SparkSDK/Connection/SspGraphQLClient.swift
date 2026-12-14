@@ -116,9 +116,13 @@ struct SspRetry: Sendable {
     /// One attempt: for calls whose caller asks again itself.
     static let once = SspRetry(maxRetries: 0)
     static let retryableStatusCodes: Set<Int> = [502, 503, 504]
+    /// Network/transport errors worth retrying. `.secureConnectionFailed` (`-1200`) covers transient
+    /// TLS handshake drops (e.g. Wi-Fi/cellular switches); certificate validation errors have
+    /// distinct codes (`.serverCertificateUntrusted`, `.serverCertificateHasBadDate`, etc.) and are
+    /// intentionally excluded.
     static let retryableErrors: Set<URLError.Code> = [
         .networkConnectionLost, .notConnectedToInternet, .cannotConnectToHost, .cannotFindHost,
-        .dnsLookupFailed, .resourceUnavailable, .badServerResponse,
+        .dnsLookupFailed, .resourceUnavailable, .badServerResponse, .secureConnectionFailed,
     ]
 
     func delay(afterAttempt attempt: Int) -> Duration {

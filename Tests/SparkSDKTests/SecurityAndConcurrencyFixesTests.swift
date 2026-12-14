@@ -273,6 +273,12 @@ struct SecurityAndConcurrencyFixesTests {
         // ISO-8601 parsing works with and without fractional seconds.
         #expect(parseISO8601Date("2099-01-01T00:00:00Z") != nil)
         #expect(parseISO8601Date("2099-01-01T00:00:00.123Z") != nil)
+
+        // Transient TLS handshake failures retry; certificate validation failures never do.
+        #expect(SspRetry.retryableErrors.contains(.secureConnectionFailed))
+        #expect(!SspRetry.retryableErrors.contains(.serverCertificateUntrusted))
+        #expect(!SspRetry.retryableErrors.contains(.serverCertificateHasBadDate))
+        #expect(!SspRetry.retryableErrors.contains(.serverCertificateHasUnknownRoot))
     }
 
     @Test("AsyncSerialLock wakes cancelled waiters immediately without running their work or breaking the queue",
