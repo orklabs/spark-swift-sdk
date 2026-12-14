@@ -68,6 +68,8 @@ public final class SparkSigner: SparkSignerProtocol, @unchecked Sendable {
         return (key.privateKeyData, key.publicKeyData)
     }
 
+    /// The static deposit private key at `index`, between 0 and 2^31-1; any other index throws
+    /// `SparkError.invalidArgument`.
     public func deriveStaticDepositKey(_ index: Int) throws -> Data {
         try keys.deriveStaticDepositChildKey(index).privateKeyData
     }

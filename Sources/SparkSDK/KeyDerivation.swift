@@ -86,7 +86,12 @@ final class KeyDerivation: @unchecked Sendable {
         )
     }
 
+    /// The static deposit key at hardened child `index`, which must be in 0..<2^31: a negative or
+    /// larger index trapped, and one from 2^31 up named the same child as `index - 2^31`.
     func deriveStaticDepositChildKey(_ index: Int) throws -> DerivedKey {
+        guard index >= 0, index < Int(Self.hardenedOffset) else {
+            throw SparkError.invalidArgument("static deposit key index must be between 0 and 2^31-1, got \(index)")
+        }
         let result = try Self.deriveHardened(key: staticDepositKey, chainCode: staticDepositChainCode, index: UInt32(index))
         return DerivedKey(
             privateKeyData: result.key,

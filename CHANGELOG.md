@@ -138,6 +138,9 @@ migration note.
   SSP. It forwarded any string.
 - `payLightningInvoice` refuses the nil UUID as `transferId` with `SparkError.invalidArgument`, as
   the reference SDK does: the operators do not send under it.
+- `SparkSigner.deriveStaticDepositKey` refuses an index outside 0…2^31-1 with
+  `SparkError.invalidArgument`. A negative index, or one past `UInt32`, trapped, and one from 2^31
+  up derived the key of the index 2^31 lower. The SDK itself only uses index 0.
 
 ---
 

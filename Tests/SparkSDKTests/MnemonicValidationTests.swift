@@ -66,4 +66,15 @@ struct MnemonicValidationTests {
         #expect(throws: SparkError.self) { _ = try SparkWallet(mnemonic: Self.vector12a, account: -7) }
         #expect((try? KeyDerivation(mnemonic: Self.vector12a, account: (1 << 31) - 1)) != nil)
     }
+
+    @Test("Static deposit key indexes outside the hardened range are refused instead of trapping or aliasing")
+    func staticDepositKeyRange() throws {
+        let signer = try SparkSigner(mnemonic: Self.vector12a)
+        for index in [-1, 1 << 31, (1 << 31) + 5, Int.max, Int.min] {
+            #expect(throws: SparkError.self, "\(index)") { _ = try signer.deriveStaticDepositKey(index) }
+        }
+        let first = try signer.deriveStaticDepositKey(0)
+        #expect(try signer.deriveStaticDepositKey(5) != first)
+        #expect(try signer.deriveStaticDepositKey((1 << 31) - 1) != first)
+    }
 }
