@@ -87,6 +87,13 @@ extension SparkWallet {
     /// - otherwise → renew_refund_timelock (decrements node by 100, resets
     ///   refund to 2000)
     public func renewExhaustedLeaves() async throws -> SparkLeafRenewal {
+        try await spendLock.run {
+            try await self.renewExhaustedLeavesLocked()
+        }
+    }
+
+    /// Unlocked renewal pass for callers already holding `spendLock`.
+    func renewExhaustedLeavesLocked() async throws -> SparkLeafRenewal {
         try await renewLeaves(try await getLeaves())
     }
 

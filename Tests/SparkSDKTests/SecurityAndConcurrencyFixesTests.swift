@@ -375,4 +375,38 @@ struct SecurityAndConcurrencyFixesTests {
         #expect(SparkConfig.defaultThreshold(operatorCount: 3) == 2)
         #expect(SparkConfig.defaultThreshold(operatorCount: 5) == 3)
     }
+
+    @Test("renewExhaustedLeaves serializes on spendLock", .timeLimit(.minutes(1)))
+    func renewExhaustedLeavesUsesSpendLock() async throws {
+        let wallet = try SparkWallet(
+            config: SparkConfig(network: .regtest, signingOperators: []),
+            mnemonic: "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+        )
+        let entered = AsyncStream<Void>.makeStream()
+        let release = AsyncStream<Void>.makeStream()
+        let renewStarted = LockedFlag()
+
+        let holder = Task {
+            try await wallet.spendLock.run {
+                entered.continuation.yield()
+                for await _ in release.stream { break }
+            }
+        }
+        for await _ in entered.stream { break }
+
+        let renewer = Task {
+            _ = try? await wallet.renewExhaustedLeaves()
+            renewStarted.set()
+        }
+        try await Task.sleep(for: .milliseconds(40))
+        // While spendLock is held, renewExhaustedLeaves cannot proceed or complete.
+        #expect(!renewStarted.value)
+
+        renewer.cancel()
+        release.continuation.yield()
+        release.continuation.finish()
+        try await holder.value
+        await renewer.value
+        await wallet.close()
+    }
 }

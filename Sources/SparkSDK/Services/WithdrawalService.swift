@@ -92,7 +92,7 @@ extension SparkWallet {
     /// the user what will move, what it costs, and what stays behind (`frozenSats`,
     /// `unrenewedSats`).
     public func quoteWithdrawAll(onChainAddress: String) async throws -> WithdrawAllQuote {
-        let plan = try await drainPlan(onChainAddress: onChainAddress)
+        let plan = try await drainPlan(onChainAddress: onChainAddress, holdingSpendLock: false)
         return WithdrawAllQuote(
             spendableSats: plan.spendableSats,
             quotedFeeSats: plan.quotedFeeSats,
@@ -120,7 +120,7 @@ extension SparkWallet {
     ///   `SparkError.feeExceedsLimit` when the fee would consume the whole balance or exceed the cap.
     public func withdrawAll(onChainAddress: String, maxFeeSats: Int64? = nil) async throws -> WithdrawAllResult {
         try await spendLock.run {
-            let plan = try await self.drainPlan(onChainAddress: onChainAddress)
+            let plan = try await self.drainPlan(onChainAddress: onChainAddress, holdingSpendLock: true)
             guard plan.spendableSats > 0 else {
                 throw SparkError.insufficientBalance(need: 1, have: 0)
             }
@@ -154,11 +154,11 @@ extension SparkWallet {
 
     /// Shared prelude of `quoteWithdrawAll` and `withdrawAll`: validate the destination, claim
     /// what is pending, renew what the coordinator will renew, and quote the fee for the rest.
-    private func drainPlan(onChainAddress: String) async throws -> DrainPlan {
+    private func drainPlan(onChainAddress: String, holdingSpendLock: Bool) async throws -> DrainPlan {
         _ = try BitcoinAddress.scriptPubKey(for: onChainAddress, network: config.network)
         _ = try? await claimAllPendingTransfers()
         try Task.checkCancellation()
-        let leaves = try await getSpendableLeaves()
+        let leaves = holdingSpendLock ? try await getSpendableLeavesLocked() : try await getSpendableLeaves()
         let balance = try await getSatsBalance()
         let spendable = leaves.reduce(0 as Int64) { $0 + $1.valueSats }
         var quotedFee: Int64 = 0

@@ -28,6 +28,17 @@ extension SparkWallet {
         return Self.movableLeaves(leaves)
     }
 
+    /// Spendable leaves helper for callers already holding `spendLock`.
+    func getSpendableLeavesLocked() async throws -> [SparkLeaf] {
+        var leaves = try await getLeaves()
+        if !Self.renewalCandidates(leaves).renewable.isEmpty {
+            _ = try? await renewExhaustedLeavesLocked()
+            try Task.checkCancellation()
+            leaves = try await getLeaves()
+        }
+        return Self.movableLeaves(leaves)
+    }
+
     /// Leaves whose refund timelock is above the floor and can therefore be transferred.
     static func movableLeaves(_ leaves: [SparkLeaf]) -> [SparkLeaf] {
         leaves.filter(\.isSpendable)
@@ -35,8 +46,9 @@ extension SparkWallet {
 
     /// Select leaves that exactly cover the target amounts. If no exact match exists,
     /// triggers a leaf swap via SSP to split leaves into the required denominations.
+    /// Callers must already hold `spendLock`.
     func selectLeavesWithSwap(amountSats: Int64) async throws -> [SparkLeaf] {
-        let leaves = try await getSpendableLeaves()
+        let leaves = try await getSpendableLeavesLocked()
 
         // First try exact selection (leaves that sum exactly to the target)
         if let exact = Self.tryExactSelection(leaves, amountSats: amountSats) {
@@ -44,12 +56,12 @@ extension SparkWallet {
         }
 
         // No exact match — swap leaves via SSP to get right denominations
-        _ = try await requestLeavesSwap(targetAmounts: [amountSats])
+        _ = try await requestLeavesSwapLocked(targetAmounts: [amountSats])
 
         // Retry selection with the swap's output (must find exact match — never overspend). The
         // SSP may return leaves in the renewal range; renew them rather than leave them out, as
         // the reference SDK does before it uses swap outputs.
-        if let exact = Self.tryExactSelection(try await getSpendableLeaves(), amountSats: amountSats) {
+        if let exact = Self.tryExactSelection(try await getSpendableLeavesLocked(), amountSats: amountSats) {
             return exact
         }
 
@@ -85,8 +97,15 @@ extension SparkWallet {
     /// Request leaf swap via SSP: splits existing leaves into target denominations.
     /// Returns newly claimed leaves after the swap.
     func requestLeavesSwap(targetAmounts: [Int64]) async throws -> [SparkLeaf] {
+        try await spendLock.run {
+            try await self.requestLeavesSwapLocked(targetAmounts: targetAmounts)
+        }
+    }
+
+    /// Unlocked swap helper for callers already holding `spendLock`.
+    func requestLeavesSwapLocked(targetAmounts: [Int64]) async throws -> [SparkLeaf] {
         let totalTarget = try Self.checkedPositiveSum(targetAmounts, label: "targetAmounts")
-        let leaves = try await getSpendableLeaves()
+        let leaves = try await getSpendableLeavesLocked()
 
         // Select leaves covering the total target (smallest first)
         let sorted = leaves.sorted { $0.valueSats < $1.valueSats }

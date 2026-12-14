@@ -71,8 +71,8 @@ extension SparkWallet {
                 _ = try await self.processSwapBatch(leaves: batch, targetAmounts: targets)
 
                 // Swap outputs can arrive in the renewal range; renew them so the next round can
-                // use them (best effort, as before the first round).
-                _ = try? await self.renewExhaustedLeaves()
+                // use them (best effort, as before the first round). Already inside `spendLock`.
+                _ = try? await self.renewExhaustedLeavesLocked()
                 try Task.checkCancellation()
                 return (true, try await self.getLeaves())
             }
