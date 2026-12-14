@@ -85,8 +85,10 @@ actor FakeOperatorState {
     private(set) var commitmentRequests: [Spark_GetSigningCommitmentsRequest] = []
     /// Every `renew_leaf` request and its `x-idempotency-key`, in order.
     private(set) var renewals: [(request: Spark_RenewLeafRequest, idempotencyKey: String?)] = []
-    /// What every `initiate_preimage_swap_v3` fails with.
+    /// What every `initiate_preimage_swap_v3` fails with, unless `preimageSwapAnswer` is set.
     private(set) var preimageSwapError = RPCError(code: .internalError, message: "preimage swap failed")
+    /// The transfer every `initiate_preimage_swap_v3` answers with, when set.
+    private(set) var preimageSwapAnswer: Spark_Transfer?
     /// The `x-idempotency-key` of every `initiate_preimage_swap_v3`, in order.
     private(set) var preimageSwapIdempotencyKeys: [String] = []
     /// What `start_transfer_v2` does with a call.
@@ -293,6 +295,11 @@ actor FakeOperatorState {
 
     func failPreimageSwaps(with error: RPCError) {
         preimageSwapError = error
+        preimageSwapAnswer = nil
+    }
+
+    func answerPreimageSwaps(with transfer: Spark_Transfer) {
+        preimageSwapAnswer = transfer
     }
 
     func recordPreimageSwap(idempotencyKey: String) {
@@ -323,6 +330,7 @@ struct FakeOperator: RegistrableRPCService {
         registerTransferMethods(with: &router)
         registerSendMethods(with: &router)
         registerWatchtowerMethods(with: &router)
+        registerLightningMethods(with: &router)
         registerTokenService(with: &router)
         registerTokenTransactions(with: &router)
     }
@@ -500,20 +508,6 @@ struct FakeOperator: RegistrableRPCService {
             return StreamingServerResponse(single: ServerResponse(message: response))
         }
         router.registerHandler(
-            forMethod: Spark_SparkService.Method.query_htlc.descriptor,
-            deserializer: ProtobufDeserializer<Spark_QueryHtlcRequest>(),
-            serializer: ProtobufSerializer<Spark_QueryHtlcResponse>()
-        ) { [state] request, _ in
-            guard await state.admit("query_htlc", authorization: Self.authorization(request.metadata)) else {
-                return await Self.reject(state)
-            }
-            let query = try await ServerRequest(stream: request).message
-            var response = Spark_QueryHtlcResponse()
-            response.preimageRequests = await state.heldSends.filter { query.transferIds.contains($0.transfer.id) }
-            response.offset = -1
-            return StreamingServerResponse(single: ServerResponse(message: response))
-        }
-        router.registerHandler(
             forMethod: Spark_SparkService.Method.query_all_transfers.descriptor,
             deserializer: ProtobufDeserializer<Spark_TransferFilter>(),
             serializer: ProtobufSerializer<Spark_QueryTransfersResponse>()
@@ -567,19 +561,6 @@ struct FakeOperator: RegistrableRPCService {
             return StreamingServerResponse(single: ServerResponse(message: response))
         }
         registerRenewalMethods(with: &router)
-        router.registerHandler(
-            forMethod: Spark_SparkService.Method.initiate_preimage_swap_v3.descriptor,
-            deserializer: ProtobufDeserializer<Spark_InitiatePreimageSwapRequest>(),
-            serializer: ProtobufSerializer<Spark_InitiatePreimageSwapResponse>()
-        ) { [state] request, _ in
-            guard await state.admit("initiate_preimage_swap_v3", authorization: Self.authorization(request.metadata)) else {
-                return await Self.reject(state)
-            }
-            await state.recordPreimageSwap(
-                idempotencyKey: request.metadata[stringValues: "x-idempotency-key"].first { _ in true } ?? ""
-            )
-            return StreamingServerResponse(error: await state.preimageSwapError)
-        }
         router.registerHandler(
             forMethod: Spark_SparkService.Method.subscribe_to_events.descriptor,
             deserializer: ProtobufDeserializer<Spark_SubscribeToEventsRequest>(),

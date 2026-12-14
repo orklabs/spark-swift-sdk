@@ -534,7 +534,7 @@ extension HardeningIntegrationTests {
         _ = try await pair.receiver.claimPendingTransfers()
         let receiverBefore = try await pair.receiver.getBalance().satsBalance
         let payment = try LightningPayment(
-            paymentRequest: invoice.paymentRequest, maxFeeSats: maxFee, amountSats: nil, idempotencyKey: nil, network: .mainnet
+            paymentRequest: invoice.paymentRequest, maxFeeSats: maxFee, amountSats: nil, network: .mainnet
         )
         let transferId = UUID().uuidString.lowercased()
 

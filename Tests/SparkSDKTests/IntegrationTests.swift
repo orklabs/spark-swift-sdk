@@ -988,7 +988,7 @@ struct IdempotencyTests {
         print("Token idempotency test passed!")
     }
 
-    @Test("Lightning payment with idempotency key should work")
+    @Test("A Lightning idempotency key pays once, and is refused for another invoice")
     func lightningPaymentIdempotency() async throws {
         let walletA = try await makeWallet(walletAMnemonic)
         defer { Task { await walletA.close() } }
@@ -1006,12 +1006,12 @@ struct IdempotencyTests {
         )
 
         let idempotencyKey = "test-idem-ln-\(UUID().uuidString)"
+        let deprecated: any DeprecatedLightningPay = walletA
 
         // First call — should succeed
-        let paymentId = try await walletA.payLightningInvoice(
-            paymentRequest: invoice.paymentRequest,
-            maxFeeSats: 50,
-            idempotencyKey: idempotencyKey
+        let paymentId = try await deprecated.payLightningInvoice(
+            paymentRequest: invoice.paymentRequest, maxFeeSats: 50, amountSats: nil,
+            idempotencyKey: idempotencyKey, transferId: nil
         )
         #expect(!paymentId.isEmpty)
         print("Lightning payment with idempotency key: \(paymentId)")
@@ -1019,6 +1019,27 @@ struct IdempotencyTests {
         let balanceAfter = try await walletA.getBalance()
         print("WalletA balance after: \(balanceAfter.satsBalance.available) sats (was \(balance.satsBalance.available))")
         #expect(balanceAfter.satsBalance.available < balance.satsBalance.available)
+
+        // The same key again answers with the same payment instead of paying twice.
+        let again = try await deprecated.payLightningInvoice(
+            paymentRequest: invoice.paymentRequest, maxFeeSats: 50, amountSats: nil,
+            idempotencyKey: idempotencyKey, transferId: nil
+        )
+        #expect(again == paymentId)
+
+        // The key for another invoice is refused before anything is locked.
+        let otherInvoice = try await walletB.createLightningInvoice(amountSats: 11, memo: "idempotency test, other invoice")
+        do {
+            _ = try await deprecated.payLightningInvoice(
+                paymentRequest: otherInvoice.paymentRequest, maxFeeSats: 50, amountSats: nil,
+                idempotencyKey: idempotencyKey, transferId: nil
+            )
+            Issue.record("the key was paid under again for another invoice")
+        } catch SparkError.invalidArgument(let reason) {
+            #expect(reason.contains("another invoice"))
+        }
+        let balanceFinal = try await walletA.getBalance()
+        #expect(balanceFinal.satsBalance.available == balanceAfter.satsBalance.available)
 
         print("Lightning idempotency test passed!")
     }

@@ -280,21 +280,20 @@ struct LightningValidatorTests {
         }
     }
 
-    @Test("The SSP gets amount_sats for an amountless invoice only, and one of idempotency key or transfer id")
+    @Test("The SSP gets amount_sats for an amountless invoice only, and always the transfer id, never an idempotency key")
     func lightningSendVariables() {
         let amountless = SparkWallet.lightningSendVariables(
-            encodedInvoice: "lnbc1...", amountlessInvoiceAmountSats: 1_000, idempotencyKey: nil, transferId: "t"
+            encodedInvoice: "lnbc1...", amountlessInvoiceAmountSats: 1_000, transferId: "t"
         )
         #expect(amountless["amount_sats"] as? Int64 == 1_000)
         #expect(amountless["user_outbound_transfer_external_id"] as? String == "t")
         #expect(amountless["idempotency_key"] == nil)
 
         let fixed = SparkWallet.lightningSendVariables(
-            encodedInvoice: "lnbc10n1...", amountlessInvoiceAmountSats: nil, idempotencyKey: "key", transferId: "t"
+            encodedInvoice: "lnbc10n1...", amountlessInvoiceAmountSats: nil, transferId: "t"
         )
-        #expect(fixed["amount_sats"] == nil)
-        #expect(fixed["idempotency_key"] as? String == "key")
-        #expect(fixed["user_outbound_transfer_external_id"] == nil)
+        #expect(Set(fixed.keys) == ["encoded_invoice", "user_outbound_transfer_external_id"])
+        #expect(fixed["user_outbound_transfer_external_id"] as? String == "t")
 
         // The mutation declares the variable and passes it to the input (RequestLightningSendInput).
         #expect(GraphQLMutations.requestLightningSend.contains("$amount_sats: Long"))
@@ -469,32 +468,23 @@ struct LightningValidatorTests {
     @Test("A payment forwards the invoice it validated: trimmed and lower case, mixed case still refused")
     func paymentForwardsValidatedInvoice() throws {
         let upper = try LightningPayment(
-            paymentRequest: " \(Bolt11InvoiceTests.upper25m)\n", maxFeeSats: 5, amountSats: nil, idempotencyKey: nil, network: .mainnet
+            paymentRequest: " \(Bolt11InvoiceTests.upper25m)\n", maxFeeSats: 5, amountSats: nil, network: .mainnet
         )
         #expect(upper.encodedInvoice == Bolt11InvoiceTests.upper25m.lowercased())
         #expect(try Bolt11Invoice.decode(upper.encodedInvoice) == upper.invoice)
         #expect(upper.amountSats == 2_500_000)
         let lower = try LightningPayment(
-            paymentRequest: Bolt11InvoiceTests.coffee2500u, maxFeeSats: 5, amountSats: nil, idempotencyKey: nil, network: .mainnet
+            paymentRequest: Bolt11InvoiceTests.coffee2500u, maxFeeSats: 5, amountSats: nil, network: .mainnet
         )
         #expect(lower.encodedInvoice == Bolt11InvoiceTests.coffee2500u)
         let mixed = "lnbc" + Bolt11InvoiceTests.coffee2500u.dropFirst(4).uppercased()
         #expect(throws: SparkError.self) {
-            _ = try LightningPayment(paymentRequest: mixed, maxFeeSats: 5, amountSats: nil, idempotencyKey: nil, network: .mainnet)
+            _ = try LightningPayment(paymentRequest: mixed, maxFeeSats: 5, amountSats: nil, network: .mainnet)
         }
         // Everything the SSP and the coordinator are sent carries that form.
         #expect(SparkWallet.lightningSendVariables(
-            encodedInvoice: upper.encodedInvoice, amountlessInvoiceAmountSats: nil, idempotencyKey: nil, transferId: "t"
+            encodedInvoice: upper.encodedInvoice, amountlessInvoiceAmountSats: nil, transferId: "t"
         )["encoded_invoice"] as? String == Bolt11InvoiceTests.upper25m.lowercased())
-    }
-
-    @Test("Every preimage swap carries an idempotency key: the caller's, else the transfer id")
-    func preimageSwapIdempotencyKey() {
-        #expect(SparkWallet.preimageSwapIdempotencyKey(idempotencyKey: nil, transferId: "t") == "t")
-        #expect(SparkWallet.preimageSwapIdempotencyKey(idempotencyKey: "key", transferId: "t") == "key")
-        // The header the operators' idempotency interceptor reads (`common.IdempotencyKeyHeader`).
-        let metadata = metadataWithIdempotencyKey(SparkWallet.preimageSwapIdempotencyKey(idempotencyKey: nil, transferId: "t"))
-        #expect(Array(metadata[stringValues: "x-idempotency-key"]) == ["t"])
     }
 
     @Test("A resumed send must be this wallet's HTLC to the SSP for this invoice, not returned, within the fee cap")
@@ -503,7 +493,7 @@ struct LightningValidatorTests {
         let ssp = Data([0x03] + Array(repeating: 0x22, count: 32))
         let transferId = LightningResumeTests.transferId
         let payment = try LightningPayment(
-            paymentRequest: Bolt11InvoiceTests.coffee2500u, maxFeeSats: 5, amountSats: nil, idempotencyKey: nil, network: .mainnet
+            paymentRequest: Bolt11InvoiceTests.coffee2500u, maxFeeSats: 5, amountSats: nil, network: .mainnet
         )
         let held = LightningResumeTests.heldSend(
             identity: identity, ssp: ssp, paymentHash: payment.invoice.paymentHash, totalValue: 250_002
@@ -650,14 +640,14 @@ struct LightningResumeTests {
         try await withFakeOperator(state) { wallet in
             await state.failPreimageSwaps(with: RPCError(code: .internalError, message: "failed to commit"))
             do {
-                _ = try await wallet.submitPreimageSwap(request, idempotencyKey: Self.transferId)
+                _ = try await wallet.submitPreimageSwap(request)
                 Issue.record("the operator stand-in fails every swap")
             } catch SparkError.lightningSendIncomplete(let transferId, _) {
                 #expect(transferId == Self.transferId)
             }
             await state.failPreimageSwaps(with: RPCError(code: .failedPrecondition, message: "leaf is not available"))
             do {
-                _ = try await wallet.submitPreimageSwap(request, idempotencyKey: Self.transferId)
+                _ = try await wallet.submitPreimageSwap(request)
                 Issue.record("the operator stand-in fails every swap")
             } catch let error as RPCError {
                 #expect(error.code == .failedPrecondition)

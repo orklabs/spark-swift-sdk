@@ -36,6 +36,15 @@ migration note.
   answers a copy the transport sent again counts for nothing, since an earlier copy may have
   committed. The lookup is authenticated, as an anonymous one does not see a private wallet's
   transfers, and bounded: three reads 400 ms apart, 5 s a call, 15 s in all.
+- A Lightning send is known by its transfer id alone, as in the reference SDK since 0.10.0. The
+  coordinator's preimage swap is keyed by it, and the SSP is asked under it
+  (`user_outbound_transfer_external_id`) on every call. Before, an `idempotencyKey` stood in for
+  the id on both calls. A key reused for another invoice could then lock leaves the SSP would
+  never pay from: the SSP answered the key with the earlier payment, so every resume under the
+  key was refused, and the leaves stayed locked until the swap expired.
+- The coordinator's answer to a preimage swap must name the transfer the swap was sent under.
+  Another id, or none, throws `lightningSendIncomplete` with the requested id, which the
+  coordinator may hold.
 
 ### Added
 - `send(receiverIdentityPublicKey:amountSats:transferId:)` and
@@ -74,6 +83,14 @@ migration note.
   against 0.3 must be rebuilt.
 - A failed Spark send can take up to 15 s longer to report, while the operators are asked.
   A second send under an id whose send is still under way throws `.sendOutcomeUnknown` at once.
+
+### Deprecated
+- `payLightningInvoice(paymentRequest:maxFeeSats:amountSats:idempotencyKey:transferId:)`. Pass
+  `transferId`. The key now stands for a transfer id derived from it and the wallet's identity
+  key: reusing it resumes the payment made under it, and reusing it for another invoice is
+  refused before anything is locked. A key and a `transferId` together are refused. A send
+  started under a key before 0.4.0 resumes under the transfer id its `lightningSendIncomplete`
+  reported. Calls compile unchanged; code compiled against 0.3 must be rebuilt.
 
 ---
 

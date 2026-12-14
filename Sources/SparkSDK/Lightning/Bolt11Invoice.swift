@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// A decoded BOLT-11 payment request.
@@ -258,9 +259,8 @@ struct LightningPayment: Sendable {
     /// Sats the invoice is paid with: its own amount, or the caller's for an amountless invoice.
     let amountSats: Int64
     let maxFeeSats: Int64
-    let idempotencyKey: String?
 
-    init(paymentRequest: String, maxFeeSats: Int64, amountSats: Int64?, idempotencyKey: String?, network: SparkNetwork) throws {
+    init(paymentRequest: String, maxFeeSats: Int64, amountSats: Int64?, network: SparkNetwork) throws {
         guard maxFeeSats >= 0 else {
             throw SparkError.invalidArgument("maxFeeSats must not be negative, got \(maxFeeSats)")
         }
@@ -276,7 +276,6 @@ struct LightningPayment: Sendable {
             invoiceAmountMsat: invoice.amountMsat, requestedAmountSats: amountSats
         )
         self.maxFeeSats = maxFeeSats
-        self.idempotencyKey = idempotencyKey
     }
 
     /// The caller's amount for an amountless invoice — the only case the SSP is told one.
@@ -415,4 +414,31 @@ enum LightningValidator {
     }
 
     private static let nilUUID = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+
+    /// The transfer id a deprecated Lightning `idempotencyKey` stands for: the UUIDv5 of the
+    /// wallet's identity key followed by the key, so a key names one payment in one wallet and
+    /// never another wallet's.
+    static func transferId(forIdempotencyKey key: String, identityPublicKey: Data) throws -> String {
+        guard !key.isEmpty else {
+            throw SparkError.invalidArgument("idempotencyKey must not be empty")
+        }
+        return uuidV5(namespace: idempotencyKeyNamespace, name: identityPublicKey + Data(key.utf8)).uuidString.lowercased()
+    }
+
+    /// The namespace of the transfer ids `transferId(forIdempotencyKey:identityPublicKey:)` derives.
+    private static let idempotencyKeyNamespace = UUID(uuid: (
+        0x6C, 0xDA, 0x50, 0x6E, 0xB1, 0x3A, 0x4E, 0xB5, 0x92, 0x18, 0xC8, 0x27, 0x87, 0x07, 0xB4, 0x7D
+    ))
+
+    /// The name-based UUID of RFC 9562, version 5 (SHA-1).
+    static func uuidV5(namespace: UUID, name: Data) -> UUID {
+        let namespaceBytes = withUnsafeBytes(of: namespace.uuid) { Data($0) }
+        var bytes = Array(Insecure.SHA1.hash(data: namespaceBytes + name).prefix(16))
+        bytes[6] = (bytes[6] & 0x0F) | 0x50
+        bytes[8] = (bytes[8] & 0x3F) | 0x80
+        return UUID(uuid: (
+            bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
+            bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]
+        ))
+    }
 }

@@ -97,17 +97,15 @@ extension SparkWallet {
     ///     first and the payment is refused with `SparkError.feeExceedsLimit` if it is higher.
     ///   - amountSats: Amount to pay for an amountless invoice. Must be omitted (or equal) for an
     ///     invoice that carries an amount.
-    ///   - idempotencyKey: Optional key for deduplication. If the same key is used for multiple
-    ///     calls, the server returns the same result instead of creating duplicates. A key reused
-    ///     for another invoice gets the earlier send's request back from the SSP, which is refused
-    ///     (`SparkError.lightningSendIncomplete`).
-    ///   - transferId: Optional UUID, other than the nil UUID, to make the whole send resumable. On
-    ///     `SparkError.lightningSendIncomplete` call again with the same id (and the same invoice,
-    ///     amount and `idempotencyKey`): when the coordinator already holds that transfer, no leaf
-    ///     is selected or locked again — the held transfer must pay this invoice's payment hash
-    ///     with at most `maxFeeSats` on top — and the SSP is asked to pay from it. The SSP answers
-    ///     a repeated request for a transfer with the request it already has, so a send that went
-    ///     through returns its request id instead of paying twice.
+    ///   - transferId: The send's id, a UUID other than the nil UUID; one is chosen when it is nil.
+    ///     It is the payment's identity: the coordinator holds the swap under it and the SSP its
+    ///     request, so a call under an id already used resumes that payment instead of paying
+    ///     again. On `SparkError.lightningSendIncomplete` call again with the same id, invoice and
+    ///     amount: when the coordinator already holds that transfer, no leaf is selected or locked
+    ///     again — the held transfer must pay this invoice's payment hash with at most
+    ///     `maxFeeSats` on top — and the SSP is asked to pay from it. The SSP answers a repeated
+    ///     request for a transfer with the request it already has, so a send that went through
+    ///     returns its request id instead of paying twice.
     /// - Returns: The SSP lightning send request id. The SSP's answer is checked first: a send of
     ///   another invoice, or one the SSP reports unpaid (`unpaidLightningSendStatuses`), throws
     ///   `SparkError.lightningSendIncomplete` with the transfer id instead of passing for a payment.
@@ -115,15 +113,50 @@ extension SparkWallet {
         paymentRequest: String,
         maxFeeSats: Int64,
         amountSats: Int64? = nil,
-        idempotencyKey: String? = nil,
         transferId: String? = nil
     ) async throws -> String {
         let payment = try LightningPayment(
-            paymentRequest: paymentRequest, maxFeeSats: maxFeeSats, amountSats: amountSats,
-            idempotencyKey: idempotencyKey, network: config.network
+            paymentRequest: paymentRequest, maxFeeSats: maxFeeSats, amountSats: amountSats, network: config.network
         )
-        let resumeTransferId = try LightningValidator.normalizeTransferId(transferId)
+        return try await payLightningInvoice(payment, transferId: try LightningValidator.normalizeTransferId(transferId))
+    }
 
+    /// Pay a Lightning invoice, deduplicated by `idempotencyKey`.
+    ///
+    /// The key stands for a transfer id derived from it and this wallet's identity key (a UUIDv5),
+    /// so reusing it resumes the payment made under it, as reusing a `transferId` does, and
+    /// reusing it for another invoice is refused before anything is locked. A key and a
+    /// `transferId` together are refused. Until 0.4.0 the key went to the coordinator and the SSP
+    /// in place of the transfer id. A send started under a key before then resumes under the
+    /// transfer id its `lightningSendIncomplete` reported.
+    @available(*, deprecated, message: "Pass transferId, the payment's identity. The key now stands for a transfer id derived from it.")
+    public func payLightningInvoice(
+        paymentRequest: String,
+        maxFeeSats: Int64,
+        amountSats: Int64? = nil,
+        idempotencyKey: String?,
+        transferId: String? = nil
+    ) async throws -> String {
+        guard let idempotencyKey else {
+            return try await payLightningInvoice(
+                paymentRequest: paymentRequest, maxFeeSats: maxFeeSats, amountSats: amountSats, transferId: transferId
+            )
+        }
+        guard transferId == nil else {
+            throw SparkError.invalidArgument("pass idempotencyKey or transferId, not both: the transfer id is the payment's identity")
+        }
+        let payment = try LightningPayment(
+            paymentRequest: paymentRequest, maxFeeSats: maxFeeSats, amountSats: amountSats, network: config.network
+        )
+        let keyedTransferId = try LightningValidator.transferId(
+            forIdempotencyKey: idempotencyKey, identityPublicKey: signer.identityPublicKey
+        )
+        return try await payLightningInvoice(payment, transferId: keyedTransferId)
+    }
+
+    /// Pay `payment` under `resumeTransferId`, resuming the send the coordinator holds under it,
+    /// or under a new id when it is nil.
+    func payLightningInvoice(_ payment: LightningPayment, transferId resumeTransferId: String?) async throws -> String {
         // Resuming a send the coordinator already holds: its leaves are locked for this payment,
         // so selecting leaves again would come up short (or swap for nothing) and a second swap
         // would be refused. Check what it holds and have the SSP pay from that.
@@ -134,8 +167,9 @@ extension SparkWallet {
             )
             return try await requestLightningSend(payment, transferId: resumeTransferId)
         }
-        let transfer = try await startLightningSend(payment, transferId: resumeTransferId ?? UUID().uuidString.lowercased())
-        return try await requestLightningSend(payment, transferId: transfer.id)
+        let transferId = resumeTransferId ?? UUID().uuidString.lowercased()
+        _ = try await startLightningSend(payment, transferId: transferId)
+        return try await requestLightningSend(payment, transferId: transferId)
     }
 
     /// The Lightning send this wallet started under `transferId`, as the coordinator holds it —
@@ -238,31 +272,45 @@ extension SparkWallet {
             transferRequest: transferRequest
         )
 
-        return try await submitPreimageSwap(
-            swapRequest,
-            idempotencyKey: Self.preimageSwapIdempotencyKey(idempotencyKey: payment.idempotencyKey, transferId: transferId)
-        )
+        return try await submitPreimageSwap(swapRequest)
     }
 
-    /// Hand a Lightning send's preimage swap to the coordinator. A failure after which the
-    /// coordinator may still have committed the swap — leaves locked under the transfer id —
-    /// surfaces as `lightningSendIncomplete` with that id, so the caller can resume instead of
-    /// losing track of the leaves until the transfer expires.
-    func submitPreimageSwap(_ request: Spark_InitiatePreimageSwapRequest, idempotencyKey: String) async throws -> Spark_Transfer {
+    /// Hand a Lightning send's preimage swap to the coordinator, keyed by its transfer id. A
+    /// failure after which the coordinator may still have committed the swap — leaves locked
+    /// under the transfer id — surfaces as `lightningSendIncomplete` with that id, so the caller
+    /// can resume instead of losing track of the leaves until the transfer expires.
+    ///
+    /// The transfer id is also the call's idempotency key, as in the reference SDK
+    /// (`idempotencyKey: transferId`): the coordinator answers a repeated key with the transfer it
+    /// already committed instead of running the swap again, so a transport retry of a swap whose
+    /// answer was lost, or a retry after `lightningSendIncomplete`, gets that transfer rather than
+    /// a duplicate-transfer rejection.
+    func submitPreimageSwap(_ request: Spark_InitiatePreimageSwapRequest) async throws -> Spark_Transfer {
+        let transferId = request.transferRequest.transferID
         let client = try await getCoordinatorClient()
         let metadata = metadataWithIdempotencyKey(
-            idempotencyKey, base: try await getAuthMetadata(for: config.coordinatorAddress)
+            transferId, base: try await getAuthMetadata(for: config.coordinatorAddress)
         )
+        let transfer: Spark_Transfer
         do {
-            return try await client.initiate_preimage_swap_v3(
+            transfer = try await client.initiate_preimage_swap_v3(
                 request: ClientRequest(message: request, metadata: metadata)
             ).transfer
         } catch where Self.preimageSwapMayHaveCommitted(error) {
             throw SparkError.lightningSendIncomplete(
-                transferId: request.transferRequest.transferID,
+                transferId: transferId,
                 reason: "the preimage swap's outcome is unknown: \(error)"
             )
         }
+        // An answer naming another transfer, or none, says nothing of this one, which the
+        // coordinator may hold.
+        guard transfer.id.lowercased() == transferId.lowercased() else {
+            throw SparkError.lightningSendIncomplete(
+                transferId: transferId,
+                reason: "the coordinator answered the preimage swap with transfer '\(transfer.id)'"
+            )
+        }
+        return transfer
     }
 
     /// Whether a failed `initiate_preimage_swap_v3` may still have been committed by the
@@ -288,7 +336,6 @@ extension SparkWallet {
         let sspVariables = Self.lightningSendVariables(
             encodedInvoice: payment.encodedInvoice,
             amountlessInvoiceAmountSats: payment.amountlessInvoiceAmountSats,
-            idempotencyKey: payment.idempotencyKey,
             transferId: transferId
         )
         let sspResponse: [String: Any]
@@ -416,34 +463,24 @@ extension SparkWallet {
         return request
     }
 
-    /// The coordinator idempotency key of a Lightning send's preimage swap: the caller's key, else
-    /// the transfer id — never none. The coordinator answers a repeated key with the transfer it
-    /// already committed instead of running the swap again, so a transport retry of a swap whose
-    /// answer was lost, or a retry after `lightningSendIncomplete`, gets that transfer rather than
-    /// a duplicate-transfer rejection. The reference SDK always sends one
-    /// (`idempotencyKey: transferId`).
-    static func preimageSwapIdempotencyKey(idempotencyKey: String?, transferId: String) -> String {
-        idempotencyKey ?? transferId
-    }
-
     /// Variables of the SSP's `request_lightning_send`. `amount_sats` is set for an amountless
     /// invoice only — the SSP schema says it "should ONLY be set when the invoice amount is zero",
-    /// and without it the SSP cannot pay one (reference SDK, CHANGELOG 0.7.6). The SSP accepts
-    /// either `idempotency_key` or `user_outbound_transfer_external_id`, not both.
+    /// and without it the SSP cannot pay one (reference SDK, CHANGELOG 0.7.6). The send is named
+    /// by its transfer id, `user_outbound_transfer_external_id`, as the reference SDK names it
+    /// since 0.10.0: the SSP answers an id it knows with the request it holds, so the id decides
+    /// which payment a call is about. Its `idempotency_key` is never sent: the SSP refuses the
+    /// two together.
     static func lightningSendVariables(
         encodedInvoice: String,
         amountlessInvoiceAmountSats: Int64?,
-        idempotencyKey: String?,
         transferId: String
     ) -> [String: any Sendable] {
-        var variables: [String: any Sendable] = ["encoded_invoice": encodedInvoice]
+        var variables: [String: any Sendable] = [
+            "encoded_invoice": encodedInvoice,
+            "user_outbound_transfer_external_id": transferId,
+        ]
         if let amountlessInvoiceAmountSats {
             variables["amount_sats"] = amountlessInvoiceAmountSats
-        }
-        if let idempotencyKey {
-            variables["idempotency_key"] = idempotencyKey
-        } else {
-            variables["user_outbound_transfer_external_id"] = transferId
         }
         return variables
     }
