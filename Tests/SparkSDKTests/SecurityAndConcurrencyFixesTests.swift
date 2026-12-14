@@ -538,4 +538,44 @@ struct SecurityAndConcurrencyFixesTests {
         await renewer.value
         await wallet.close()
     }
+
+    @Test("SwapService sets adaptorV2 = true on InitiateSwapPrimaryTransferRequest", .timeLimit(.minutes(1)))
+    func swapServiceSendsAdaptorV2OnInitiateSwapPrimaryTransfer() async throws {
+        let coordinator = FakeOperatorState { _ in false }
+        let participant = FakeOperatorState { _ in false }
+        try await withFakeOperators([coordinator, participant]) { wallet in
+            func makeTx(_ tag: UInt8) -> Data {
+                RawTransaction(
+                    version: 2,
+                    inputs: [RawTransaction.Input(previousTxid: Data(repeating: tag, count: 32), previousIndex: 0, sequence: (1 << 30) | 2000)],
+                    outputs: [RawTransaction.Output(value: 1_000, scriptPubKey: Data([0x51, 0x20]) + Data(repeating: tag, count: 32))],
+                    locktime: 0,
+                    hasWitnessSerialization: false
+                ).serialized(includeWitness: true)
+            }
+            let verifyingKey = try getPublicKeyBytes(privateKeyBytes: Data(repeating: 0x33, count: 32), compressed: true)
+            var node = Spark_TreeNode()
+            node.id = "leaf-swap-v2"
+            node.treeID = "tree-1"
+            node.value = 1_000
+            node.status = "AVAILABLE"
+            node.verifyingPublicKey = verifyingKey
+            node.nodeTx = makeTx(0x33)
+            node.refundTx = makeTx(0x44)
+            let leaf = SparkLeaf(id: "leaf-swap-v2", treeID: "tree-1", valueSats: 1_000, status: "AVAILABLE", node: node)
+
+            do {
+                _ = try await wallet.processSwapBatch(leaves: [leaf], targetAmounts: [500])
+                Issue.record("expected fake operator abort")
+            } catch {}
+
+            let recorded = await coordinator.swapPrimaryTransferRequests
+            #expect(recorded.count == 1)
+            let req = try #require(recorded.first)
+            #expect(req.adaptorPublicKeys.adaptorV2 == true)
+            #expect(req.adaptorPublicKeys.adaptorPublicKey.count == 33)
+            #expect(req.transfer.transferPackage.leavesToSend.count == 1)
+            #expect(req.transfer.transferPackage.leavesToSend[0].userSignature.count == 32)
+        }
+    }
 }

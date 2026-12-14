@@ -228,7 +228,8 @@ extension SparkWallet {
                 nonce: nonceResult.nonce,
                 selfCommitment: nonceResult.commitment,
                 statechainCommitments: nativeCommitments,
-                adaptorPublicKey: adaptorPubKey
+                adaptorPublicKey: adaptorPubKey,
+                adaptorV2: true
             )
 
             var signingCommitments = Spark_SigningCommitments()
@@ -291,6 +292,7 @@ extension SparkWallet {
 
         var adaptorKeys = Spark_AdaptorPublicKeyPackage()
         adaptorKeys.adaptorPublicKey = adaptorPubKey
+        adaptorKeys.adaptorV2 = true
         swapRequest.adaptorPublicKeys = adaptorKeys
 
         let swapResponse = try await client.initiate_swap_primary_transfer(
@@ -382,7 +384,8 @@ extension SparkWallet {
                 statechainPublicKeys: sigResult.publicKeys,
                 selfPublicKey: job.signingPublicKey,
                 verifyingKey: Data(signingResult.verifyingKey),
-                adaptorPublicKey: adaptorPubKey
+                adaptorPublicKey: adaptorPubKey,
+                adaptorV2: true
             )
             let adaptorSigHex = aggregated.hexString
             let transferLeaf = transferLeavesByID[info.leafID]

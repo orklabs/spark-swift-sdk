@@ -110,6 +110,8 @@ actor FakeOperatorState {
     private(set) var startTransferScript: [StartTransfer] = [.commit]
     /// Every `start_transfer_v2` request, in order.
     private(set) var startTransferRequests: [Spark_StartTransferRequest] = []
+    /// Every `initiate_swap_primary_transfer` request, in order.
+    private(set) var swapPrimaryTransferRequests: [Spark_InitiateSwapPrimaryTransferRequest] = []
     /// The ids and `grpc-timeout` header of every `query_transfers_by_id` call, in order.
     private(set) var transferQueries: [(ids: [String], timeout: String?)] = []
     /// How long `query_transfers_by_id` takes to answer.
@@ -288,6 +290,10 @@ actor FakeOperatorState {
 
     func recordTransferQuery(ids: [String], timeout: String?) {
         transferQueries.append((ids, timeout))
+    }
+
+    func recordSwapPrimaryTransfer(_ request: Spark_InitiateSwapPrimaryTransferRequest) {
+        swapPrimaryTransferRequests.append(request)
     }
 
     func recordTransferFilter(_ filter: Spark_TransferFilter) {
@@ -619,6 +625,18 @@ struct FakeOperator: RegistrableRPCService {
             var response = Spark_GetSigningCommitmentsResponse()
             response.signingCommitments = try (0..<Int(message.count)).map { _ in try Self.operatorCommitments() }
             return StreamingServerResponse(single: ServerResponse(message: response, metadata: await state.timeHeaders))
+        }
+        router.registerHandler(
+            forMethod: Spark_SparkService.Method.initiate_swap_primary_transfer.descriptor,
+            deserializer: ProtobufDeserializer<Spark_InitiateSwapPrimaryTransferRequest>(),
+            serializer: ProtobufSerializer<Spark_InitiateSwapPrimaryTransferResponse>()
+        ) { [state] request, _ in
+            guard await state.admit("initiate_swap_primary_transfer", authorization: Self.authorization(request.metadata)) else {
+                return await Self.reject(state)
+            }
+            let message = try await ServerRequest(stream: request).message
+            await state.recordSwapPrimaryTransfer(message)
+            return StreamingServerResponse(error: RPCError(code: .aborted, message: "recorded swap primary transfer in fake operator"))
         }
         router.registerHandler(
             forMethod: Spark_SparkService.Method.renew_leaf.descriptor,

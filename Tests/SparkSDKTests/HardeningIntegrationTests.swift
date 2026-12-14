@@ -160,6 +160,26 @@ struct HardeningIntegrationTests {
         #expect(try await pair.receiver.queryTransferById(sent.id).status == .completed)
     }
 
+    @Test("Consolidation swaps fragmented leaves with adaptor v2 without losing sats", .timeLimit(.minutes(5)))
+    func consolidateWithAdaptorV2() async throws {
+        let pair = try await Self.makePair()
+        defer { Task { await pair.sender.close(); await pair.receiver.close() } }
+        let before = try await pair.sender.getBalance().satsBalance
+        let result = try await pair.sender.consolidateLeaves()
+        let after = try await pair.sender.getBalance().satsBalance
+        print("[\(pair.senderLabel)] consolidated \(result.leavesBefore) -> \(result.leavesAfter) leaves in \(result.rounds) round(s), fee \(result.feeSats) sats (owned \(before.owned) -> \(after.owned))")
+        #expect(result.feeSats == 0)
+        #expect(result.totalSatsAfter == result.totalSatsBefore)
+        #expect(result.leavesAfter <= result.leavesBefore)
+        #expect(after.owned == before.owned)
+        #expect(after.available == before.available)
+        if result.rounds > 0 {
+            #expect(result.leavesAfter < result.leavesBefore)
+        } else {
+            print("[\(pair.senderLabel)] already at optimal binary denominations (0 swap rounds needed; sendWithSwap exercises mandatory swap)")
+        }
+    }
+
     @Test("A send no leaf combination can pay exactly swaps for change first", .timeLimit(.minutes(5)))
     func sendWithSwap() async throws {
         guard let (pair, amount) = try await Self.swapPair() else {
@@ -226,7 +246,8 @@ struct HardeningIntegrationTests {
             let quote = try await wallet.quoteWithdrawAll(onChainAddress: destination)
             let after = try await wallet.getBalance().satsBalance
             print("[\(label)] available \(balance.satsBalance.available) frozen \(balance.satsBalance.frozen) -> quote spendable "
-                  + "\(quote.spendableSats) frozen \(quote.frozenSats) unrenewed \(quote.unrenewedSats) locked \(quote.lockedSats)")
+                  + "\(quote.spendableSats) fee \(quote.quotedFeeSats) payout≈\(quote.estimatedPayoutSats) "
+                  + "frozen \(quote.frozenSats) unrenewed \(quote.unrenewedSats) locked \(quote.lockedSats)")
             #expect(quote.frozenSats == after.frozen, "\(label)")
             #expect(quote.unrenewedSats == 0, "\(label): every renewable leaf should have been renewed")
             #expect(quote.spendableSats + quote.unrenewedSats == after.available, "\(label)")
