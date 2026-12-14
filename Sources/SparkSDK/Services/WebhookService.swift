@@ -107,8 +107,11 @@ extension SparkWallet {
         }
     }
 
-    /// Deletes the webhook with `id`. Returns whether the SSP deleted it: false when it holds no
-    /// such webhook for this wallet, as after an earlier delete went through.
+    /// Deletes the webhook with `id`, and returns the SSP's `success` flag.
+    ///
+    /// The SSP answers with an error for a webhook it does not hold for this wallet, as when an
+    /// earlier delete went through although its answer was lost: after an error, list the
+    /// webhooks to see whether it is gone.
     public func deleteWebhook(id: String) async throws -> Bool {
         guard !id.isEmpty else {
             throw SparkError.invalidArgument("a webhook id must not be empty")

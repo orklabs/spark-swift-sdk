@@ -43,9 +43,13 @@ struct WebhookLiveTests {
 
         #expect(try await wallet.deleteWebhook(id: id))
         #expect(try await !wallet.listWebhooks().contains { $0.id == id })
-        // What the SSP answers for a webhook it no longer holds.
-        let again = try? await wallet.deleteWebhook(id: id)
-        print("Deleting it again: \(again.map { "\($0)" } ?? "an error")")
-        #expect(again != true)
+        // The SSP answers with an error for a webhook it no longer holds (seen 2026-12-14).
+        do {
+            let again = try await wallet.deleteWebhook(id: id)
+            print("Deleting it again: \(again)")
+            #expect(!again)
+        } catch {
+            print("Deleting it again: \(error)")
+        }
     }
 }
