@@ -396,6 +396,69 @@ struct SecurityAndConcurrencyFixesTests {
         await wallet.close()
     }
 
+    @Test("TokenOutputLocks releases outputs on pre-RPC failure/cancellation without unlocking others")
+    func tokenOutputLocksReleaseAndPreRpcCancel() async throws {
+        func makeOutput(_ byte: UInt8) -> SparkToken_OutputWithPreviousTransactionData {
+            var output = SparkToken_OutputWithPreviousTransactionData()
+            output.previousTransactionHash = Data(repeating: byte, count: 32)
+            output.previousTransactionVout = 0
+            output.output.status = .available
+            output.output.tokenAmount = encodeUInt128(10)
+            return output
+        }
+
+        let locks = TokenOutputLocks(expiry: .seconds(30))
+        let outA = makeOutput(0xAA)
+        let outB = makeOutput(0xBB)
+        let pickedA = try locks.acquire([outA, outB]) { available in
+            #expect(available.count == 2)
+            return [available[0]]
+        }
+        let pickedB = try locks.acquire([outA, outB]) { available in
+            #expect(available.count == 1)
+            return [available[0]]
+        }
+        #expect(pickedA.count == 1 && pickedB.count == 1)
+
+        // Releasing outA frees only outA; outB remains locked.
+        locks.release(pickedA)
+        let reacquired = try locks.acquire([outA, outB]) { available in
+            #expect(available.count == 1)
+            #expect(available[0].previousTransactionHash == outA.previousTransactionHash)
+            return available
+        }
+        #expect(reacquired.count == 1)
+
+        // Pre-RPC failure (or cancellation before dispatch) in sendTokenTransaction releases its outputs.
+        let wallet = try SparkWallet(
+            config: SparkConfig(network: .regtest, signingOperators: []),
+            mnemonic: "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+        )
+        let locked = try wallet.tokenOutputLocks.acquire([outA]) { $0 }
+        let draft = TokenTransactionDraft.v3(SparkToken_PartialTokenTransaction())
+        do {
+            _ = try await wallet.sendTokenTransaction(draft, spentOutputs: locked, idempotencyKey: nil)
+            Issue.record("empty partial token transaction succeeded")
+        } catch {}
+        // Output was released because failure happened before RPC dispatch.
+        let availableAfterFailure = try wallet.tokenOutputLocks.acquire([outA]) { $0 }
+        #expect(availableAfterFailure.count == 1)
+
+        // A cancelled task entering sendTokenTransaction releases its outputs before RPC dispatch.
+        let cancelledTask = Task {
+            while !Task.isCancelled { await Task.yield() }
+            return try await wallet.sendTokenTransaction(draft, spentOutputs: availableAfterFailure, idempotencyKey: nil)
+        }
+        cancelledTask.cancel()
+        do {
+            _ = try await cancelledTask.value
+            Issue.record("cancelled sendTokenTransaction succeeded")
+        } catch is CancellationError {}
+        let availableAfterCancel = try wallet.tokenOutputLocks.acquire([outA]) { $0 }
+        #expect(availableAfterCancel.count == 1)
+        await wallet.close()
+    }
+
     @Test("renewExhaustedLeaves serializes on spendLock", .timeLimit(.minutes(1)))
     func renewExhaustedLeavesUsesSpendLock() async throws {
         let wallet = try SparkWallet(

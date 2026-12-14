@@ -177,7 +177,12 @@ extension SparkWallet {
         case .v2:
             throw Self.v2TokenTransactionsRefused
         case .v3(let partial):
-            return try await broadcastTokenTransactionV3(partial, spentOutputOwners: owners, idempotencyKey: idempotencyKey)
+            return try await broadcastTokenTransactionV3(
+                partial,
+                spentOutputs: spentOutputs,
+                spentOutputOwners: owners,
+                idempotencyKey: idempotencyKey
+            )
         }
     }
 
@@ -186,29 +191,47 @@ extension SparkWallet {
     /// transaction, which is checked to be `partial` before its hash is returned.
     private func broadcastTokenTransactionV3(
         _ partial: SparkToken_PartialTokenTransaction,
+        spentOutputs: [SparkToken_OutputWithPreviousTransactionData],
         spentOutputOwners: [Data],
         idempotencyKey: String?
     ) async throws -> (transactionHash: String, tokenIdentifier: Data?) {
-        let client = try await getTokenClient()
-        let authMetadata = try await getAuthMetadata(for: config.coordinatorAddress)
+        // Release acquired locks only if cancellation or error occurs *before* the broadcast RPC is
+        // dispatched (and when no idempotency cache entry holds the draft for retry). Once the RPC
+        // goes out, the 30 s lock must stay so an in-flight transaction is never double-spent.
+        let canReleaseBeforeRpc = idempotencyKey == nil && !spentOutputs.isEmpty
+        var rpcDispatched = false
+        do {
+            try Task.checkCancellation()
+            let client = try await getTokenClient()
+            let authMetadata = try await getAuthMetadata(for: config.coordinatorAddress)
+            try Task.checkCancellation()
 
-        var request = SparkToken_BroadcastTransactionRequest()
-        request.identityPublicKey = signer.identityPublicKey
-        request.partialTokenTransaction = partial
-        request.tokenTransactionOwnerSignatures = try ownerSignaturesV3(
-            partial, hash: try ProtoHash.hash(partial), spentOutputOwners: spentOutputOwners
-        )
+            var request = SparkToken_BroadcastTransactionRequest()
+            request.identityPublicKey = signer.identityPublicKey
+            request.partialTokenTransaction = partial
+            request.tokenTransactionOwnerSignatures = try ownerSignaturesV3(
+                partial, hash: try ProtoHash.hash(partial), spentOutputOwners: spentOutputOwners
+            )
+            try Task.checkCancellation()
 
-        let response = try await client.broadcast_transaction(request: ClientRequest(
-            message: request,
-            metadata: idempotencyKey.map { metadataWithIdempotencyKey($0, base: authMetadata) } ?? authMetadata
-        ))
-        guard response.hasFinalTokenTransaction else {
-            throw SparkError.invalidResponse("Missing final token transaction in broadcast response")
+            let requestMetadata = idempotencyKey.map { metadataWithIdempotencyKey($0, base: authMetadata) } ?? authMetadata
+            rpcDispatched = true
+            let response = try await client.broadcast_transaction(request: ClientRequest(
+                message: request,
+                metadata: requestMetadata
+            ))
+            guard response.hasFinalTokenTransaction else {
+                throw SparkError.invalidResponse("Missing final token transaction in broadcast response")
+            }
+            try TokenTransactionValidator.validateV3(final: response.finalTokenTransaction, partial: partial)
+            let hash = try ProtoHash.hash(response.finalTokenTransaction)
+            return (hash.hexString, response.hasTokenIdentifier ? response.tokenIdentifier : nil)
+        } catch {
+            if canReleaseBeforeRpc && !rpcDispatched {
+                tokenOutputLocks.release(spentOutputs)
+            }
+            throw error
         }
-        try TokenTransactionValidator.validateV3(final: response.finalTokenTransaction, partial: partial)
-        let hash = try ProtoHash.hash(response.finalTokenTransaction)
-        return (hash.hexString, response.hasTokenIdentifier ? response.tokenIdentifier : nil)
     }
 
     /// One signature per input of a transfer, by the owner of the output it spends, or one by

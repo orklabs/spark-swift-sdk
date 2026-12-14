@@ -61,18 +61,24 @@ extension SparkWallet {
         }
 
         // Only available outputs no other send from this wallet has picked (see `TokenOutputLocks`).
+        try Task.checkCancellation()
         let selected = try tokenOutputLocks.acquire(outputs) {
             try Self.selectTokenOutputs($0, amount: request.amount, strategy: strategy, tokenIdentifier: tokenIdentifier)
         }
 
-        let receiver = TokenOutputSpec(
-            owner: request.receiverIdentityPublicKey, tokenIdentifier: request.tokenIdentifier, amount: request.amount
-        )
-        let draft = transferDraft(
-            spending: selected,
-            outputs: try Self.transferOutputs(spending: selected, paying: [receiver], changeOwner: signer.identityPublicKey)
-        )
-        return TokenTransferAttempts.Attempt(request: request, transaction: draft, spentOutputs: selected)
+        do {
+            let receiver = TokenOutputSpec(
+                owner: request.receiverIdentityPublicKey, tokenIdentifier: request.tokenIdentifier, amount: request.amount
+            )
+            let draft = transferDraft(
+                spending: selected,
+                outputs: try Self.transferOutputs(spending: selected, paying: [receiver], changeOwner: signer.identityPublicKey)
+            )
+            return TokenTransferAttempts.Attempt(request: request, transaction: draft, spentOutputs: selected)
+        } catch {
+            tokenOutputLocks.release(selected)
+            throw error
+        }
     }
 
     /// Get token balances for the current wallet.

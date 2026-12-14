@@ -42,6 +42,17 @@ final class TokenOutputLocks: Sendable {
         }
     }
 
+    /// Release locks for `outputs` when a send failed or was cancelled *before* any RPC reached the
+    /// coordinator. Never call this once `broadcast_transaction` has been dispatched.
+    func release(_ outputs: [Output]) {
+        guard !outputs.isEmpty else { return }
+        lockedAt.withLock { locks in
+            for output in outputs {
+                locks[Self.key(output)] = nil
+            }
+        }
+    }
+
     /// Whether the operators report `output` spendable: AVAILABLE, or no status at all.
     /// PENDING_OUTBOUND outputs belong to a signed transaction that has not finalized.
     static func isAvailable(_ output: Output) -> Bool {
