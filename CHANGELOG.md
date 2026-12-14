@@ -14,6 +14,37 @@ migration note.
 ## [Unreleased]
 
 ### Security
+- **FROST adaptor signing v2 (`adaptor_v2`):** Leaf swaps (`SwapService`) now pass `adaptorV2: true`
+  to `signFrost` and `aggregateFrost` and set `AdaptorPublicKeyPackage.adaptor_v2 = true`, binding
+  the adaptor public key into FROST signature shares as `@buildonspark/spark-sdk@0.17.0` does.
+  `Frameworks/spark_frostFFI.xcframework` and `Sources/SparkFrostBindings/spark_frost.swift` were
+  rebuilt from pinned `buildonspark/spark@467d3893` with
+  `scripts/patches/spark-frost-adaptor-v2.patch` (`lightsparkdev/frost@0248c4be`) and
+  `--remap-path-prefix` / `-ffile-prefix-map` so no local builder paths are embedded. `ci.yml` and
+  `release.yml` verify the binary SHA-256 table in `Frameworks/PROVENANCE.md`.
+- Hardened cryptography, input validation, and transport checks:
+  - `subtractPrivateKeys` now returns `0` when `a == b` and rejects out-of-range or malformed
+    scalars; `KeyDerivation` enforces strict BIP-32 scalar bounds (`IL < n`, child key `!= 0`);
+    `ByteReader` rejects non-canonical Bitcoin CompactSize encodings.
+  - `claimTransfer` fails closed (`untrustedResponse`) on malformed decrypted `secretCipher` keys
+    and wrong-network transfers.
+  - Cooperative exit validation enforces connector input `previousIndex` bounds and
+    `!= payoutVout` while preserving txid byte-order tolerance (`RawTransaction.txidMatches`).
+  - Plaintext `http://` is refused on `.mainnet` for SSP endpoints and custom `explorerBaseURL`
+    block explorer endpoints (`broadcastTransaction`, `fetchRawTransaction`, Watchtower recovery).
+  - Split UniFFI bindings into a dedicated `SparkFrostBindings` target with secret-safe
+    `CustomDebugStringConvertible` / `CustomReflectable` redaction (`FrostRedaction.swift`).
+- Concurrency and lifecycle hardening:
+  - `renewExhaustedLeaves()`, `consolidateLeaves()`, and `requestLeavesSwap()` serialize against
+    spends on `spendLock`; `AsyncSerialLock` wakes cancelled waiters without stalling the queue.
+  - `SspAuthenticator` coalesces concurrent challenge/sign-in exchanges and only invalidates the
+    specific rejected token; `TokenTransferAttempts` coalesces concurrent same-key transfer builds.
+  - `TokenOutputLocks` releases acquired outputs immediately if a non-idempotent token send fails
+    or is cancelled *before* `broadcast_transaction` is dispatched (preserving the 30 s lock once
+    the RPC is in flight).
+  - Token output selection handles >1,000 outputs without dropping larger outputs, checks
+    `UInt128` addition for overflow, sorts spent outputs deterministically, and reports the actual
+    token identifier in `insufficientTokenBalance`.
 - A Spark send whose start call fails is no longer reported failed while it may have committed.
   The call can commit on the operators and still fail on its way back (a reset stream, a
   timeout, a lost answer). `send` then threw the call's error, which invites paying again. A
@@ -151,6 +182,14 @@ migration note.
   refused before anything is locked. A key and a `transferId` together are refused. A send
   started under a key before 0.4.0 resumes under the transfer id its `lightningSendIncomplete`
   reported. Calls compile unchanged; code compiled against 0.3 must be rebuilt.
+
+### Fixed
+- `SspRetry` continues to retry transient TLS handshake failures (`.secureConnectionFailed`) while
+  never retrying certificate validation failures.
+- Event stream deposit notifications tolerate an `UNSPECIFIED` operator network field in addition
+  to the wallet's network.
+- Leaf swaps rely on `claimTransfer`'s existing signature and network verification instead of a
+  post-commit counter-transfer check that could report an error after leaves had already swapped.
 
 ---
 
