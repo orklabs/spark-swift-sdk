@@ -61,6 +61,8 @@
 - **History** — paginated query of inbound and outbound transfers.
 - **Privacy controls** — toggle transaction visibility, and grant one viewer key read-only
   access.
+- **Webhooks** — have the SSP call your server when a Lightning payment, a withdrawal or a
+  static deposit claim finishes.
 - **Modern Swift** — `async/await`, `Sendable`, typed errors, Swift 6 strict concurrency.
 
 ## Requirements
@@ -351,6 +353,27 @@ let viewerKey = try SparkWallet.viewerIdentityPublicKey(mnemonic: viewerMnemonic
 let settings = try await wallet.setViewerIdentityPublicKey(viewerKey)
 print(settings.viewerIdentityPublicKey ?? "none")
 _ = try await wallet.clearViewerIdentityPublicKey()
+```
+
+### Webhooks
+
+```swift
+// The SSP calls an https URL when a flow finishes, signing each call with HMAC-SHA256 under the
+// secret (16 characters at least). It keeps at most 5 webhooks a wallet and silently deletes
+// the oldest for a sixth, and every copy is called for each event: register only a missing one.
+let hookURL = URL(string: "https://api.example.com/spark-webhook")!
+let hooks = try await wallet.listWebhooks()
+if !hooks.contains(where: { $0.url == hookURL.absoluteString }) {
+    // Sent once: after an error, list again to see whether it was made.
+    _ = try await wallet.registerWebhook(
+        url: hookURL, secret: webhookSecret, eventTypes: [.lightningReceiveFinished, .staticDepositFinished]
+    )
+}
+
+// Stop the calls.
+for hook in try await wallet.listWebhooks() where hook.url == hookURL.absoluteString {
+    _ = try await wallet.deleteWebhook(id: hook.id)
+}
 ```
 
 ## Networks

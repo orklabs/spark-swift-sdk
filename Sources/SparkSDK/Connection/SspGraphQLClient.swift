@@ -30,18 +30,21 @@ final class SspGraphQLClient: Sendable {
         self.invalidateToken = invalidateToken
     }
 
+    /// - Parameter retry: How a failed delivery is sent again. A refused session is always sent
+    ///   again once, under a fresh one: the SSP runs nothing for a session it refuses.
     func executeRaw(
         query: String,
-        variables: [String: any Sendable]? = nil
+        variables: [String: any Sendable]? = nil,
+        retry: SspRetry = .standard
     ) async throws -> [String: Any] {
         do {
-            return try await execute(query: query, variables: variables)
+            return try await execute(query: query, variables: variables, retry: retry)
         } catch let error as SparkError where Self.isAuthFailure(error) {
             // The SSP no longer honours the cached session (it stays "valid" by its own
             // `valid_until` for hours): drop it and retry ONCE with a fresh one, instead of
             // failing every SSP call — fee quotes, coop exits, invoices — until the process restarts.
             await invalidateToken()
-            return try await execute(query: query, variables: variables)
+            return try await execute(query: query, variables: variables, retry: retry)
         }
     }
 
@@ -67,14 +70,15 @@ final class SspGraphQLClient: Sendable {
         }
     }
 
-    private func execute(query: String, variables: [String: any Sendable]?) async throws -> [String: Any] {
+    private func execute(query: String, variables: [String: any Sendable]?, retry: SspRetry) async throws -> [String: Any] {
         let token = try await getToken()
         return try await executeGraphQL(
             session: session,
             url: sspURL,
             token: token,
             query: query,
-            variables: variables
+            variables: variables,
+            retry: retry
         ).data
     }
 

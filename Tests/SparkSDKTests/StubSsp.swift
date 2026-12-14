@@ -17,6 +17,8 @@ final class StubSsp: URLProtocol, @unchecked Sendable {
         case empty
         /// A connection lost before any answer.
         case connectionLost
+        /// This JSON text, with status 200.
+        case json(String)
     }
 
     struct Endpoint: Sendable {
@@ -30,6 +32,8 @@ final class StubSsp: URLProtocol, @unchecked Sendable {
         var refusedSignIns: Int
         /// The `user_outbound_transfer_external_id` of every call other than a sign-in, in order.
         var askedTransferIds: [String] = []
+        /// The body of every call other than a sign-in, in order.
+        var bodies: [Data] = []
         /// `get_challenge` calls, refused or not.
         var signIns = 0
     }
@@ -48,6 +52,11 @@ final class StubSsp: URLProtocol, @unchecked Sendable {
     /// The transfer id of every call to `host` other than a sign-in, in order.
     static func askedTransferIds(_ host: String) -> [String] {
         scripts.withLock { $0[host]?.askedTransferIds ?? [] }
+    }
+
+    /// The body of every call to `host` other than a sign-in, in order.
+    static func bodies(_ host: String) -> [Data] {
+        scripts.withLock { $0[host]?.bodies ?? [] }
     }
 
     /// How many times a wallet began signing in to `host`.
@@ -72,7 +81,7 @@ final class StubSsp: URLProtocol, @unchecked Sendable {
             return
         }
         let transferId = (call["variables"] as? [String: Any])?["user_outbound_transfer_external_id"] as? String
-        switch Self.answer(host: host, query: query, transferId: transferId) {
+        switch Self.answer(host: host, query: query, transferId: transferId, body: body) {
         case let .success((status, data)):
             guard let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: nil) else {
                 client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
@@ -88,7 +97,7 @@ final class StubSsp: URLProtocol, @unchecked Sendable {
 
     override func stopLoading() {}
 
-    private static func answer(host: String, query: String, transferId: String?) -> Result<(Int, Data), URLError> {
+    private static func answer(host: String, query: String, transferId: String?, body: Data) -> Result<(Int, Data), URLError> {
         scripts.withLock { scripts -> Result<(Int, Data), URLError> in
             guard var script = scripts[host] else { return .failure(URLError(.cannotFindHost)) }
             defer { scripts[host] = script }
@@ -107,6 +116,7 @@ final class StubSsp: URLProtocol, @unchecked Sendable {
                 ]]])
             }
             script.askedTransferIds.append(transferId ?? "")
+            script.bodies.append(body)
             return reply(script.replies.count > 1 ? script.replies.removeFirst() : script.replies[0])
         }
     }
@@ -129,6 +139,8 @@ final class StubSsp: URLProtocol, @unchecked Sendable {
             return json(["data": NSNull()])
         case .connectionLost:
             return .failure(URLError(.networkConnectionLost))
+        case .json(let text):
+            return .success((200, Data(text.utf8)))
         }
     }
 

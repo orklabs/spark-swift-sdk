@@ -243,6 +243,22 @@ enum GraphQLMutations {
             }
         }
         """
+
+    static let registerWalletWebhook = """
+        mutation RegisterSparkWalletWebhook($input: RegisterSparkWalletWebhookInput!) {
+            register_wallet_webhook(input: $input) {
+                webhook_id
+            }
+        }
+        """
+
+    static let deleteWalletWebhook = """
+        mutation DeleteSparkWalletWebhook($input: DeleteSparkWalletWebhookInput!) {
+            delete_wallet_webhook(input: $input) {
+                success
+            }
+        }
+        """
 }
 
 enum GraphQLQueries {
@@ -283,6 +299,18 @@ enum GraphQLQueries {
                 fee_estimate {
                     original_value
                     original_unit
+                }
+            }
+        }
+        """
+
+    static let walletWebhooks = """
+        query ListSparkWalletWebhooks {
+            wallet_webhooks {
+                webhooks {
+                    webhook_id
+                    url
+                    event_types
                 }
             }
         }
