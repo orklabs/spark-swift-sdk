@@ -226,8 +226,8 @@ struct Bolt11Invoice: Sendable, Equatable {
                 throw SparkError.invalidInvoice("pico-bitcoin amount '\(amountPart)' has sub-millisatoshi precision")
             }
             msat = number / 10
-        default:
-            throw SparkError.invalidInvoice("invalid amount multiplier '\(multiplier!)'")
+        case let unknown?:
+            throw SparkError.invalidInvoice("invalid amount multiplier '\(unknown)'")
         }
         return (network, msat)
     }

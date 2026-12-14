@@ -2,6 +2,7 @@ import Foundation
 import CryptoKit
 import GRPCCore
 import GRPCNIOTransportHTTP2
+internal import SparkFrostBindings
 import SwiftProtobuf
 
 extension SparkWallet {
@@ -64,18 +65,20 @@ extension SparkWallet {
         }
         defer { sendAttempts.finish(transferID) }
 
-        let leaves: [SparkLeaf]
-        do {
-            leaves = try await selectLeavesWithSwap(amountSats: amountSats)
-        } catch {
-            throw earlierSendStaysOpen(callerTransferId, error)
-        }
-        let attempt = SparkSendAttempt(
-            transferId: transferID, idFromCaller: callerTransferId != nil, retriesRefusedAttempt: false,
-            leaves: leaves, receiver: receiverIdentityPublicKey
-        )
-        return try await send(attempt, callerTransferId: callerTransferId) {
-            try await self.selectLeavesWithSwap(amountSats: amountSats)
+        return try await spendLock.run {
+            let leaves: [SparkLeaf]
+            do {
+                leaves = try await self.selectLeavesWithSwap(amountSats: amountSats)
+            } catch {
+                throw self.earlierSendStaysOpen(callerTransferId, error)
+            }
+            let attempt = SparkSendAttempt(
+                transferId: transferID, idFromCaller: callerTransferId != nil, retriesRefusedAttempt: false,
+                leaves: leaves, receiver: receiverIdentityPublicKey
+            )
+            return try await self.send(attempt, callerTransferId: callerTransferId) {
+                try await self.selectLeavesWithSwap(amountSats: amountSats)
+            }
         }
     }
 
@@ -95,7 +98,9 @@ extension SparkWallet {
             transferId: transferID, idFromCaller: false, retriesRefusedAttempt: false,
             leaves: selectedLeaves, receiver: receiverIdentityPublicKey
         )
-        return try await send(attempt, callerTransferId: nil) { selectedLeaves }
+        return try await spendLock.run {
+            try await self.send(attempt, callerTransferId: nil) { selectedLeaves }
+        }
     }
 
     /// Sends `attempt`, and once more under its id if the operators refused it for an unavailable
@@ -433,7 +438,7 @@ extension SparkWallet {
         var directFromCpfpRefundJobs: [Spark_UserSignedTxSigningJob] = []
 
         let transferID = attempt.transferId
-        let expiryTime = Google_Protobuf_Timestamp(date: Date().addingTimeInterval(16 * 24 * 60 * 60))
+        let expiryTime = Google_Protobuf_Timestamp(date: serverClock.now().addingTimeInterval(16 * 24 * 60 * 60))
 
         for i in 0..<selectedLeaves.count {
             let leaf = selectedLeaves[i]

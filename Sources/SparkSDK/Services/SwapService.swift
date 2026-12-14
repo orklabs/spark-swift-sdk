@@ -1,6 +1,7 @@
 import Foundation
 import CryptoKit
 import GRPCCore
+internal import SparkFrostBindings
 import SwiftProtobuf
 
 // Constants defined in KeyTweakHelper.swift
@@ -21,6 +22,7 @@ extension SparkWallet {
         var leaves = try await getLeaves()
         if !Self.renewalCandidates(leaves).renewable.isEmpty {
             _ = try? await renewExhaustedLeaves()
+            try Task.checkCancellation()
             leaves = try await getLeaves()
         }
         return Self.movableLeaves(leaves)
@@ -83,7 +85,7 @@ extension SparkWallet {
     /// Request leaf swap via SSP: splits existing leaves into target denominations.
     /// Returns newly claimed leaves after the swap.
     func requestLeavesSwap(targetAmounts: [Int64]) async throws -> [SparkLeaf] {
-        let totalTarget = targetAmounts.reduce(0, +)
+        let totalTarget = try Self.checkedPositiveSum(targetAmounts, label: "targetAmounts")
         let leaves = try await getSpendableLeaves()
 
         // Select leaves covering the total target (smallest first)
@@ -103,12 +105,77 @@ extension SparkWallet {
         return try await processSwapBatch(leaves: selected, targetAmounts: targetAmounts)
     }
 
+    static func checkedPositiveSum(_ amounts: [Int64], label: String) throws -> Int64 {
+        guard !amounts.isEmpty else {
+            throw SparkError.invalidArgument("\(label) must not be empty")
+        }
+        var total: Int64 = 0
+        for amount in amounts {
+            guard amount > 0 else {
+                throw SparkError.invalidArgument("\(label) entries must be positive, got \(amount)")
+            }
+            let (next, overflow) = total.addingReportingOverflow(amount)
+            guard !overflow else {
+                throw SparkError.invalidArgument("\(label) sum overflows")
+            }
+            total = next
+        }
+        return total
+    }
+
+    /// Verify a swap's inbound counter-transfer from the SSP before claiming it. Claiming the
+    /// counter-transfer completes the swap and hands over the user's primary leaves, so we must
+    /// ensure the counter-transfer is on our network, comes from the SSP, and delivers the full
+    /// expected sats to this wallet.
+    static func validateSwapCounterTransfer(
+        _ transfer: Spark_Transfer,
+        expectedSats: Int64,
+        sspIdentityPublicKey: Data,
+        walletIdentityPublicKey: Data,
+        network: Spark_Network
+    ) throws {
+        guard transfer.network == network else {
+            throw SparkError.untrustedResponse(
+                "swap counter-transfer \(transfer.id) is on network \(transfer.network), not \(network)"
+            )
+        }
+        guard transfer.type == .counterSwap || transfer.type == .counterSwapV3 else {
+            throw SparkError.untrustedResponse(
+                "swap counter-transfer \(transfer.id) has unexpected type \(transfer.type)"
+            )
+        }
+        let fromSSP = transfer.senderIdentityPublicKey == sspIdentityPublicKey
+            || transfer.senders.contains { $0.identityPublicKey == sspIdentityPublicKey }
+        guard fromSSP else {
+            throw SparkError.untrustedResponse(
+                "swap counter-transfer \(transfer.id) did not come from the configured SSP"
+            )
+        }
+        let scoped = try TransferLeafVerifier.scoped(transfer, toReceiver: walletIdentityPublicKey)
+        try TransferLeafVerifier.verify(transfer: scoped, receiverIdentityPublicKey: walletIdentityPublicKey)
+        let receivedSats = TransferLeafVerifier.sats(scoped.leaves)
+        guard receivedSats == expectedSats else {
+            throw SparkError.untrustedResponse(
+                "swap counter-transfer \(transfer.id) carries \(receivedSats) sats, expected \(expectedSats) sats"
+            )
+        }
+    }
+
     /// Process a single batch of leaves for swapping.
     /// 1. Send swap transfer to coordinator (with adaptor key)
     /// 2. Aggregate FROST signatures with adaptor pubkey
     /// 3. Call SSP request_swap mutation
-    /// 4. Claim inbound transfer from SSP
+    /// 4. Validate and claim inbound transfer from SSP
     func processSwapBatch(leaves: [SparkLeaf], targetAmounts: [Int64]) async throws -> [SparkLeaf] {
+        guard !leaves.isEmpty else {
+            throw SparkError.invalidArgument("swap batch must contain at least one leaf")
+        }
+        let totalTarget = try Self.checkedPositiveSum(targetAmounts, label: "targetAmounts")
+        let totalAmountSats = try Self.checkedPositiveSum(leaves.map(\.valueSats), label: "leaves")
+        guard totalAmountSats >= totalTarget else {
+            throw SparkError.insufficientBalance(need: totalTarget, have: totalAmountSats)
+        }
+
         let client = try await getCoordinatorClient()
         let metadata = try await getAuthMetadata(for: config.coordinatorAddress)
         let networkStr = config.networkString
@@ -121,16 +188,17 @@ extension SparkWallet {
         let soOperators = soListResponse.signingOperators
 
         // Generate adaptor keypair
-        let adaptorPrivKey = try randomSecretKeyBytes()
+        var adaptorPrivKey = try randomSecretKeyBytes()
         let adaptorPubKey = try getPublicKeyBytes(privateKeyBytes: adaptorPrivKey, compressed: true)
+        adaptorPrivKey.resetBytes(in: 0..<adaptorPrivKey.count)
 
         let transferID = UUID().uuidString.lowercased()
-        let expiryTime = Google_Protobuf_Timestamp(date: Date().addingTimeInterval(16 * 24 * 60 * 60))
+        let expiryTime = Google_Protobuf_Timestamp(date: serverClock.now().addingTimeInterval(16 * 24 * 60 * 60))
 
         // Get signing commitments (only cpfp needed for swap, direct/directFromCpfp cleared)
         let leafIDs = leaves.map(\.id)
         var commitmentsRequest = Spark_GetSigningCommitmentsRequest()
-        commitmentsRequest.count = 3
+        commitmentsRequest.count = 1
         commitmentsRequest.nodeIds = leafIDs
         let commitmentsResponse = try await client.get_signing_commitments(
             request: ClientRequest(message: commitmentsRequest, metadata: metadata)
@@ -142,16 +210,7 @@ extension SparkWallet {
 
         // Build transfer package (only cpfp refund jobs — direct/directFromCpfp cleared for swaps)
         var cpfpRefundJobs: [Spark_UserSignedTxSigningJob] = []
-
-        // Store signing info for FROST aggregation later
-        struct LeafSigningInfo {
-            let leafID: String
-            let signingKey: Data
-            let verifyingKey: Data
-            let selfCommitment: SigningCommitment
-            let sighash: Data
-        }
-        var leafSigningInfos: [LeafSigningInfo] = []
+        var leafSigningInfos: [SwapLeafSigningInfo] = []
 
         for i in 0..<leaves.count {
             let leaf = leaves[i]
@@ -208,15 +267,13 @@ extension SparkWallet {
             job.signingCommitments = signingCommitments
             cpfpRefundJobs.append(job)
 
-            leafSigningInfos.append(LeafSigningInfo(
+            leafSigningInfos.append(SwapLeafSigningInfo(
                 leafID: leaf.id,
                 signingKey: oldSigningKey,
                 verifyingKey: verifyingKey,
                 selfCommitment: nonceResult.commitment,
                 sighash: cpfpRefund.sighash
             ))
-
-            // Key tweak proofs are handled below by KeyTweakHelper
         }
 
         // Build key tweaks via shared helper
@@ -258,78 +315,18 @@ extension SparkWallet {
         let swapResponse = try await client.initiate_swap_primary_transfer(
             request: ClientRequest(message: swapRequest, metadata: metadata)
         )
-
         guard swapResponse.hasTransfer else {
             throw SparkError.invalidResponse("No transfer in swap response")
         }
 
-        // Aggregate FROST signatures with adaptor pubkey for each leaf
-        var adaptorSignatures: [String: Data] = [:]
-        for signingResult in swapResponse.signingResults {
-            guard let info = leafSigningInfos.first(where: { $0.leafID == signingResult.leafID }),
-                  let job = cpfpRefundJobs.first(where: { $0.leafID == signingResult.leafID }) else {
-                continue
-            }
-
-            let sigResult = signingResult.refundTxSigningResult
-            let sighash = info.sighash
-
-            var soCommitments: [String: SigningCommitment] = [:]
-            for (soID, commitment) in sigResult.signingNonceCommitments {
-                soCommitments[soID] = SigningCommitment(
-                    hiding: commitment.hiding,
-                    binding: commitment.binding
-                )
-            }
-
-            var soSignatures: [String: Data] = [:]
-            for (soID, sig) in sigResult.signatureShares {
-                soSignatures[soID] = sig
-            }
-
-            var soPublicKeys: [String: Data] = [:]
-            for (soID, pk) in sigResult.publicKeys {
-                soPublicKeys[soID] = pk
-            }
-
-            let aggregated = try aggregateFrost(
-                msg: sighash,
-                statechainCommitments: soCommitments,
-                selfCommitment: info.selfCommitment,
-                statechainSignatures: soSignatures,
-                selfSignature: job.userSignature,
-                statechainPublicKeys: soPublicKeys,
-                selfPublicKey: job.signingPublicKey,
-                verifyingKey: Data(signingResult.verifyingKey),
-                adaptorPublicKey: adaptorPubKey
-            )
-
-            adaptorSignatures[signingResult.leafID] = aggregated
-        }
-
-        // Build user leaves for SSP request_swap mutation
-        var userLeaves: [[String: String]] = []
-        for signingResult in swapResponse.signingResults {
-            guard let adaptorSig = adaptorSignatures[signingResult.leafID] else { continue }
-            let adaptorSigHex = adaptorSig.hexString
-
-            // Get intermediate refund txs from the swap transfer response
-            let transferLeaf = swapResponse.transfer.leaves.first { $0.leaf.id == signingResult.leafID }
-
-            let userLeaf: [String: String] = [
-                "leaf_id": signingResult.leafID,
-                "raw_unsigned_refund_transaction": Data(transferLeaf?.intermediateRefundTx ?? Data()).hexString,
-                "direct_raw_unsigned_refund_transaction": Data(transferLeaf?.intermediateDirectRefundTx ?? Data()).hexString,
-                "direct_from_cpfp_raw_unsigned_refund_transaction": Data(transferLeaf?.intermediateDirectFromCpfpRefundTx ?? Data()).hexString,
-                "adaptor_added_signature": adaptorSigHex,
-                "direct_adaptor_added_signature": adaptorSigHex,
-                "direct_from_cpfp_adaptor_added_signature": adaptorSigHex,
-            ]
-            userLeaves.append(userLeaf)
-        }
+        let userLeaves = try Self.buildSwapUserLeaves(
+            swapResponse: swapResponse,
+            leafSigningInfos: leafSigningInfos,
+            cpfpRefundJobs: cpfpRefundJobs,
+            adaptorPubKey: adaptorPubKey
+        )
 
         // Call SSP request_swap mutation
-        let totalAmountSats = leaves.reduce(0 as Int64) { $0 + $1.valueSats }
         let sspResponse = try await sspClient.executeRaw(
             query: GraphQLMutations.requestSwap,
             variables: [
@@ -351,12 +348,85 @@ extension SparkWallet {
             throw SparkError.invalidResponse("Leaf swap request failed")
         }
 
-        // Query the inbound transfer by spark ID and claim it
+        // Query the inbound counter-transfer, verify it delivers the full swapped value from the
+        // SSP on this wallet's network, and only then claim it.
         let inboundTransferProto = try await queryTransferById(sparkId)
+        try Self.validateSwapCounterTransfer(
+            inboundTransferProto,
+            expectedSats: totalAmountSats,
+            sspIdentityPublicKey: receiverPubKey,
+            walletIdentityPublicKey: signer.identityPublicKey,
+            network: config.networkProto
+        )
         try await claimTransfer(inboundTransferProto)
 
         // Return the new leaves
         return try await getLeaves()
+    }
+
+    private struct SwapLeafSigningInfo {
+        let leafID: String
+        let signingKey: Data
+        let verifyingKey: Data
+        let selfCommitment: SigningCommitment
+        let sighash: Data
+    }
+
+    private static func buildSwapUserLeaves(
+        swapResponse: Spark_InitiateSwapPrimaryTransferResponse,
+        leafSigningInfos: [SwapLeafSigningInfo],
+        cpfpRefundJobs: [Spark_UserSignedTxSigningJob],
+        adaptorPubKey: Data
+    ) throws -> [[String: String]] {
+        let signingResultsByLeafID = Dictionary(
+            swapResponse.signingResults.map { ($0.leafID, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let jobsByLeafID = Dictionary(
+            cpfpRefundJobs.map { ($0.leafID, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let transferLeavesByID = Dictionary(
+            swapResponse.transfer.leaves.map { ($0.leaf.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        return try leafSigningInfos.map { info in
+            guard let signingResult = signingResultsByLeafID[info.leafID],
+                  let job = jobsByLeafID[info.leafID] else {
+                throw SparkError.invalidResponse("Swap response missing signing result for leaf \(info.leafID)")
+            }
+            let sigResult = signingResult.refundTxSigningResult
+            let soCommitments = sigResult.signingNonceCommitments.mapValues {
+                SigningCommitment(hiding: $0.hiding, binding: $0.binding)
+            }
+            let aggregated = try aggregateFrost(
+                msg: info.sighash,
+                statechainCommitments: soCommitments,
+                selfCommitment: info.selfCommitment,
+                statechainSignatures: sigResult.signatureShares,
+                selfSignature: job.userSignature,
+                statechainPublicKeys: sigResult.publicKeys,
+                selfPublicKey: job.signingPublicKey,
+                verifyingKey: Data(signingResult.verifyingKey),
+                adaptorPublicKey: adaptorPubKey
+            )
+            let adaptorSigHex = aggregated.hexString
+            let transferLeaf = transferLeavesByID[info.leafID]
+            let rawRefundHex = Data(transferLeaf?.intermediateRefundTx ?? Data()).hexString
+            let directRawRefundHex = Data(transferLeaf?.intermediateDirectRefundTx ?? Data()).hexString
+            let directFromCpfpRawRefundHex = Data(
+                transferLeaf?.intermediateDirectFromCpfpRefundTx ?? Data()
+            ).hexString
+            return [
+                "leaf_id": info.leafID,
+                "raw_unsigned_refund_transaction": rawRefundHex,
+                "direct_raw_unsigned_refund_transaction": directRawRefundHex,
+                "direct_from_cpfp_raw_unsigned_refund_transaction": directFromCpfpRawRefundHex,
+                "adaptor_added_signature": adaptorSigHex,
+                "direct_adaptor_added_signature": adaptorSigHex,
+                "direct_from_cpfp_adaptor_added_signature": adaptorSigHex,
+            ]
+        }
     }
 
     /// Query a specific transfer by its ID
@@ -380,5 +450,4 @@ extension SparkWallet {
         }
         return transfer
     }
-
 }

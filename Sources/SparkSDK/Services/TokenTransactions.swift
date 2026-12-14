@@ -31,13 +31,13 @@ extension SparkWallet {
         spending spent: [SparkToken_OutputWithPreviousTransactionData],
         paying receivers: [TokenOutputSpec],
         changeOwner: Data
-    ) -> [TokenOutputSpec] {
+    ) throws -> [TokenOutputSpec] {
         var change: [Data: UInt128] = [:]
         var order: [Data] = []
         for output in spent {
             let token = output.output.tokenIdentifier
             if change[token] == nil { order.append(token) }
-            change[token, default: 0] += decodeUInt128(output.output.tokenAmount)
+            change[token] = try checkedAddUInt128(change[token, default: 0], decodeUInt128(output.output.tokenAmount))
         }
         for receiver in receivers {
             change[receiver.tokenIdentifier, default: 0] -= min(change[receiver.tokenIdentifier] ?? 0, receiver.amount)
@@ -48,13 +48,26 @@ extension SparkWallet {
         }
     }
 
-    /// A transfer spending `spent`, in vout order, to `outputs`.
+    /// Deterministic ordering for spent token outputs (vout, then previous tx hash) so input
+    /// references and owner signatures always align even when multiple inputs share the same vout.
+    static func sortedSpentOutputs(
+        _ outputs: [SparkToken_OutputWithPreviousTransactionData]
+    ) -> [SparkToken_OutputWithPreviousTransactionData] {
+        outputs.sorted { lhs, rhs in
+            if lhs.previousTransactionVout != rhs.previousTransactionVout {
+                return lhs.previousTransactionVout < rhs.previousTransactionVout
+            }
+            return lhs.previousTransactionHash.lexicographicallyPrecedes(rhs.previousTransactionHash)
+        }
+    }
+
+    /// A transfer spending `spent`, in deterministic vout+hash order, to `outputs`.
     func transferDraft(
         spending spent: [SparkToken_OutputWithPreviousTransactionData],
         outputs: [TokenOutputSpec]
     ) -> TokenTransactionDraft {
         var input = SparkToken_TokenTransferInput()
-        input.outputsToSpend = spent.sorted { $0.previousTransactionVout < $1.previousTransactionVout }.map { output in
+        input.outputsToSpend = Self.sortedSpentOutputs(spent).map { output in
             var reference = SparkToken_TokenOutputToSpend()
             reference.prevTokenTransactionHash = output.previousTransactionHash
             reference.prevTokenTransactionVout = output.previousTransactionVout
@@ -159,9 +172,7 @@ extension SparkWallet {
         spentOutputs: [SparkToken_OutputWithPreviousTransactionData] = [],
         idempotencyKey: String? = nil
     ) async throws -> (transactionHash: String, tokenIdentifier: Data?) {
-        let owners = spentOutputs
-            .sorted { $0.previousTransactionVout < $1.previousTransactionVout }
-            .map(\.output.ownerPublicKey)
+        let owners = Self.sortedSpentOutputs(spentOutputs).map(\.output.ownerPublicKey)
         switch draft {
         case .v2:
             throw Self.v2TokenTransactionsRefused

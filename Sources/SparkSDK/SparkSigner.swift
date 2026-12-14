@@ -13,7 +13,7 @@ public protocol SparkSignerProtocol: Sendable {
     func generatePreimage(_ transferID: String) throws -> Data
 }
 
-public final class SparkSigner: SparkSignerProtocol, @unchecked Sendable {
+public final class SparkSigner: SparkSignerProtocol {
     private let keys: KeyDerivation
 
     /// - Parameters:

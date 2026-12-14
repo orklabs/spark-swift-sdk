@@ -51,14 +51,30 @@ struct ByteReader {
         return value
     }
 
-    /// Bitcoin CompactSize integer.
+    /// Canonical Bitcoin CompactSize integer (rejects non-minimal encodings, as Bitcoin Core does).
     mutating func readVarInt() throws -> UInt64 {
         let first = try readByte()
         switch first {
-        case 0..<0xFD: return UInt64(first)
-        case 0xFD: return UInt64(try readUInt16LE())
-        case 0xFE: return UInt64(try readUInt32LE())
-        default: return try readUInt64LE()
+        case 0..<0xFD:
+            return UInt64(first)
+        case 0xFD:
+            let value = UInt64(try readUInt16LE())
+            guard value >= 0xFD else {
+                throw SparkError.malformedTransaction("\(context): non-canonical CompactSize \(value)")
+            }
+            return value
+        case 0xFE:
+            let value = UInt64(try readUInt32LE())
+            guard value > 0xFFFF else {
+                throw SparkError.malformedTransaction("\(context): non-canonical CompactSize \(value)")
+            }
+            return value
+        default:
+            let value = try readUInt64LE()
+            guard value > 0xFFFF_FFFF else {
+                throw SparkError.malformedTransaction("\(context): non-canonical CompactSize \(value)")
+            }
+            return value
         }
     }
 

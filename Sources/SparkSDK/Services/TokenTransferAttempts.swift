@@ -36,6 +36,8 @@ final class TokenTransferAttempts: Sendable {
         var attempts: [String: Attempt] = [:]
         /// Keys, oldest first.
         var order: [String] = []
+        /// Concurrent calls for the same idempotency key share one build instead of racing.
+        var inFlight: [String: (request: Request, task: Task<Attempt, any Swift.Error>)] = [:]
     }
     private let state = Mutex(State())
 
@@ -45,12 +47,68 @@ final class TokenTransferAttempts: Sendable {
 
     func remember(_ attempt: Attempt, for key: String) {
         state.withLock { state in
-            if state.attempts.updateValue(attempt, forKey: key) == nil {
-                state.order.append(key)
+            Self.store(attempt, for: key, in: &state)
+        }
+    }
+
+    /// Atomically returns an earlier attempt, coalesces with an in-flight build for `key`, or
+    /// starts a single build and remembers it on success. Concurrent callers using `key` for a
+    /// different `request` are refused with `SparkError.invalidArgument`.
+    func resolve(
+        key: String,
+        request: Request,
+        build: @escaping @Sendable () async throws -> Attempt
+    ) async throws -> Attempt {
+        enum Resolution {
+            case existing(Attempt)
+            case mismatch
+            case wait(Task<Attempt, any Swift.Error>)
+        }
+        let resolution: Resolution = state.withLock { state in
+            if let earlier = state.attempts[key] {
+                return earlier.request == request ? .existing(earlier) : .mismatch
             }
-            while state.order.count > Self.capacity {
-                state.attempts[state.order.removeFirst()] = nil
+            if let pending = state.inFlight[key] {
+                return pending.request == request ? .wait(pending.task) : .mismatch
             }
+            let task = Task<Attempt, any Swift.Error> {
+                do {
+                    let attempt = try await build()
+                    self.finish(key: key, attempt: attempt)
+                    return attempt
+                } catch {
+                    self.finish(key: key, attempt: nil)
+                    throw error
+                }
+            }
+            state.inFlight[key] = (request, task)
+            return .wait(task)
+        }
+        switch resolution {
+        case .existing(let attempt):
+            return attempt
+        case .mismatch:
+            throw SparkError.invalidArgument("idempotency key \(key) was used for a different token transfer")
+        case .wait(let task):
+            return try await SparkAuthenticator.value(of: task)
+        }
+    }
+
+    private func finish(key: String, attempt: Attempt?) {
+        state.withLock { state in
+            state.inFlight[key] = nil
+            if let attempt {
+                Self.store(attempt, for: key, in: &state)
+            }
+        }
+    }
+
+    private static func store(_ attempt: Attempt, for key: String, in state: inout State) {
+        if state.attempts.updateValue(attempt, forKey: key) == nil {
+            state.order.append(key)
+        }
+        while state.order.count > Self.capacity {
+            state.attempts[state.order.removeFirst()] = nil
         }
     }
 }

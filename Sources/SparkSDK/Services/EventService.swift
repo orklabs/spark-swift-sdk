@@ -9,11 +9,16 @@ actor EventStreamRegistry {
     private var tasks: [UUID: Task<Void, Never>] = [:]
     private var closed = false
 
-    /// Registers a stream's task; false while the wallet is closed.
-    func register(_ id: UUID, _ task: Task<Void, Never>) -> Bool {
-        guard !closed else { return false }
+    /// Starts and registers a stream's task atomically; returns nil while the wallet is closed
+    /// without starting any task or connection.
+    func start(_ id: UUID, body: @escaping @Sendable () async -> Void) -> Task<Void, Never>? {
+        guard !closed else { return nil }
+        let task = Task {
+            await body()
+            self.finished(id)
+        }
         tasks[id] = task
-        return true
+        return task
     }
 
     func finished(_ id: UUID) {
@@ -118,12 +123,9 @@ extension SparkWallet {
     func subscribeToEvents(heartbeatTimeout: Duration) async throws -> AsyncStream<SparkEvent> {
         let (stream, continuation) = AsyncStream<SparkEvent>.makeStream()
         let id = UUID()
-        let task = Task {
+        guard let task = await eventStreams.start(id, body: { [self] in
             await self.runEventStream(continuation, heartbeatTimeout: heartbeatTimeout)
-            await self.eventStreams.finished(id)
-        }
-        guard await eventStreams.register(id, task) else {
-            task.cancel()
+        }) else {
             continuation.finish()
             throw SparkError.invalidArgument("the wallet is closed; start() it before subscribing")
         }
@@ -262,7 +264,8 @@ extension SparkWallet {
         case .senderTransfer(let transferEvent):
             return .transferSent(SparkTransfer(transferEvent.transfer, wallet: identityPublicKey))
         case .deposit(let depositEvent):
-            guard depositEvent.deposit.status == "AVAILABLE" else { return nil }
+            guard depositEvent.deposit.network == network,
+                  depositEvent.deposit.status == "AVAILABLE" else { return nil }
             return .depositConfirmed(treeID: depositEvent.deposit.treeID)
         default:
             return nil

@@ -149,4 +149,10 @@ actor GrpcConnectionManager {
         }
         clients.removeAll()
     }
+
+    deinit {
+        for (_, client) in clients {
+            client.beginGracefulShutdown()
+        }
+    }
 }

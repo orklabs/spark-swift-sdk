@@ -36,16 +36,12 @@ extension SparkWallet {
         )
 
         let attempt: TokenTransferAttempts.Attempt
-        if let idempotencyKey, let earlier = tokenTransferAttempts.attempt(for: idempotencyKey) {
-            guard earlier.request == request else {
-                throw SparkError.invalidArgument("idempotency key \(idempotencyKey) was used for a different token transfer")
+        if let idempotencyKey {
+            attempt = try await tokenTransferAttempts.resolve(key: idempotencyKey, request: request) { [self] in
+                try await self.newTokenTransfer(request, tokenIdentifier: tokenIdentifier, strategy: strategy)
             }
-            attempt = earlier
         } else {
             attempt = try await newTokenTransfer(request, tokenIdentifier: tokenIdentifier, strategy: strategy)
-            if let idempotencyKey {
-                tokenTransferAttempts.remember(attempt, for: idempotencyKey)
-            }
         }
 
         return try await sendTokenTransaction(
@@ -66,7 +62,7 @@ extension SparkWallet {
 
         // Only available outputs no other send from this wallet has picked (see `TokenOutputLocks`).
         let selected = try tokenOutputLocks.acquire(outputs) {
-            try Self.selectTokenOutputs($0, amount: request.amount, strategy: strategy)
+            try Self.selectTokenOutputs($0, amount: request.amount, strategy: strategy, tokenIdentifier: tokenIdentifier)
         }
 
         let receiver = TokenOutputSpec(
@@ -74,7 +70,7 @@ extension SparkWallet {
         )
         let draft = transferDraft(
             spending: selected,
-            outputs: Self.transferOutputs(spending: selected, paying: [receiver], changeOwner: signer.identityPublicKey)
+            outputs: try Self.transferOutputs(spending: selected, paying: [receiver], changeOwner: signer.identityPublicKey)
         )
         return TokenTransferAttempts.Attempt(request: request, transaction: draft, spentOutputs: selected)
     }
@@ -88,9 +84,9 @@ extension SparkWallet {
             let tokenId = output.output.tokenIdentifier
             let amount = decodeUInt128(output.output.tokenAmount)
             var entry = balancesByToken[tokenId] ?? (0, 0)
-            entry.owned += amount
+            entry.owned = try Self.checkedAddUInt128(entry.owned, amount)
             if TokenOutputLocks.isAvailable(output) {
-                entry.available += amount
+                entry.available = try Self.checkedAddUInt128(entry.available, amount)
             }
             balancesByToken[tokenId] = entry
         }
@@ -277,33 +273,45 @@ extension SparkWallet {
         }
 
         let selected = try tokenOutputLocks.acquire(outputs) {
-            try Self.selectTokenOutputs($0, amount: tokenAmount, strategy: strategy)
+            try Self.selectTokenOutputs($0, amount: tokenAmount, strategy: strategy, tokenIdentifier: tokenIdentifier)
         }
 
         let burn = TokenOutputSpec(owner: burnPubKey, tokenIdentifier: rawTokenId, amount: tokenAmount)
         let draft = transferDraft(
             spending: selected,
-            outputs: Self.transferOutputs(spending: selected, paying: [burn], changeOwner: signer.identityPublicKey)
+            outputs: try Self.transferOutputs(spending: selected, paying: [burn], changeOwner: signer.identityPublicKey)
         )
         return try await sendTokenTransaction(draft, spentOutputs: selected).transactionHash
     }
 
     // MARK: - Token Output Selection
 
+    static func checkedAddUInt128(_ lhs: UInt128, _ rhs: UInt128) throws -> UInt128 {
+        let (sum, overflow) = lhs.addingReportingOverflow(rhs)
+        guard !overflow else {
+            throw SparkError.invalidResponse("token output amounts overflow UInt128")
+        }
+        return sum
+    }
+
     /// Select token outputs to satisfy a target amount.
     static func selectTokenOutputs(
         _ outputs: [SparkToken_OutputWithPreviousTransactionData],
         amount: UInt128,
-        strategy: TokenOutputSelectionStrategy
+        strategy: TokenOutputSelectionStrategy,
+        tokenIdentifier: String = "token"
     ) throws -> [SparkToken_OutputWithPreviousTransactionData] {
         guard amount > 0 else {
             throw SparkError.tokenValidationFailed("Token amount must be greater than 0")
         }
 
-        let totalAvailable = outputs.reduce(UInt128(0)) { $0 + decodeUInt128($1.output.tokenAmount) }
+        var totalAvailable: UInt128 = 0
+        for output in outputs {
+            totalAvailable = try checkedAddUInt128(totalAvailable, decodeUInt128(output.output.tokenAmount))
+        }
         guard totalAvailable >= amount else {
             throw SparkError.insufficientTokenBalance(
-                token: "token", need: "\(amount)", have: "\(totalAvailable)"
+                token: tokenIdentifier, need: "\(amount)", have: "\(totalAvailable)"
             )
         }
 
@@ -317,26 +325,32 @@ extension SparkWallet {
             var sum: UInt128 = 0
             var count = 0
             for output in sorted {
-                sum += decodeUInt128(output.output.tokenAmount)
+                sum = try checkedAddUInt128(sum, decodeUInt128(output.output.tokenAmount))
                 count += 1
                 if sum >= amount { return Array(sorted.prefix(count)) }
                 if count >= maxTokenOutputsTx { break }
             }
 
             var selected = Array(sorted.prefix(min(count, maxTokenOutputsTx)))
-            let remaining = Array(sorted.dropFirst(min(count, maxTokenOutputsTx))).reversed()
-            var smallSum = selected.reduce(UInt128(0)) { $0 + decodeUInt128($1.output.tokenAmount) }
+            // Swap in at most `selected.count` largest outputs so newly added large outputs are
+            // never evicted when `outputs.count > 2 * maxTokenOutputsTx`.
+            let remaining = Array(sorted.dropFirst(min(count, maxTokenOutputsTx)).reversed().prefix(selected.count))
+            var smallSum: UInt128 = 0
+            for output in selected {
+                smallSum = try checkedAddUInt128(smallSum, decodeUInt128(output.output.tokenAmount))
+            }
 
             for largeOutput in remaining {
                 if smallSum >= amount { break }
                 guard !selected.isEmpty else { break }
                 let smallest = selected.removeFirst()
-                smallSum = smallSum - decodeUInt128(smallest.output.tokenAmount) + decodeUInt128(largeOutput.output.tokenAmount)
+                let withoutSmallest = smallSum - decodeUInt128(smallest.output.tokenAmount)
+                smallSum = try checkedAddUInt128(withoutSmallest, decodeUInt128(largeOutput.output.tokenAmount))
                 selected.append(largeOutput)
             }
 
             guard smallSum >= amount else {
-                throw SparkError.insufficientTokenBalance(token: "token", need: "\(amount)", have: "\(smallSum)")
+                throw SparkError.insufficientTokenBalance(token: tokenIdentifier, need: "\(amount)", have: "\(smallSum)")
             }
             return selected
 
@@ -348,11 +362,13 @@ extension SparkWallet {
                 if remaining == 0 { break }
                 if selected.count >= maxTokenOutputsTx { break }
                 selected.append(output)
-                let a = decodeUInt128(output.output.tokenAmount)
-                remaining = a >= remaining ? 0 : remaining - a
+                let outputAmount = decodeUInt128(output.output.tokenAmount)
+                remaining = outputAmount >= remaining ? 0 : remaining - outputAmount
             }
             guard remaining == 0 else {
-                throw SparkError.insufficientTokenBalance(token: "token", need: "\(amount)", have: "\(amount - remaining)")
+                throw SparkError.insufficientTokenBalance(
+                    token: tokenIdentifier, need: "\(amount)", have: "\(amount - remaining)"
+                )
             }
             return selected
         }

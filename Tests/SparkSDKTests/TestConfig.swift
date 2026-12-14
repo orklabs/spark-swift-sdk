@@ -100,8 +100,17 @@ enum TestConfig {
     /// Minimal `.env` parser. Supports `KEY=value` and `KEY="value with spaces"`.
     /// Lines starting with `#` and blank lines are ignored.
     private static func loadDotEnv() -> [String: String] {
+        // When SPARK_TEST_DOTENV is explicitly set (e.g. `/dev/null` or empty to disable live
+        // tests), never fall back to the repository's `.env`.
+        if let explicit = ProcessInfo.processInfo.environment["SPARK_TEST_DOTENV"] {
+            guard !explicit.isEmpty,
+                  let data = FileManager.default.contents(atPath: explicit),
+                  let contents = String(data: data, encoding: .utf8)
+            else { return [:] }
+            return parseDotEnv(contents)
+        }
+
         let candidates = [
-            ProcessInfo.processInfo.environment["SPARK_TEST_DOTENV"],
             findRepoRoot()?.appendingPathComponent(".env").path,
             FileManager.default.currentDirectoryPath + "/.env",
         ].compactMap { $0 }

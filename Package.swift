@@ -20,9 +20,14 @@ let package = Package(
             path: "Frameworks/spark_frostFFI.xcframework"
         ),
         .target(
+            name: "SparkFrostBindings",
+            dependencies: ["spark_frostFFI"],
+            path: "Sources/SparkFrostBindings"
+        ),
+        .target(
             name: "SparkSDK",
             dependencies: [
-                "spark_frostFFI",
+                "SparkFrostBindings",
                 .product(name: "GRPCCore", package: "grpc-swift-2"),
                 .product(name: "GRPCProtobuf", package: "grpc-swift-protobuf"),
                 .product(name: "GRPCNIOTransportHTTP2", package: "grpc-swift-nio-transport"),
@@ -35,6 +40,7 @@ let package = Package(
             name: "SparkSDKTests",
             dependencies: [
                 "SparkSDK",
+                "SparkFrostBindings",
                 // A local HTTP/2 operator stand-in exercises the real transport stack.
                 .product(name: "GRPCCore", package: "grpc-swift-2"),
                 .product(name: "GRPCProtobuf", package: "grpc-swift-protobuf"),

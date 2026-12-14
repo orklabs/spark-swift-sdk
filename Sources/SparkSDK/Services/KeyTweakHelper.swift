@@ -1,6 +1,7 @@
 import Foundation
 import CryptoKit
 import GRPCCore
+internal import SparkFrostBindings
 import SwiftProtobuf
 
 // MARK: - Shared constants (matching JS SDK / Go server)

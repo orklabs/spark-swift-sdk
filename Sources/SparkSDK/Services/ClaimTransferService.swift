@@ -1,6 +1,7 @@
 import Foundation
 import CryptoKit
 import GRPCCore
+internal import SparkFrostBindings
 import SwiftProtobuf
 
 // Constants defined in KeyTweakHelper.swift
@@ -159,6 +160,7 @@ extension SparkWallet {
     /// Claim one transfer under the wallet-wide claim lock (used by swaps for their
     /// counter-transfer, which a concurrent claim pass may already have claimed).
     func claimTransfer(_ transfer: Spark_Transfer) async throws {
+        try requireWalletNetwork(transfer)
         try await claimLock.run {
             try await self.claimTransferTreatingDuplicatesAsClaimed(transfer)
         }
@@ -229,18 +231,26 @@ extension SparkWallet {
             let node = transferLeaf.leaf
 
             // ECIES decrypt secret_cipher → sender's intermediate signing key (oldKey)
-            let oldSigningKey = try decryptEcies(
+            var oldSigningKey = try decryptEcies(
                 encryptedMsg: transferLeaf.secretCipher,
                 privateKey: signer.deriveIdentityPrivateKey()
             )
+            defer { oldSigningKey.resetBytes(in: 0..<oldSigningKey.count) }
+            guard oldSigningKey.count == 32, isValidSecp256k1Scalar(oldSigningKey), oldSigningKey != Data(count: 32) else {
+                throw SparkError.untrustedResponse(
+                    "decrypted leaf secret for \(node.id) in transfer \(transfer.id) is not a valid 32-byte private key"
+                )
+            }
 
             // Derive new signing key for this leaf
-            let newSigningKey = try signer.deriveLeafSigningKey(node.id)
+            var newSigningKey = try signer.deriveLeafSigningKey(node.id)
+            defer { newSigningKey.resetBytes(in: 0..<newSigningKey.count) }
             let newSigningPubKey = try getPublicKeyBytes(privateKeyBytes: newSigningKey, compressed: true)
             let verifyingKey = Data(node.verifyingPublicKey)
 
             // Compute key tweak = oldKey - newKey (mod secp256k1 order)
-            let keyTweak = try subtractPrivateKeys(oldSigningKey, newSigningKey)
+            var keyTweak = try subtractPrivateKeys(oldSigningKey, newSigningKey)
+            defer { keyTweak.resetBytes(in: 0..<keyTweak.count) }
 
             // VSS split the tweak among SOs
             let vssShares = try splitSecretWithProofsUniffi(

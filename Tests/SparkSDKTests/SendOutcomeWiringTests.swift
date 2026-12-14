@@ -1,4 +1,5 @@
 import Foundation
+import SparkFrostBindings
 import Testing
 import GRPCCore
 @testable import SparkSDK

@@ -2,6 +2,7 @@ import Foundation
 import CryptoKit
 import GRPCCore
 import GRPCNIOTransportHTTP2
+internal import SparkFrostBindings
 
 /// A leaf a watchtower exit cut off from its exit path, as `SparkWallet.getWatchtowerExitedLeaves()`
 /// lists it.

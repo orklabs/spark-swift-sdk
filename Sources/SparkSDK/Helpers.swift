@@ -1,5 +1,6 @@
 import Foundation
 import CryptoKit
+import secp256k1
 
 extension Data {
     var hexString: String {
@@ -103,89 +104,68 @@ struct SparkHasher {
 
 // MARK: - Secp256k1 Scalar Arithmetic
 
-/// secp256k1 curve order n
-private let secp256k1N: [UInt64] = [
-    0xBFD25E8CD0364141,
-    0xBAAEDCE6AF48A03B,
-    0xFFFFFFFFFFFFFFFE,
-    0xFFFFFFFFFFFFFFFF,
+/// `n - 1`, where `n` is the secp256k1 curve order. Multiplying a secret key by `n - 1` mod `n`
+/// computes its additive inverse `-k mod n` in constant time via `libsecp256k1`.
+private let secp256k1NMinusOne: [UInt8] = [
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFE,
+    0xBA, 0xAE, 0xDC, 0xE6, 0xAF, 0x48, 0xA0, 0x3B,
+    0xBF, 0xD2, 0x5E, 0x8C, 0xD0, 0x36, 0x41, 0x40,
 ]
 
-private func parseScalar(_ data: Data) -> [UInt64] {
-    var limbs: [UInt64] = [0, 0, 0, 0]
-    for i in 0..<4 {
-        var val: UInt64 = 0
-        for j in 0..<8 { val = (val << 8) | UInt64(data[data.startIndex + i * 8 + j]) }
-        limbs[3 - i] = val
-    }
-    return limbs
+private let zeroScalar = Data(count: 32)
+
+/// Whether `data` is a 32-byte scalar strictly less than the secp256k1 curve order `n`
+/// (either zero or a valid secp256k1 private key).
+func isValidSecp256k1Scalar(_ data: Data) -> Bool {
+    guard data.count == 32 else { return false }
+    if data == zeroScalar { return true }
+    return (try? secp256k1.Signing.PrivateKey(dataRepresentation: data)) != nil
 }
 
-private func serializeScalar(_ limbs: [UInt64]) -> Data {
-    var output = Data(count: 32)
-    for i in 0..<4 {
-        let val = limbs[3 - i]
-        for j in 0..<8 { output[i * 8 + j] = UInt8((val >> (56 - j * 8)) & 0xFF) }
-    }
-    return output
-}
-
-/// Compute (a - b) mod n over the secp256k1 curve order
+/// Compute `(a - b) mod n` over the secp256k1 curve order in constant time via `libsecp256k1`.
+/// Both operands must be 32-byte big-endian scalars `< n`.
 func subtractPrivateKeys(_ a: Data, _ b: Data) throws -> Data {
-    // (n - b + a) mod n
-    let aLimbs = parseScalar(a)
-    let bLimbs = parseScalar(b)
-
-    // Compute n - b
-    var nMinusB: [UInt64] = [0, 0, 0, 0]
-    var borrow: UInt64 = 0
-    for i in 0..<4 {
-        let (d1, b1) = secp256k1N[i].subtractingReportingOverflow(bLimbs[i])
-        let (d2, b2) = d1.subtractingReportingOverflow(borrow)
-        nMinusB[i] = d2
-        borrow = (b1 ? 1 : 0) + (b2 ? 1 : 0)
+    guard isValidSecp256k1Scalar(a), isValidSecp256k1Scalar(b) else {
+        throw SparkError.keyDerivationFailed
     }
-
-    // Add a + (n - b)
-    var result: [UInt64] = [0, 0, 0, 0]
-    var carry: UInt64 = 0
-    for i in 0..<4 {
-        let (s1, c1) = aLimbs[i].addingReportingOverflow(nMinusB[i])
-        let (s2, c2) = s1.addingReportingOverflow(carry)
-        result[i] = s2
-        carry = (c1 ? 1 : 0) + (c2 ? 1 : 0)
+    if a == b {
+        return zeroScalar
     }
-
-    // Reduce mod n if needed
-    var needsReduce = carry > 0
-    if !needsReduce {
-        for i in (0..<4).reversed() {
-            if result[i] > secp256k1N[i] { needsReduce = true; break }
-            if result[i] < secp256k1N[i] { break }
+    if b == zeroScalar {
+        return a
+    }
+    do {
+        let negB = try secp256k1.Signing.PrivateKey(dataRepresentation: b).multiply(secp256k1NMinusOne)
+        if a == zeroScalar {
+            return negB.dataRepresentation
         }
+        return try negB.add(Array(a)).dataRepresentation
+    } catch {
+        throw SparkError.keyDerivationFailed
     }
+}
 
-    if needsReduce {
-        borrow = 0
-        for i in 0..<4 {
-            let (d1, b1) = result[i].subtractingReportingOverflow(secp256k1N[i])
-            let (d2, b2) = d1.subtractingReportingOverflow(borrow)
-            result[i] = d2
-            borrow = (b1 ? 1 : 0) + (b2 ? 1 : 0)
-        }
+/// Parse an ISO-8601 timestamp with or without fractional seconds.
+func parseISO8601Date(_ string: String) -> Date? {
+    let withFractional = ISO8601DateFormatter()
+    withFractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    if let date = withFractional.date(from: string) {
+        return date
     }
-
-    return serializeScalar(result)
+    let withoutFractional = ISO8601DateFormatter()
+    withoutFractional.formatOptions = [.withInternetDateTime]
+    return withoutFractional.date(from: string)
 }
 
 func decodeBase64URL(_ string: String) -> Data? {
-    var s = string
+    var base64 = string
         .replacingOccurrences(of: "-", with: "+")
         .replacingOccurrences(of: "_", with: "/")
-    switch s.count % 4 {
-    case 2: s += "=="
-    case 3: s += "="
+    switch base64.count % 4 {
+    case 2: base64 += "=="
+    case 3: base64 += "="
     default: break
     }
-    return Data(base64Encoded: s)
+    return Data(base64Encoded: base64)
 }

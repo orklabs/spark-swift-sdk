@@ -15,6 +15,23 @@ extension SparkWallet {
     /// - `tokenBalances`: best effort — empty when the wallet's tokens cannot be read, since anyone
     ///   can send a wallet tokens; `getTokenBalances()` throws the error instead.
     public func getBalance() async throws -> WalletBalance {
+        let (satsBalance, leaves) = try await fetchSatsBalanceAndLeaves()
+
+        // Best effort: tokens anyone can send must not cost the wallet its sats balance.
+        // `getTokenBalances()` reports what went wrong. A cancelled call still throws rather than
+        // report no tokens.
+        let tokenBalances = (try? await getTokenBalances()) ?? []
+        try Task.checkCancellation()
+
+        return WalletBalance(satsBalance: satsBalance, tokenBalances: tokenBalances, leaves: leaves)
+    }
+
+    /// The sats balance alone, without querying token balances.
+    func getSatsBalance() async throws -> SatsBalance {
+        try await fetchSatsBalanceAndLeaves().satsBalance
+    }
+
+    private func fetchSatsBalanceAndLeaves() async throws -> (satsBalance: SatsBalance, leaves: [SparkLeaf]) {
         async let nodes = queryWalletLeafNodes()
         async let inFlight = queryInFlightTransfers()
         async let pending = queryAllPendingTransfers()
@@ -34,14 +51,7 @@ extension SparkWallet {
             incoming: incomingSats,
             frozen: summary.frozen
         )
-
-        // Best effort: tokens anyone can send must not cost the wallet its sats balance.
-        // `getTokenBalances()` reports what went wrong. A cancelled call still throws rather than
-        // report no tokens.
-        let tokenBalances = (try? await getTokenBalances()) ?? []
-        try Task.checkCancellation()
-
-        return WalletBalance(satsBalance: satsBalance, tokenBalances: tokenBalances, leaves: summary.leaves)
+        return (satsBalance, summary.leaves)
     }
 
     struct NodeSummary {

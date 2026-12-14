@@ -223,7 +223,7 @@ struct SspSingleDeliveryTests {
         let endpoint = StubSsp.endpoint(host: host, replies: [reply, .empty])
         let dropped = Tally()
         let client = SspGraphQLClient(
-            session: endpoint.session, sspURL: endpoint.url, getToken: { "token" }, invalidateToken: { dropped.add() }
+            session: endpoint.session, sspURL: endpoint.url, getToken: { "token" }, invalidateToken: { _ in dropped.add() }
         )
         var failure: (any Swift.Error)?
         do {

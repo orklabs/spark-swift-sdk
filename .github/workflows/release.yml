@@ -32,6 +32,10 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME#v}"
           echo "Releasing version $TAG"
+          if ! grep -q "^## \[$TAG\]" CHANGELOG.md; then
+            echo "ERROR: CHANGELOG.md has no section for version $TAG"
+            exit 1
+          fi
 
       - name: Build (release)
         run: swift build -c release
@@ -44,7 +48,7 @@ jobs:
         id: hash
         run: |
           if [ -d Frameworks/spark_frostFFI.xcframework ]; then
-            HASH=$(find Frameworks/spark_frostFFI.xcframework -type f -exec shasum -a 256 {} \; | shasum -a 256 | awk '{print $1}')
+            HASH=$(find Frameworks/spark_frostFFI.xcframework -type f | LC_ALL=C sort | xargs shasum -a 256 | shasum -a 256 | awk '{print $1}')
             echo "xcframework_sha256=$HASH" >> "$GITHUB_OUTPUT"
             echo "xcframework SHA-256: $HASH"
           fi

@@ -41,10 +41,11 @@ struct EventStreamTests {
         return message
     }
 
-    static func depositMessage(status: String) -> Spark_SubscribeToEventsResponse {
+    static func depositMessage(status: String, network: Spark_Network = network) -> Spark_SubscribeToEventsResponse {
         var event = Spark_DepositEvent()
         event.deposit.treeID = "tree"
         event.deposit.status = status
+        event.deposit.network = network
         var message = Spark_SubscribeToEventsResponse()
         message.deposit = event
         return message
@@ -77,6 +78,7 @@ struct EventStreamTests {
     func otherNetwork() {
         for network in [Spark_Network.regtest, .unspecified, .testnet] {
             #expect(Self.map(Self.transferMessage(receiver: true, type: .transfer, network: network)) == nil)
+            #expect(Self.map(Self.depositMessage(status: "AVAILABLE", network: network)) == nil)
         }
         // The wallet's own sends cannot be forged by someone else; they report their network.
         let regtestSend = Self.transferMessage(receiver: false, type: .transfer, from: Self.wallet, to: Self.other, network: .regtest)

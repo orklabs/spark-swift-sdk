@@ -53,6 +53,8 @@ public struct SparkConfig: Sendable {
     public let network: SparkNetwork
     public let signingOperators: [SigningOperatorConfig]
     public let sspURL: String
+    /// The Esplora API the wallet reads transactions from and broadcasts to.
+    public let explorerBaseURL: String
     /// The SSP's identity key, when it is not the default SSP's (see `sspIdentityPublicKey`).
     private let sspIdentityPublicKeyHex: String?
     /// FROST signing threshold the operators enforce. Defaults to the reference SDK's value for
@@ -79,12 +81,15 @@ public struct SparkConfig: Sendable {
         signingThreshold: UInt32? = nil,
         expectedWithdrawBondSats: UInt64 = 10_000,
         expectedWithdrawRelativeBlockLocktime: UInt64 = 1_000,
-        tokenTransactionVersion: TokenTransactionVersion = .v3
+        tokenTransactionVersion: TokenTransactionVersion = .v3,
+        explorerBaseURL: String? = nil
     ) {
         self.network = network
         let operators = signingOperators ?? Self.defaultOperators(for: network)
         self.signingOperators = operators
         self.sspURL = sspURL ?? Self.defaultSspURL
+        let rawExplorer = explorerBaseURL ?? Self.defaultExplorerBaseURL(for: network)
+        self.explorerBaseURL = rawExplorer.hasSuffix("/") ? String(rawExplorer.dropLast()) : rawExplorer
         self.sspIdentityPublicKeyHex = sspIdentityPublicKeyHex
         self.signingThreshold = signingThreshold ?? Self.defaultThreshold(operatorCount: operators.count)
         self.expectedWithdrawBondSats = expectedWithdrawBondSats
@@ -92,7 +97,15 @@ public struct SparkConfig: Sendable {
         self.tokenTransactionVersion = tokenTransactionVersion
     }
 
+    static func defaultExplorerBaseURL(for network: SparkNetwork) -> String {
+        switch network {
+        case .mainnet: return "https://mempool.space/api"
+        case .regtest: return "http://localhost:3000"
+        }
+    }
+
     /// The threshold the Spark deployments use for a given operator count (2 of 3, 3 of 5).
+    /// Never defaults below 2 so a misconfigured single-operator list cannot silently drop to 1-of-1.
     static func defaultThreshold(operatorCount: Int) -> UInt32 {
         max(2, (UInt32(max(operatorCount, 0)) + 2) / 2)
     }
@@ -127,14 +140,6 @@ public struct SparkConfig: Sendable {
         network.name
     }
 
-    /// The Esplora API the wallet reads transactions from and broadcasts to.
-    var explorerBaseURL: String {
-        switch network {
-        case .mainnet: return "https://mempool.space/api"
-        case .regtest: return "http://localhost:3000"
-        }
-    }
-
     var networkProto: Spark_Network {
         switch network {
         case .mainnet: return .mainnet
@@ -150,7 +155,7 @@ public struct SparkConfig: Sendable {
     }
 
     public var coordinatorAddress: String {
-        signingOperators[0].address
+        signingOperators.first?.address ?? ""
     }
 
     /// The SSP's identity key: the one configured, else the default SSP's for the network. Empty

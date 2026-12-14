@@ -1,4 +1,5 @@
 import Foundation
+internal import SparkFrostBindings
 
 /// Bitcoin Core's dust threshold for the P2TR outputs the direct transaction chain pays to:
 /// 3000 sat/kvB over a 110 vB spend. `IsDust` is a strict `<`, so an output of exactly 330 relays.

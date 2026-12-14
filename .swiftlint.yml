@@ -6,7 +6,7 @@ excluded:
   - .build
   - .swiftpm
   - Sources/SparkSDK/Proto       # Generated protobuf code
-  - Sources/SparkSDK/Frost       # Generated UniFFI bindings
+  - Sources/SparkFrostBindings/spark_frost.swift  # Generated UniFFI bindings
   - Sources/SparkSDK/GraphQL     # GraphQL string constants
   - Frameworks
 

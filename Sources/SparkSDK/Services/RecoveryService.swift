@@ -83,16 +83,21 @@ extension SparkWallet {
         var attempts = 0
         while !missing.isEmpty, attempts < 10 {
             attempts += 1
-            var repairRequest = Spark_QueryNodesRequest()
-            repairRequest.nodeIds = Spark_TreeNodeIds.with { $0.nodeIds = missing.sorted() }
-            repairRequest.includeParents = true
-
-            let repairResponse = try await client.query_nodes(
-                request: try await makeAuthenticatedRequest(message: repairRequest),
-                options: Self.recoveryCallOptions
-            )
             let countBefore = all.count
-            for (id, node) in repairResponse.nodes { all[id] = node }
+            let sortedMissing = missing.sorted()
+            for start in stride(from: 0, to: sortedMissing.count, by: 100) {
+                var repairRequest = Spark_QueryNodesRequest()
+                repairRequest.nodeIds = Spark_TreeNodeIds.with {
+                    $0.nodeIds = Array(sortedMissing[start..<min(start + 100, sortedMissing.count)])
+                }
+                repairRequest.includeParents = true
+
+                let repairResponse = try await client.query_nodes(
+                    request: try await makeAuthenticatedRequest(message: repairRequest),
+                    options: Self.recoveryCallOptions
+                )
+                for (id, node) in repairResponse.nodes { all[id] = node }
+            }
             guard all.count > countBefore else { break }
             missing = Self.missingParentIds(in: all)
         }
@@ -171,7 +176,10 @@ extension SparkWallet {
 
         var nodes: [SparkRecoveryNode] = []
         for id in neededIds.sorted() {
-            nodes.append(SparkRecoveryNode(id: id, treeNodeHex: try all[id]!.serializedData().hexString))
+            guard let node = all[id] else {
+                throw SparkError.invalidResponse("Recovery snapshot incomplete: missing ancestor \(id)")
+            }
+            nodes.append(SparkRecoveryNode(id: id, treeNodeHex: try node.serializedData().hexString))
         }
 
         // Deterministic ordering so identical wallet state yields identical bytes.

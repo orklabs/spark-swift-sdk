@@ -8,7 +8,7 @@ struct DerivedKey: Sendable {
     let publicKeyData: Data
 }
 
-final class KeyDerivation: @unchecked Sendable {
+final class KeyDerivation: Sendable {
     static let sparkPurpose: UInt32 = 8797555
     private static let hardenedOffset: UInt32 = 0x80000000
 
@@ -44,13 +44,27 @@ final class KeyDerivation: @unchecked Sendable {
         guard (16...64).contains(seed.count) else {
             throw SparkError.invalidArgument("a BIP-32 seed is 16 to 64 bytes, got \(seed.count)")
         }
-        let master = try Self.hmacSHA512(key: Data("Bitcoin seed".utf8), data: seed)
+        var master = try Self.hmacSHA512(key: Data("Bitcoin seed".utf8), data: seed)
+        defer { master.resetBytes(in: 0..<master.count) }
 
-        let masterKey = Data(master[master.startIndex..<master.startIndex + 32])
-        let masterChainCode = Data(master[master.startIndex + 32..<master.startIndex + 64])
+        var masterKey = Data(master[master.startIndex..<master.startIndex + 32])
+        var masterChainCode = Data(master[master.startIndex + 32..<master.startIndex + 64])
+        defer {
+            masterKey.resetBytes(in: 0..<masterKey.count)
+            masterChainCode.resetBytes(in: 0..<masterChainCode.count)
+        }
+
+        // BIP-32: master secret key must be in [1, n - 1].
+        guard (try? secp256k1.Signing.PrivateKey(dataRepresentation: masterKey)) != nil else {
+            throw SparkError.keyDerivationFailed
+        }
 
         // m/8797555'
-        let purposeKey = try Self.deriveHardened(key: masterKey, chainCode: masterChainCode, index: Self.sparkPurpose)
+        var purposeKey = try Self.deriveHardened(key: masterKey, chainCode: masterChainCode, index: Self.sparkPurpose)
+        defer {
+            purposeKey.key.resetBytes(in: 0..<purposeKey.key.count)
+            purposeKey.chainCode.resetBytes(in: 0..<purposeKey.chainCode.count)
+        }
         // m/8797555'/{account}'
         let accountKey = try Self.deriveHardened(key: purposeKey.key, chainCode: purposeKey.chainCode, index: UInt32(account))
 
@@ -65,6 +79,10 @@ final class KeyDerivation: @unchecked Sendable {
 
     /// Initialize from pre-derived account key material (skips mnemonic → seed derivation).
     init(accountKey: Data, accountChainCode: Data) throws {
+        guard accountKey.count == 32, accountChainCode.count == 32,
+              (try? secp256k1.Signing.PrivateKey(dataRepresentation: accountKey)) != nil else {
+            throw SparkError.keyDerivationFailed
+        }
         self.accountKeyData = accountKey
         self.accountChainCodeData = accountChainCode
 
@@ -137,8 +155,8 @@ final class KeyDerivation: @unchecked Sendable {
     // MARK: - BIP32
 
     private struct ExtendedKey {
-        let key: Data
-        let chainCode: Data
+        var key: Data
+        var chainCode: Data
     }
 
     private static func deriveHardened(key: Data, chainCode: Data, index: UInt32) throws -> ExtendedKey {
@@ -146,85 +164,31 @@ final class KeyDerivation: @unchecked Sendable {
         data.append(key)
         let hardenedIndex = index | hardenedOffset
         withUnsafeBytes(of: hardenedIndex.bigEndian) { data.append(contentsOf: $0) }
+        defer { data.resetBytes(in: 0..<data.count) }
 
-        let derived = try hmacSHA512(key: chainCode, data: data)
-        let il = Data(derived[derived.startIndex..<derived.startIndex + 32])
+        var derived = try hmacSHA512(key: chainCode, data: data)
+        defer { derived.resetBytes(in: 0..<derived.count) }
+        var il = Data(derived[derived.startIndex..<derived.startIndex + 32])
+        defer { il.resetBytes(in: 0..<il.count) }
         let ir = Data(derived[derived.startIndex + 32..<derived.startIndex + 64])
 
-        // BIP32: childKey = (IL + parentKey) mod n
+        // BIP32: childKey = (IL + parentKey) mod n; rejects IL >= n or childKey == 0.
         let childKey = try addPrivateKeys(il, key)
         return ExtendedKey(key: childKey, chainCode: ir)
     }
 
-    private static func addPrivateKeys(_ a: Data, _ b: Data) throws -> Data {
-        // secp256k1 curve order
-        let n: [UInt64] = [
-            0xBFD25E8CD0364141,
-            0xBAAEDCE6AF48A03B,
-            0xFFFFFFFFFFFFFFFE,
-            0xFFFFFFFFFFFFFFFF,
-        ]
-
-        func bytesToU64BE(_ data: Data, offset: Int) -> UInt64 {
-            var val: UInt64 = 0
-            for i in 0..<8 {
-                val = (val << 8) | UInt64(data[data.startIndex + offset + i])
-            }
-            return val
-        }
-
-        // Parse a and b as 256-bit big-endian numbers, add mod n
-        var aLimbs: [UInt64] = [0, 0, 0, 0]
-        var bLimbs: [UInt64] = [0, 0, 0, 0]
-        for i in 0..<4 {
-            aLimbs[3 - i] = bytesToU64BE(a, offset: i * 8)
-            bLimbs[3 - i] = bytesToU64BE(b, offset: i * 8)
-        }
-
-        // Add with carry
-        var result: [UInt64] = [0, 0, 0, 0]
-        var carry: UInt64 = 0
-        for i in 0..<4 {
-            let (s1, c1) = aLimbs[i].addingReportingOverflow(bLimbs[i])
-            let (s2, c2) = s1.addingReportingOverflow(carry)
-            result[i] = s2
-            carry = (c1 ? 1 : 0) + (c2 ? 1 : 0)
-        }
-
-        // Reduce mod n: if result >= n, subtract n
-        var needsReduce = carry > 0
-        if !needsReduce {
-            for i in (0..<4).reversed() {
-                if result[i] > n[i] { needsReduce = true; break }
-                if result[i] < n[i] { break }
-            }
-        }
-
-        if needsReduce {
-            var borrow: UInt64 = 0
-            for i in 0..<4 {
-                let (d1, b1) = result[i].subtractingReportingOverflow(n[i])
-                let (d2, b2) = d1.subtractingReportingOverflow(borrow)
-                result[i] = d2
-                borrow = (b1 ? 1 : 0) + (b2 ? 1 : 0)
-            }
-        }
-
-        // Check result is not zero (invalid key per BIP32)
-        let isZero = result.allSatisfy { $0 == 0 }
-        if isZero {
+    /// BIP-32 scalar addition `(tweak + parentKey) mod n` in constant time via `libsecp256k1`.
+    /// Rejects non-32-byte inputs, `tweak >= n`, invalid `parentKey`, or zero result.
+    static func addPrivateKeys(_ tweak: Data, _ parentKey: Data) throws -> Data {
+        guard tweak.count == 32, parentKey.count == 32 else {
             throw SparkError.keyDerivationFailed
         }
-
-        // Serialize back to 32-byte big-endian
-        var output = Data(count: 32)
-        for i in 0..<4 {
-            let val = result[3 - i]
-            for j in 0..<8 {
-                output[i * 8 + j] = UInt8((val >> (56 - j * 8)) & 0xFF)
-            }
+        do {
+            let parent = try secp256k1.Signing.PrivateKey(dataRepresentation: parentKey)
+            return try parent.add(Array(tweak)).dataRepresentation
+        } catch {
+            throw SparkError.keyDerivationFailed
         }
-        return output
     }
 
     private static func hmacSHA512(key: Data, data: Data) throws -> Data {

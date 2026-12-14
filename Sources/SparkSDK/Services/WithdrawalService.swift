@@ -1,6 +1,7 @@
 import Foundation
 import CryptoKit
 import GRPCCore
+internal import SparkFrostBindings
 import SwiftProtobuf
 
 // Constants defined in KeyTweakHelper.swift
@@ -66,22 +67,24 @@ extension SparkWallet {
         // Fail fast on a malformed or wrong-network destination, before any leaf is moved.
         _ = try BitcoinAddress.scriptPubKey(for: onChainAddress, network: config.network)
 
-        // Select leaves that sum to exactly the requested amount (swapping via the SSP if
-        // needed): the SSP exits the full value of the leaves it is given.
-        let selectedLeaves = try await selectLeavesWithSwap(amountSats: amountSats)
-        let selectedTotal = selectedLeaves.reduce(0 as Int64) { $0 + $1.valueSats }
-        guard selectedTotal == amountSats else {
-            throw SparkError.invalidResponse("Selected leaves sum to \(selectedTotal) sats, expected exactly \(amountSats)")
-        }
+        return try await spendLock.run {
+            // Select leaves that sum to exactly the requested amount (swapping via the SSP if
+            // needed): the SSP exits the full value of the leaves it is given.
+            let selectedLeaves = try await self.selectLeavesWithSwap(amountSats: amountSats)
+            let selectedTotal = selectedLeaves.reduce(0 as Int64) { $0 + $1.valueSats }
+            guard selectedTotal == amountSats else {
+                throw SparkError.invalidResponse("Selected leaves sum to \(selectedTotal) sats, expected exactly \(amountSats)")
+            }
 
-        // Bound the fee before asking the SSP to build the exit.
-        let quote = try await getWithdrawalFeeEstimate(onChainAddress: onChainAddress, leafIds: selectedLeaves.map(\.id))
-        let feeCap = try CoopExitValidator.resolveFeeCap(
-            quotedFeeSats: quote.feeSats, maxFeeSats: maxFeeSats, amountSats: amountSats
-        )
-        return try await performCooperativeExit(
-            leaves: selectedLeaves, amountSats: amountSats, feeCap: feeCap, onChainAddress: onChainAddress
-        ).txid
+            // Bound the fee before asking the SSP to build the exit.
+            let quote = try await self.getWithdrawalFeeEstimate(onChainAddress: onChainAddress, leafIds: selectedLeaves.map(\.id))
+            let feeCap = try CoopExitValidator.resolveFeeCap(
+                quotedFeeSats: quote.feeSats, maxFeeSats: maxFeeSats, amountSats: amountSats
+            )
+            return try await self.performCooperativeExit(
+                leaves: selectedLeaves, amountSats: amountSats, feeCap: feeCap, onChainAddress: onChainAddress
+            ).txid
+        }
     }
 
     /// Everything `withdrawAll` would do, without doing it: claims pending inbound transfers,
@@ -116,25 +119,27 @@ extension SparkWallet {
     /// - Throws: `SparkError.insufficientBalance` when nothing is spendable,
     ///   `SparkError.feeExceedsLimit` when the fee would consume the whole balance or exceed the cap.
     public func withdrawAll(onChainAddress: String, maxFeeSats: Int64? = nil) async throws -> WithdrawAllResult {
-        let plan = try await drainPlan(onChainAddress: onChainAddress)
-        guard plan.spendableSats > 0 else {
-            throw SparkError.insufficientBalance(need: 1, have: 0)
+        try await spendLock.run {
+            let plan = try await self.drainPlan(onChainAddress: onChainAddress)
+            guard plan.spendableSats > 0 else {
+                throw SparkError.insufficientBalance(need: 1, have: 0)
+            }
+            let feeCap = try CoopExitValidator.resolveFeeCap(
+                quotedFeeSats: plan.quotedFeeSats, maxFeeSats: maxFeeSats, amountSats: plan.spendableSats
+            )
+            let exit = try await self.performCooperativeExit(
+                leaves: plan.leaves, amountSats: plan.spendableSats, feeCap: feeCap, onChainAddress: onChainAddress
+            )
+            return WithdrawAllResult(
+                txid: exit.txid,
+                sentSats: plan.spendableSats,
+                payoutSats: exit.payoutSats,
+                frozenSats: plan.balance.frozen,
+                unrenewedSats: plan.unrenewedSats,
+                lockedSats: plan.balance.locked,
+                unclaimedSats: plan.balance.incoming
+            )
         }
-        let feeCap = try CoopExitValidator.resolveFeeCap(
-            quotedFeeSats: plan.quotedFeeSats, maxFeeSats: maxFeeSats, amountSats: plan.spendableSats
-        )
-        let exit = try await performCooperativeExit(
-            leaves: plan.leaves, amountSats: plan.spendableSats, feeCap: feeCap, onChainAddress: onChainAddress
-        )
-        return WithdrawAllResult(
-            txid: exit.txid,
-            sentSats: plan.spendableSats,
-            payoutSats: exit.payoutSats,
-            frozenSats: plan.balance.frozen,
-            unrenewedSats: plan.unrenewedSats,
-            lockedSats: plan.balance.locked,
-            unclaimedSats: plan.balance.incoming
-        )
     }
 
     private struct DrainPlan {
@@ -152,8 +157,9 @@ extension SparkWallet {
     private func drainPlan(onChainAddress: String) async throws -> DrainPlan {
         _ = try BitcoinAddress.scriptPubKey(for: onChainAddress, network: config.network)
         _ = try? await claimAllPendingTransfers()
+        try Task.checkCancellation()
         let leaves = try await getSpendableLeaves()
-        let balance = try await getBalance().satsBalance
+        let balance = try await getSatsBalance()
         let spendable = leaves.reduce(0 as Int64) { $0 + $1.valueSats }
         var quotedFee: Int64 = 0
         if spendable > 0 {
@@ -300,7 +306,7 @@ extension SparkWallet {
         transferRequest.transferID = transferID
         transferRequest.ownerIdentityPublicKey = signer.identityPublicKey
         transferRequest.receiverIdentityPublicKey = receiverPubKey
-        transferRequest.expiryTime = Google_Protobuf_Timestamp(date: Date().addingTimeInterval(7 * 24 * 60 * 60 + 300))
+        transferRequest.expiryTime = Google_Protobuf_Timestamp(date: serverClock.now().addingTimeInterval(7 * 24 * 60 * 60 + 300))
         transferRequest.transferPackage = transferPackage
 
         var exitReq = Spark_CooperativeExitRequest()

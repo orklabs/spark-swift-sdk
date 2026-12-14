@@ -29,19 +29,26 @@ extension SparkWallet {
         return transfers.compactMap { Self.parseTransferWithUserRequest($0) }
     }
 
+    private static func parseCurrencyAmountSats(_ json: [String: Any]?) -> Int64? {
+        guard let json,
+              let value = json["currency_amount_original_value"] as? Int64, value >= 0,
+              let unit = json["currency_amount_original_unit"] as? String else {
+            return nil
+        }
+        switch unit {
+        case "SATOSHI":
+            return value
+        case "MILLISATOSHI":
+            return value / 1000 + (value % 1000 == 0 ? 0 : 1)
+        default:
+            return nil
+        }
+    }
+
     private static func parseTransferWithUserRequest(_ json: [String: Any]) -> TransferWithUserRequest? {
         guard let sparkId = json["transfer_spark_id"] as? String else { return nil }
 
-        var totalAmountSats: Int64? = nil
-        if let amountObj = json["transfer_total_amount"] as? [String: Any],
-           let value = amountObj["currency_amount_original_value"] as? Int64 {
-            let unit = amountObj["currency_amount_original_unit"] as? String ?? ""
-            if unit == "MILLISATOSHI" {
-                totalAmountSats = (value + 999) / 1000
-            } else {
-                totalAmountSats = value
-            }
-        }
+        let totalAmountSats = parseCurrencyAmountSats(json["transfer_total_amount"] as? [String: Any])
 
         var userRequest: UserRequest? = nil
         if let reqJson = json["transfer_user_request"] as? [String: Any],
@@ -68,11 +75,7 @@ extension SparkWallet {
                 encodedInvoice = invoiceObj["invoice_encoded_invoice"] as? String
                 paymentHash = invoiceObj["invoice_payment_hash"] as? String
                 memo = invoiceObj["invoice_memo"] as? String
-                if let amountObj = invoiceObj["invoice_amount"] as? [String: Any],
-                   let value = amountObj["currency_amount_original_value"] as? Int64 {
-                    let unit = amountObj["currency_amount_original_unit"] as? String ?? ""
-                    amountSats = unit == "MILLISATOSHI" ? (value + 999) / 1000 : value
-                }
+                amountSats = parseCurrencyAmountSats(invoiceObj["invoice_amount"] as? [String: Any])
             }
 
             return .lightningReceive(LightningReceiveInfo(
@@ -86,12 +89,7 @@ extension SparkWallet {
             ))
 
         case "LightningSendRequest":
-            var feeSats: Int64? = nil
-            if let feeObj = json["lightning_send_request_fee"] as? [String: Any],
-               let value = feeObj["currency_amount_original_value"] as? Int64 {
-                let unit = feeObj["currency_amount_original_unit"] as? String ?? ""
-                feeSats = unit == "MILLISATOSHI" ? (value + 999) / 1000 : value
-            }
+            let feeSats = parseCurrencyAmountSats(json["lightning_send_request_fee"] as? [String: Any])
 
             return .lightningSend(LightningSendInfo(
                 id: json["lightning_send_request_id"] as? String ?? "",

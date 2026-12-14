@@ -1,5 +1,6 @@
 // swiftlint:disable line_length — specification test vectors are long single tokens
 import Foundation
+import SparkFrostBindings
 import Testing
 import CryptoKit
 import secp256k1

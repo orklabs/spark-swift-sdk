@@ -37,33 +37,3 @@ extension DerivedKey: CustomReflectable {
         Mirror(self, children: ["publicKey": publicKeyData.hexString], displayStyle: .struct)
     }
 }
-
-extension KeyPackage: CustomReflectable {
-    public var customMirror: Mirror {
-        Mirror(self, children: ["publicKey": publicKey.hexString, "verifyingKey": verifyingKey.hexString], displayStyle: .struct)
-    }
-}
-
-extension SigningNonce: CustomReflectable {
-    public var customMirror: Mirror {
-        Mirror(self, children: [:], displayStyle: .struct)
-    }
-}
-
-extension AdaptorSignatureResult: CustomReflectable {
-    public var customMirror: Mirror {
-        Mirror(self, children: [:], displayStyle: .struct)
-    }
-}
-
-extension SecretShareResult: CustomReflectable {
-    public var customMirror: Mirror {
-        Mirror(self, children: ["threshold": threshold, "index": index], displayStyle: .struct)
-    }
-}
-
-extension VerifiableSecretShareResult: CustomReflectable {
-    public var customMirror: Mirror {
-        Mirror(self, children: ["threshold": threshold, "index": index], displayStyle: .struct)
-    }
-}

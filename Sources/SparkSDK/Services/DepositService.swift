@@ -1,6 +1,7 @@
 import Foundation
 import CryptoKit
 import GRPCCore
+internal import SparkFrostBindings
 import SwiftProtobuf
 
 private let initialRootNodeSequence: UInt32 = 0
@@ -271,12 +272,35 @@ extension SparkWallet {
             request: ClientRequest(message: request, metadata: metadata)
         )
 
-        return response.depositAddresses.map { deposit in
-            UnusedDepositAddress(
+        return try response.depositAddresses.map { deposit in
+            let verifyingKey = Data(deposit.verifyingPublicKey)
+            if !verifyingKey.isEmpty {
+                guard (try? Self.leafNodeAddress(verifyingKey: verifyingKey, network: config.network)) == deposit.depositAddress else {
+                    throw SparkError.untrustedResponse(
+                        "unused deposit address \(deposit.depositAddress) does not pay the reported verifying key"
+                    )
+                }
+            }
+            if deposit.hasProofOfPossession,
+               !deposit.proofOfPossession.proofOfPossessionSignature.isEmpty,
+               !deposit.proofOfPossession.addressSignatures.isEmpty {
+                var address = Spark_Address()
+                address.address = deposit.depositAddress
+                address.verifyingKey = verifyingKey
+                address.depositAddressProof = deposit.proofOfPossession
+                try DepositAddressVerifier.verify(
+                    address,
+                    userSigningPublicKey: Data(deposit.userSigningPublicKey),
+                    identityPublicKey: signer.identityPublicKey,
+                    isStatic: false,
+                    config: config
+                )
+            }
+            return UnusedDepositAddress(
                 address: deposit.depositAddress,
                 leafId: deposit.leafID,
                 userSigningPublicKey: Data(deposit.userSigningPublicKey),
-                verifyingPublicKey: Data(deposit.verifyingPublicKey)
+                verifyingPublicKey: verifyingKey
             )
         }
     }
@@ -322,10 +346,31 @@ extension SparkWallet {
             request: ClientRequest(message: request, metadata: metadata)
         )
 
-        return response.depositAddresses.map { deposit in
-            StaticDepositAddress(
+        let defaultStaticPubKey = try getPublicKeyBytes(privateKeyBytes: try signer.deriveStaticDepositKey(0), compressed: true)
+        return try response.depositAddresses.map { deposit in
+            let verifyingKey = Data(deposit.verifyingPublicKey)
+            guard (try? Self.leafNodeAddress(verifyingKey: verifyingKey, network: config.network)) == deposit.depositAddress else {
+                throw SparkError.untrustedResponse(
+                    "static deposit address \(deposit.depositAddress) does not pay the reported verifying key"
+                )
+            }
+            if deposit.hasProofOfPossession, !deposit.proofOfPossession.proofOfPossessionSignature.isEmpty {
+                var address = Spark_Address()
+                address.address = deposit.depositAddress
+                address.verifyingKey = verifyingKey
+                address.depositAddressProof = deposit.proofOfPossession
+                let userKey = deposit.userSigningPublicKey.isEmpty ? defaultStaticPubKey : Data(deposit.userSigningPublicKey)
+                try DepositAddressVerifier.verify(
+                    address,
+                    userSigningPublicKey: userKey,
+                    identityPublicKey: signer.identityPublicKey,
+                    isStatic: true,
+                    config: config
+                )
+            }
+            return StaticDepositAddress(
                 address: deposit.depositAddress,
-                verifyingKey: Data(deposit.verifyingPublicKey)
+                verifyingKey: verifyingKey
             )
         }
     }
@@ -397,16 +442,13 @@ extension SparkWallet {
         destinationAddress: String,
         satsPerVbyte: UInt64
     ) async throws -> String {
-        guard satsPerVbyte <= 150 else {
-            throw SparkError.invalidResponse("satsPerVbyte must be <= 150")
+        guard (1...150).contains(satsPerVbyte) else {
+            throw SparkError.invalidArgument("satsPerVbyte must be between 1 and 150, got \(satsPerVbyte)")
         }
 
         // Estimated vbytes for 1-input 1-output P2TR tx
         let estimatedVbytes: UInt64 = 194
         let fee = satsPerVbyte * estimatedVbytes
-        guard fee >= 194 else {
-            throw SparkError.invalidResponse("Fee must be at least 194 sats")
-        }
 
         // The deposit output, from a transaction that hashes to the txid.
         let depositTx = try await fetchDepositTransaction(txid: depositTransactionId)
@@ -419,8 +461,10 @@ extension SparkWallet {
         let metadata = try await getAuthMetadata(for: config.coordinatorAddress)
         let totalAmount = depositOutput.value
         let creditAmountSats = Int64(reportedSats: totalAmount) - Int64(fee)
-        guard creditAmountSats > 0 else {
-            throw SparkError.invalidResponse("Fee too large, credit amount must be > 0")
+        guard creditAmountSats >= Int64(sparkDustLimitSats) else {
+            throw SparkError.invalidArgument(
+                "Fee of \(fee) sats leaves \(creditAmountSats) sats, below the \(sparkDustLimitSats)-sat dust limit"
+            )
         }
 
         // Build spend tx: 1 input (deposit utxo), 1 output (destination)
@@ -474,6 +518,11 @@ extension SparkWallet {
 
         let signingResult = refundResp.refundTxSigningResult
         let verifyingKey = Data(refundResp.depositAddress.verifyingPublicKey)
+        guard (try? WatchtowerRecovery.leafScript(verifyingKey: verifyingKey)) == depositOutput.scriptPubKey else {
+            throw SparkError.untrustedResponse(
+                "the coordinator's static deposit verifying key does not match the deposit output script"
+            )
+        }
 
         // Sign FROST and aggregate
         let realKeyPackage = KeyPackage(secretKey: staticKey, publicKey: staticPubKey, verifyingKey: verifyingKey)

@@ -1,5 +1,6 @@
 import Foundation
 import CryptoKit
+internal import SparkFrostBindings
 import secp256k1
 
 /// Checks a deposit address the coordinator generated before the wallet hands it to anyone, as

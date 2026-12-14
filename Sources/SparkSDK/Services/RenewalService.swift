@@ -1,5 +1,6 @@
 import Foundation
 import GRPCCore
+internal import SparkFrostBindings
 import SwiftProtobuf
 
 /// Fresh refund txs are minted with this timelock (matches JS INITIAL_TIMELOCK).
@@ -113,9 +114,12 @@ extension SparkWallet {
             return leaf.node.parentNodeID
         })
         var parents: [String: Spark_TreeNode] = [:]
-        if !parentIds.isEmpty {
+        let sortedParentIds = parentIds.sorted()
+        for start in stride(from: 0, to: sortedParentIds.count, by: 100) {
             var request = Spark_QueryNodesRequest()
-            request.nodeIds = Spark_TreeNodeIds.with { $0.nodeIds = parentIds.sorted() }
+            request.nodeIds = Spark_TreeNodeIds.with {
+                $0.nodeIds = Array(sortedParentIds[start..<min(start + 100, sortedParentIds.count)])
+            }
             let response = try await client.query_nodes(
                 request: try await makeAuthenticatedRequest(message: request)
             )
@@ -219,11 +223,11 @@ extension SparkWallet {
         let jobs = try await signRenewalJobs(specs, context: context)
 
         var renewJob = Spark_RenewRefundTimelockSigningJob()
-        renewJob.nodeTxSigningJob = jobs["node"]!
-        renewJob.refundTxSigningJob = jobs["cpfp"]!
-        renewJob.directNodeTxSigningJob = jobs["directNode"]!
+        renewJob.nodeTxSigningJob = try Self.requireRenewalJob("node", in: jobs, leafId: node.id)
+        renewJob.refundTxSigningJob = try Self.requireRenewalJob("cpfp", in: jobs, leafId: node.id)
+        renewJob.directNodeTxSigningJob = try Self.requireRenewalJob("directNode", in: jobs, leafId: node.id)
         if let direct = jobs["direct"] { renewJob.directRefundTxSigningJob = direct }
-        renewJob.directFromCpfpRefundTxSigningJob = jobs["directFromCpfp"]!
+        renewJob.directFromCpfpRefundTxSigningJob = try Self.requireRenewalJob("directFromCpfp", in: jobs, leafId: node.id)
 
         var request = Spark_RenewLeafRequest()
         request.leafID = node.id
@@ -257,13 +261,13 @@ extension SparkWallet {
         let jobs = try await signRenewalJobs(specs, context: context)
 
         var renewJob = Spark_RenewNodeTimelockSigningJob()
-        renewJob.splitNodeTxSigningJob = jobs["split"]!
-        renewJob.splitNodeDirectTxSigningJob = jobs["directSplit"]!
-        renewJob.nodeTxSigningJob = jobs["node"]!
-        renewJob.refundTxSigningJob = jobs["cpfp"]!
-        renewJob.directNodeTxSigningJob = jobs["directNode"]!
+        renewJob.splitNodeTxSigningJob = try Self.requireRenewalJob("split", in: jobs, leafId: node.id)
+        renewJob.splitNodeDirectTxSigningJob = try Self.requireRenewalJob("directSplit", in: jobs, leafId: node.id)
+        renewJob.nodeTxSigningJob = try Self.requireRenewalJob("node", in: jobs, leafId: node.id)
+        renewJob.refundTxSigningJob = try Self.requireRenewalJob("cpfp", in: jobs, leafId: node.id)
+        renewJob.directNodeTxSigningJob = try Self.requireRenewalJob("directNode", in: jobs, leafId: node.id)
         if let direct = jobs["direct"] { renewJob.directRefundTxSigningJob = direct }
-        renewJob.directFromCpfpRefundTxSigningJob = jobs["directFromCpfp"]!
+        renewJob.directFromCpfpRefundTxSigningJob = try Self.requireRenewalJob("directFromCpfp", in: jobs, leafId: node.id)
 
         var request = Spark_RenewLeafRequest()
         request.leafID = node.id
@@ -289,10 +293,10 @@ extension SparkWallet {
         let jobs = try await signRenewalJobs(specs, context: context)
 
         var renewJob = Spark_RenewNodeZeroTimelockSigningJob()
-        renewJob.nodeTxSigningJob = jobs["node"]!
-        renewJob.refundTxSigningJob = jobs["cpfp"]!
-        renewJob.directNodeTxSigningJob = jobs["directNode"]!
-        renewJob.directFromCpfpRefundTxSigningJob = jobs["directFromCpfp"]!
+        renewJob.nodeTxSigningJob = try Self.requireRenewalJob("node", in: jobs, leafId: node.id)
+        renewJob.refundTxSigningJob = try Self.requireRenewalJob("cpfp", in: jobs, leafId: node.id)
+        renewJob.directNodeTxSigningJob = try Self.requireRenewalJob("directNode", in: jobs, leafId: node.id)
+        renewJob.directFromCpfpRefundTxSigningJob = try Self.requireRenewalJob("directFromCpfp", in: jobs, leafId: node.id)
 
         var request = Spark_RenewLeafRequest()
         request.leafID = node.id
@@ -573,5 +577,16 @@ extension SparkWallet {
     /// exactly one.
     static func renewalIdempotencyKey(for node: Spark_TreeNode) throws -> String {
         try RawTransaction.parse(node.refundTx, context: "refund tx").txidHex
+    }
+
+    private static func requireRenewalJob(
+        _ slot: String,
+        in jobs: [String: Spark_UserSignedTxSigningJob],
+        leafId: String
+    ) throws -> Spark_UserSignedTxSigningJob {
+        guard let job = jobs[slot] else {
+            throw SparkError.invalidResponse("Renewal for leaf \(leafId) missing signing job '\(slot)'")
+        }
+        return job
     }
 }

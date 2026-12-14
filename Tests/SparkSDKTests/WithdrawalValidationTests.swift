@@ -26,11 +26,12 @@ struct WithdrawalValidationTests {
         )
     }
 
-    /// A connector transaction spending `parentTxid` with one output per leaf plus the SSP's.
-    private func connectorTransaction(spending parentTxid: Data, leafCount: Int) -> RawTransaction {
+    /// A connector transaction spending `parentTxid` (the SSP's output at vout 0) with one output
+    /// per leaf plus the SSP's.
+    private func connectorTransaction(spending parentTxid: Data, vout: UInt32 = 0, leafCount: Int) -> RawTransaction {
         RawTransaction(
             version: 2,
-            inputs: [RawTransaction.Input(previousTxid: parentTxid, previousIndex: 1)],
+            inputs: [RawTransaction.Input(previousTxid: parentTxid, previousIndex: vout)],
             outputs: (0..<(leafCount + 1)).map { _ in RawTransaction.Output(value: 330, scriptPubKey: sspScript) },
             locktime: 0,
             hasWitnessSerialization: false
@@ -122,9 +123,14 @@ struct WithdrawalValidationTests {
         #expect(throws: SparkError.self) {
             _ = try validate(exit: exit, connector: connectorTransaction(spending: exit.txid, leafCount: 3), leafCount: 2)
         }
-        // Reversed byte order in the connector's prevout is tolerated, like the operators do.
+        // A reversed prevout in the raw connector transaction is unspendable on-chain and refused.
         let reversed = connectorTransaction(spending: Data(exit.txid.reversed()), leafCount: 2)
-        _ = try validate(exit: exit, connector: reversed)
+        #expect(throws: SparkError.self) { _ = try validate(exit: exit, connector: reversed) }
+        // Out-of-range connector input index, or spending the user's own payout output, is refused.
+        let outOfRange = connectorTransaction(spending: exit.txid, vout: 5, leafCount: 2)
+        #expect(throws: SparkError.self) { _ = try validate(exit: exit, connector: outOfRange) }
+        let spendsPayout = connectorTransaction(spending: exit.txid, vout: 1, leafCount: 2)
+        #expect(throws: SparkError.self) { _ = try validate(exit: exit, connector: spendsPayout) }
     }
 
     @Test("Garbage transaction hex and bad addresses are refused without signing")

@@ -8,7 +8,16 @@ actor SspAuthenticator {
     }
 
     private var tokenCache: [String: CachedToken] = [:]
+    /// Concurrent SSP sign-ins share one in-flight challenge exchange instead of racing.
+    private var inFlight: [String: Task<CachedToken, any Swift.Error>] = [:]
     private static let refreshBuffer: TimeInterval = 60
+    private let clock: ServerClock
+    private let allowsPlaintext: Bool
+
+    init(clock: ServerClock = ServerClock(), allowsPlaintext: Bool = false) {
+        self.clock = clock
+        self.allowsPlaintext = allowsPlaintext
+    }
 
     func getToken(
         session: URLSession,
@@ -18,20 +27,31 @@ actor SspAuthenticator {
         let cacheKey = "ssp:\(signer.identityPublicKey.hexString)"
 
         if let cached = tokenCache[cacheKey],
-           cached.expiresAt > Date().addingTimeInterval(Self.refreshBuffer) {
+           cached.expiresAt > clock.now().addingTimeInterval(Self.refreshBuffer) {
             return cached.token
         }
+        if let pending = inFlight[cacheKey] {
+            return try await SparkAuthenticator.value(of: pending).token
+        }
 
-        let token = try await authenticate(session: session, sspURL: sspURL, signer: signer)
-        tokenCache[cacheKey] = token
-        return token.token
+        let authentication = Task {
+            defer { self.inFlight[cacheKey] = nil }
+            let token = try await self.authenticate(session: session, sspURL: sspURL, signer: signer)
+            self.tokenCache[cacheKey] = token
+            return token
+        }
+        inFlight[cacheKey] = authentication
+        return try await SparkAuthenticator.value(of: authentication).token
     }
 
-    /// Forget the cached session. `SspGraphQLClient` calls this when the SSP rejects the token
-    /// before its `valid_until` (rotation, restart): the next `getToken` authenticates afresh
-    /// instead of replaying the rejected one until the process restarts.
-    func invalidate() {
-        tokenCache.removeAll()
+    /// Forget the cached session if it is still `token`. `SspGraphQLClient` calls this when the
+    /// SSP rejects the token before its `valid_until` (rotation, restart): the next `getToken`
+    /// authenticates afresh without evicting a newer token a concurrent caller already obtained.
+    func invalidate(signer: SparkSignerProtocol, token: String) {
+        let cacheKey = "ssp:\(signer.identityPublicKey.hexString)"
+        if tokenCache[cacheKey]?.token == token {
+            tokenCache[cacheKey] = nil
+        }
     }
 
     private func authenticate(
@@ -47,7 +67,8 @@ actor SspAuthenticator {
             url: sspURL,
             token: nil,
             query: GraphQLMutations.getChallenge,
-            variables: ["public_key": identityPubKeyHex]
+            variables: ["public_key": identityPubKeyHex],
+            allowsPlaintext: allowsPlaintext
         )
 
         guard let getChallenge = challengeResult["get_challenge"] as? [String: Any],
@@ -73,7 +94,8 @@ actor SspAuthenticator {
                 "protected_challenge": protectedChallenge,
                 "signature": signatureBase64,
                 "identity_public_key": identityPubKeyHex,
-            ]
+            ],
+            allowsPlaintext: allowsPlaintext
         )
 
         guard let verifyChallenge = verifyResult["verify_challenge"] as? [String: Any],
@@ -82,10 +104,7 @@ actor SspAuthenticator {
             throw SparkError.authenticationFailed("Invalid verify response")
         }
 
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let expiresAt = formatter.date(from: validUntil) ?? Date().addingTimeInterval(3600)
-
+        let expiresAt = parseISO8601Date(validUntil) ?? clock.now().addingTimeInterval(3600)
         return CachedToken(token: sessionToken, expiresAt: expiresAt)
     }
 }

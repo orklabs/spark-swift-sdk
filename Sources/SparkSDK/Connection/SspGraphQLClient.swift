@@ -15,17 +15,20 @@ struct GraphQLResponse: @unchecked Sendable {
 final class SspGraphQLClient: Sendable {
     private let session: URLSession
     private let sspURL: String
+    private let allowsPlaintext: Bool
     private let getToken: @Sendable () async throws -> String
-    private let invalidateToken: @Sendable () async -> Void
+    private let invalidateToken: @Sendable (_ token: String) async -> Void
 
     init(
         session: URLSession,
         sspURL: String,
+        allowsPlaintext: Bool = false,
         getToken: @escaping @Sendable () async throws -> String,
-        invalidateToken: @escaping @Sendable () async -> Void = {}
+        invalidateToken: @escaping @Sendable (_ token: String) async -> Void = { _ in }
     ) {
         self.session = session
         self.sspURL = sspURL
+        self.allowsPlaintext = allowsPlaintext
         self.getToken = getToken
         self.invalidateToken = invalidateToken
     }
@@ -37,14 +40,16 @@ final class SspGraphQLClient: Sendable {
         variables: [String: any Sendable]? = nil,
         retry: SspRetry = .standard
     ) async throws -> [String: Any] {
+        let token = try await getToken()
         do {
-            return try await execute(query: query, variables: variables, retry: retry)
+            return try await execute(token: token, query: query, variables: variables, retry: retry)
         } catch let error as SparkError where Self.isAuthFailure(error) {
             // The SSP no longer honours the cached session (it stays "valid" by its own
             // `valid_until` for hours): drop it and retry ONCE with a fresh one, instead of
             // failing every SSP call — fee quotes, coop exits, invoices — until the process restarts.
-            await invalidateToken()
-            return try await execute(query: query, variables: variables, retry: retry)
+            await invalidateToken(token)
+            let freshToken = try await getToken()
+            return try await execute(token: freshToken, query: query, variables: variables, retry: retry)
         }
     }
 
@@ -58,27 +63,32 @@ final class SspGraphQLClient: Sendable {
         do {
             return try await executeGraphQL(
                 session: session, url: sspURL, token: token, query: query, variables: variables,
-                retry: .once, namingErrors: true
+                retry: .once, namingErrors: true, allowsPlaintext: allowsPlaintext
             ).data
         } catch let error as SparkError where Self.isAuthFailure(error) {
-            await invalidateToken()
+            await invalidateToken(token)
             throw error
         } catch let error as SspGraphQLError where Self.isAuthFailure(.graphqlError(error.messages)) {
             // A refused session says nothing of the mutation, whatever the SSP names it.
-            await invalidateToken()
+            await invalidateToken(token)
             throw SparkError.graphqlError(error.messages)
         }
     }
 
-    private func execute(query: String, variables: [String: any Sendable]?, retry: SspRetry) async throws -> [String: Any] {
-        let token = try await getToken()
-        return try await executeGraphQL(
+    private func execute(
+        token: String,
+        query: String,
+        variables: [String: any Sendable]?,
+        retry: SspRetry
+    ) async throws -> [String: Any] {
+        try await executeGraphQL(
             session: session,
             url: sspURL,
             token: token,
             query: query,
             variables: variables,
-            retry: retry
+            retry: retry,
+            allowsPlaintext: allowsPlaintext
         ).data
     }
 
@@ -108,7 +118,7 @@ struct SspRetry: Sendable {
     static let retryableStatusCodes: Set<Int> = [502, 503, 504]
     static let retryableErrors: Set<URLError.Code> = [
         .networkConnectionLost, .notConnectedToInternet, .cannotConnectToHost, .cannotFindHost,
-        .dnsLookupFailed, .resourceUnavailable, .badServerResponse, .secureConnectionFailed,
+        .dnsLookupFailed, .resourceUnavailable, .badServerResponse,
     ]
 
     func delay(afterAttempt attempt: Int) -> Duration {
@@ -149,6 +159,7 @@ struct SspGraphQLError: Swift.Error, CustomStringConvertible {
 
 /// - Parameter namingErrors: GraphQL errors throw `SspGraphQLError`, keeping the SSP's name for
 ///   them, instead of `SparkError.graphqlError`.
+/// - Parameter allowsPlaintext: Whether an `http://` SSP URL is permitted (never on mainnet).
 func executeGraphQL(
     session: URLSession,
     url: String,
@@ -156,10 +167,16 @@ func executeGraphQL(
     query: String,
     variables: [String: any Sendable]?,
     retry: SspRetry = .standard,
-    namingErrors: Bool = false
+    namingErrors: Bool = false,
+    allowsPlaintext: Bool = false
 ) async throws -> GraphQLResponse {
-    guard let requestURL = URL(string: url) else {
+    guard let requestURL = URL(string: url),
+          let scheme = requestURL.scheme?.lowercased(),
+          let host = requestURL.host, !host.isEmpty else {
         throw SparkError.graphqlError("Invalid URL: \(url)")
+    }
+    guard scheme == "https" || (scheme == "http" && allowsPlaintext) else {
+        throw SparkError.invalidArgument("SSP \(url) must be reached over https")
     }
 
     var request = URLRequest(url: requestURL)

@@ -1,4 +1,5 @@
 import Foundation
+internal import SparkFrostBindings
 import SwiftProtobuf
 
 enum FrostSigningHelper {

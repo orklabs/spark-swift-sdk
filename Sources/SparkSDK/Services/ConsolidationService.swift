@@ -30,10 +30,15 @@ extension SparkWallet {
     /// emergency path. Batched so a very fragmented wallet never swaps more
     /// than `maxLeavesPerRound` leaves in one request.
     public func consolidateLeaves(maxLeavesPerRound: Int = 100) async throws -> SparkLeafConsolidation {
+        guard maxLeavesPerRound > 1 else {
+            throw SparkError.invalidArgument("maxLeavesPerRound must be greater than 1, got \(maxLeavesPerRound)")
+        }
+
         // Un-freeze what we can first: renewal resets low refund timelocks so
         // those leaves can join the swap instead of being skipped. Best-effort —
         // a failed renewal just leaves that leaf in the skipped bucket.
         _ = try? await renewExhaustedLeaves()
+        try Task.checkCancellation()
 
         var current = try await getLeaves()
         let leavesBefore = current.count
@@ -41,34 +46,41 @@ extension SparkWallet {
 
         // Leaves at the timelock floor, and RETURNED leaves, cannot be swapped until renewed —
         // consolidate around them instead of failing the whole run.
-        func swappable(_ leaves: [SparkLeaf]) -> [SparkLeaf] {
+        @Sendable func swappable(_ leaves: [SparkLeaf]) -> [SparkLeaf] {
             leaves.filter(\.isSpendable)
         }
 
         var rounds = 0
         while rounds < 12 {
-            let movable = swappable(current)
-            let ideal = Self.binaryDecomposition(of: movable.reduce(0 as Int64) { $0 + $1.valueSats })
-            guard movable.count > ideal.count else { break }
+            try Task.checkCancellation()
+            let (didSwap, refreshed): (Bool, [SparkLeaf]) = try await spendLock.run {
+                let latest = try await self.getLeaves()
+                let movable = swappable(latest)
+                let ideal = Self.binaryDecomposition(of: movable.reduce(0 as Int64) { $0 + $1.valueSats })
+                guard movable.count > ideal.count else { return (false, latest) }
 
-            // Merge the smallest leaves first — they are the ones that make
-            // exits uneconomical and bundles huge.
-            let batch = Array(
-                movable.sorted { $0.valueSats < $1.valueSats }.prefix(maxLeavesPerRound)
-            )
-            let batchTotal = batch.reduce(0 as Int64) { $0 + $1.valueSats }
-            let targets = Self.binaryDecomposition(of: batchTotal)
-            guard batch.count > targets.count, batchTotal > 0 else { break }
+                // Merge the smallest leaves first — they are the ones that make
+                // exits uneconomical and bundles huge.
+                let batch = Array(
+                    movable.sorted { $0.valueSats < $1.valueSats }.prefix(maxLeavesPerRound)
+                )
+                let batchTotal = batch.reduce(0 as Int64) { $0 + $1.valueSats }
+                let targets = Self.binaryDecomposition(of: batchTotal)
+                guard batch.count > targets.count, batchTotal > 0 else { return (false, latest) }
 
-            _ = try await processSwapBatch(leaves: batch, targetAmounts: targets)
-            rounds += 1
+                _ = try await self.processSwapBatch(leaves: batch, targetAmounts: targets)
 
-            // Swap outputs can arrive in the renewal range; renew them so the next round can use
-            // them (best effort, as before the first round).
-            _ = try? await renewExhaustedLeaves()
-            let refreshed = try await getLeaves()
-            guard refreshed.count < current.count else { break }  // no progress — stop
+                // Swap outputs can arrive in the renewal range; renew them so the next round can
+                // use them (best effort, as before the first round).
+                _ = try? await self.renewExhaustedLeaves()
+                try Task.checkCancellation()
+                return (true, try await self.getLeaves())
+            }
+            let previousCount = current.count
             current = refreshed
+            guard didSwap else { break }
+            rounds += 1
+            guard current.count < previousCount else { break }  // no progress — stop
         }
 
         return SparkLeafConsolidation(

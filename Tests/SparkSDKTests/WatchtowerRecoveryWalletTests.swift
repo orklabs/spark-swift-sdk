@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import GRPCCore
+import SparkFrostBindings
 import Testing
 @testable import SparkSDK
 

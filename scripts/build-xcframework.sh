@@ -3,10 +3,10 @@
 # Builds spark_frostFFI.xcframework from the Spark Rust repo.
 #
 # Usage:
-#   ./scripts/build-xcframework.sh [IPHONEOS_DEPLOYMENT_TARGET]
+#   ./scripts/build-xcframework.sh [IPHONEOS_DEPLOYMENT_TARGET] [SPARK_COMMIT_SHA]
 #
 # Example:
-#   ./scripts/build-xcframework.sh 18.6
+#   ./scripts/build-xcframework.sh 18.0 51af50a
 #
 # Prerequisites:
 #   - Rust toolchain (rustup)
@@ -19,22 +19,32 @@ SDK_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 XCFW_DIR="$SDK_ROOT/Frameworks/spark_frostFFI.xcframework"
 
 MIN_IOS="${1:-18.0}"
+SPARK_COMMIT="${2:-}"
 MIN_MACOS="15.0"
 SPARK_REPO="https://github.com/buildonspark/spark.git"
-SPARK_DIR="/tmp/spark-frost-build"
+SPARK_DIR="${SPARK_SOURCE_DIR:-/tmp/spark-frost-build}"
 CARGO="$HOME/.cargo/bin/cargo"
 RUSTUP="$HOME/.cargo/bin/rustup"
 
 echo "==> Target: iOS >= $MIN_IOS, macOS >= $MIN_MACOS"
 
-# ── 1. Clone Spark repo ─────────────────────────────────────────────
+# ── 1. Clone or check out Spark repo ────────────────────────────────
 if [ -d "$SPARK_DIR" ]; then
-    echo "==> Spark repo already at $SPARK_DIR, pulling latest..."
-    git -C "$SPARK_DIR" pull --ff-only || true
+    echo "==> Using existing Spark repo at $SPARK_DIR..."
 else
     echo "==> Cloning Spark repo..."
-    git clone --depth 1 "$SPARK_REPO" "$SPARK_DIR"
+    if [ -n "$SPARK_COMMIT" ]; then
+        git clone "$SPARK_REPO" "$SPARK_DIR"
+    else
+        git clone --depth 1 "$SPARK_REPO" "$SPARK_DIR"
+    fi
 fi
+if [ -n "$SPARK_COMMIT" ]; then
+    echo "==> Checking out pinned commit $SPARK_COMMIT..."
+    git -C "$SPARK_DIR" fetch origin "$SPARK_COMMIT" --depth 1 || true
+    git -C "$SPARK_DIR" checkout "$SPARK_COMMIT"
+fi
+echo "==> Spark commit: $(git -C "$SPARK_DIR" rev-parse HEAD)"
 
 # ── 2. Ensure spark-frost-uniffi is in workspace ────────────────────
 WORKSPACE_TOML="$SPARK_DIR/signer/Cargo.toml"

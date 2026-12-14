@@ -2,6 +2,7 @@ import Foundation
 import GRPCCore
 import GRPCNIOTransportHTTP2
 import SwiftProtobuf
+import Synchronization
 
 public final class SparkWallet: Sendable {
     let config: SparkConfig
@@ -11,6 +12,11 @@ public final class SparkWallet: Sendable {
     let sspClient: SspGraphQLClient
     /// Serialises transfer claims (see `claimPendingTransfers`).
     let claimLock = AsyncSerialLock()
+    /// Serialises satoshi leaf selection and spend submission across concurrent wallet operations
+    /// (`send`, `payLightningInvoice`, `withdraw`, `withdrawAll`, `consolidateLeaves`) so two
+    /// concurrent spends never select and lock the same leaves. Lock ordering is always
+    /// `spendLock` → `claimLock`.
+    let spendLock = AsyncSerialLock()
     /// Running event streams, stopped by `close()`.
     let eventStreams = EventStreamRegistry()
     /// The operators' clock, estimated from their answers (see `ServerClock`).
@@ -117,17 +123,19 @@ public final class SparkWallet: Sendable {
             }
         )
         managerRef.manager = connectionManager
-        let sspAuthenticator = SspAuthenticator()
+        let allowsPlaintext = config.network != .mainnet
+        let sspAuthenticator = SspAuthenticator(clock: serverClock, allowsPlaintext: allowsPlaintext)
         let session = sspSession
         let sspURL = config.sspURL
         let sspClient = SspGraphQLClient(
             session: session,
             sspURL: sspURL,
+            allowsPlaintext: allowsPlaintext,
             getToken: { [sspAuthenticator] in
                 try await sspAuthenticator.getToken(session: session, sspURL: sspURL, signer: signer)
             },
-            invalidateToken: { [sspAuthenticator] in
-                await sspAuthenticator.invalidate()
+            invalidateToken: { [sspAuthenticator] token in
+                await sspAuthenticator.invalidate(signer: signer, token: token)
             }
         )
         return (connectionManager, authenticator, sspClient)
@@ -176,7 +184,15 @@ public final class SparkWallet: Sendable {
 }
 
 /// Lets the auth interceptors reach the connection manager that owns their clients without a
-/// retain cycle.
-private final class WeakConnectionManager: @unchecked Sendable {
-    weak var manager: GrpcConnectionManager?
+/// retain cycle or data race.
+private final class WeakConnectionManager: Sendable {
+    private struct Box {
+        weak var manager: GrpcConnectionManager?
+    }
+    private let box = Mutex(Box())
+
+    var manager: GrpcConnectionManager? {
+        get { box.withLock { $0.manager } }
+        set { box.withLock { $0.manager = newValue } }
+    }
 }

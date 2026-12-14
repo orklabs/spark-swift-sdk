@@ -1,5 +1,6 @@
 import Foundation
 import CryptoKit
+import SparkFrostBindings
 import Testing
 import secp256k1
 @testable import SparkSDK

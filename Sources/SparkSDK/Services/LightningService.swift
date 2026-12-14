@@ -1,6 +1,7 @@
 import Foundation
 import CryptoKit
 import GRPCCore
+internal import SparkFrostBindings
 import SwiftProtobuf
 
 // Constants matching JS SDK
@@ -76,9 +77,7 @@ extension SparkWallet {
             request: ClientRequest(message: storeRequest, metadata: metadata)
         )
 
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let expiresAt = formatter.date(from: expiresAtStr) ?? decodedInvoice.expiresAt
+        let expiresAt = parseISO8601Date(expiresAtStr) ?? decodedInvoice.expiresAt
 
         return LightningInvoice(
             paymentRequest: encodedInvoice,
@@ -179,7 +178,11 @@ extension SparkWallet {
             }
         }
         let transferId = resumeTransferId ?? UUID().uuidString.lowercased()
-        _ = try await startLightningSend(payment, transferId: transferId)
+        // Serialise leaf selection, swap and coordinator HTLC lock against concurrent spends;
+        // release before asking the SSP so slow SSP re-asks do not block unrelated spends.
+        _ = try await spendLock.run {
+            try await self.startLightningSend(payment, transferId: transferId)
+        }
         // A caller's id may name a request the SSP holds from an earlier payment.
         return try await requestLightningSend(payment, transferId: transferId, sspFirstSeesTransfer: resumeTransferId == nil)
     }
@@ -296,7 +299,7 @@ extension SparkWallet {
         transferRequest.ownerIdentityPublicKey = signer.identityPublicKey
         transferRequest.receiverIdentityPublicKey = receiverPubKey
         // 16 days from now (matching JS SDK)
-        transferRequest.expiryTime = Google_Protobuf_Timestamp(date: Date().addingTimeInterval(16 * 24 * 60 * 60))
+        transferRequest.expiryTime = Google_Protobuf_Timestamp(date: serverClock.now().addingTimeInterval(16 * 24 * 60 * 60))
         transferRequest.transferPackage = transferPackage
         let swapRequest = Self.preimageSwapRequest(
             paymentHash: payment.invoice.paymentHash,
@@ -674,7 +677,12 @@ extension SparkWallet {
 
     /// Get fee estimate for outbound lightning payment
     public func getLightningSendFeeEstimate(encodedInvoice: String, amountSats: Int64? = nil) async throws -> Int64 {
-        var variables: [String: any Sendable] = ["encoded_invoice": encodedInvoice]
+        let trimmed = encodedInvoice.trimmingCharacters(in: .whitespacesAndNewlines)
+        let decoded = try Bolt11Invoice.decode(trimmed)
+        guard decoded.belongs(to: config.network) else {
+            throw SparkError.invalidInvoice("invoice is for \(decoded.network), wallet is on \(config.network)")
+        }
+        var variables: [String: any Sendable] = ["encoded_invoice": trimmed.lowercased()]
         if let amountSats { variables["amount_sats"] = amountSats }
 
         let response = try await sspClient.executeRaw(

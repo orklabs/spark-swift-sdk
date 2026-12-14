@@ -50,6 +50,7 @@ enum BIP39 {
             }
         }
         var entropy = Data(count: entropyBits / 8)
+        defer { entropy.resetBytes(in: 0..<entropy.count) }
         for bit in 0..<entropyBits where bits[bit] {
             entropy[bit / 8] |= UInt8(0x80 >> (bit % 8))
         }
