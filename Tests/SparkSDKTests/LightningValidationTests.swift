@@ -579,6 +579,9 @@ struct LightningValidatorTests {
         #expect(try LightningValidator.normalizeTransferId("0190A1B2-C3D4-7E5F-8A9B-0C1D2E3F4A5B") == "0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b")
         #expect(throws: SparkError.self) { _ = try LightningValidator.normalizeTransferId("not-a-uuid") }
         #expect(throws: SparkError.self) { _ = try LightningValidator.normalizeTransferId("") }
+        // The operators refuse to send under the nil UUID.
+        #expect(throws: SparkError.self) { _ = try LightningValidator.normalizeTransferId("00000000-0000-0000-0000-000000000000") }
+        #expect(try LightningValidator.normalizeTransferId("00000000-0000-0000-0000-000000000001") == "00000000-0000-0000-0000-000000000001")
     }
 }
 

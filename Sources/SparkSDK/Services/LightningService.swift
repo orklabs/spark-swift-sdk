@@ -101,7 +101,7 @@ extension SparkWallet {
     ///     calls, the server returns the same result instead of creating duplicates. A key reused
     ///     for another invoice gets the earlier send's request back from the SSP, which is refused
     ///     (`SparkError.lightningSendIncomplete`).
-    ///   - transferId: Optional UUID to make the whole send resumable. On
+    ///   - transferId: Optional UUID, other than the nil UUID, to make the whole send resumable. On
     ///     `SparkError.lightningSendIncomplete` call again with the same id (and the same invoice,
     ///     amount and `idempotencyKey`): when the coordinator already holds that transfer, no leaf
     ///     is selected or locked again — the held transfer must pay this invoice's payment hash

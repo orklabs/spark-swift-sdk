@@ -401,12 +401,18 @@ enum LightningValidator {
         }
     }
 
-    /// Lower-cased UUID for a caller-supplied transfer id used to resume a lightning send.
+    /// Lower-cased UUID for a caller-supplied transfer id used to resume a lightning send. The nil
+    /// UUID is refused, as the reference SDK refuses it: the operators do not send under it.
     static func normalizeTransferId(_ transferId: String?) throws -> String? {
         guard let transferId else { return nil }
         guard let uuid = UUID(uuidString: transferId) else {
             throw SparkError.invalidArgument("transferId must be a UUID, got '\(transferId)'")
         }
+        guard uuid != nilUUID else {
+            throw SparkError.invalidArgument("transferId must not be the nil UUID, which the operators refuse")
+        }
         return uuid.uuidString.lowercased()
     }
+
+    private static let nilUUID = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
 }
