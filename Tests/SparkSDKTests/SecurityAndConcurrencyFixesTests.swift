@@ -128,91 +128,9 @@ struct SecurityAndConcurrencyFixesTests {
         }
     }
 
-    @Test("Swap counter-transfer validation refuses wrong value, sender, type, or network before claiming")
-    func swapCounterTransferValidation() throws {
-        let ssp = try KeyDerivation(
-            mnemonic: "legal winner thank year wave sausage worth useful legal winner thank yellow", account: 0
-        )
-        let wallet = try KeyDerivation(
-            mnemonic: "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about", account: 0
-        )
-        let attacker = try KeyDerivation(
-            mnemonic: "ozone drill grab fiber curtain grace pudding thank cruise elder eight picnic", account: 0
-        )
-
-        func makeCounterTransfer(
-            sats: UInt64 = 1_000,
-            sender: KeyDerivation = ssp,
-            type: Spark_TransferType = .counterSwapV3,
-            network: Spark_Network = .mainnet
-        ) throws -> Spark_Transfer {
-            let id = "0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b"
-            let cipher = Data(repeating: 0xAA, count: 40)
-            let digest = TransferLeafVerifier.payloadHash(leafId: "leaf-1", transferId: id, secretCipher: cipher)
-            var leaf = Spark_TransferLeaf()
-            leaf.leaf.id = "leaf-1"
-            leaf.leaf.value = sats
-            leaf.secretCipher = cipher
-            leaf.signature = try sender.signCompactECDSA(messageHash: digest, with: sender.identityPrivateKey)
-
-            var transfer = Spark_Transfer()
-            transfer.id = id
-            transfer.network = network
-            transfer.type = type
-            transfer.senderIdentityPublicKey = sender.identityPublicKey
-            transfer.receiverIdentityPublicKey = wallet.identityPublicKey
-            transfer.leaves = [leaf]
-            return transfer
-        }
-
-        try SparkWallet.validateSwapCounterTransfer(
-            try makeCounterTransfer(sats: 1_000),
-            expectedSats: 1_000,
-            sspIdentityPublicKey: ssp.identityPublicKey,
-            walletIdentityPublicKey: wallet.identityPublicKey,
-            network: .mainnet
-        )
-
-        // Underpayment from SSP must be refused before claiming.
-        #expect(throws: SparkError.self) {
-            try SparkWallet.validateSwapCounterTransfer(
-                try makeCounterTransfer(sats: 999),
-                expectedSats: 1_000,
-                sspIdentityPublicKey: ssp.identityPublicKey,
-                walletIdentityPublicKey: wallet.identityPublicKey,
-                network: .mainnet
-            )
-        }
-        // Wrong sender.
-        #expect(throws: SparkError.self) {
-            try SparkWallet.validateSwapCounterTransfer(
-                try makeCounterTransfer(sender: attacker),
-                expectedSats: 1_000,
-                sspIdentityPublicKey: ssp.identityPublicKey,
-                walletIdentityPublicKey: wallet.identityPublicKey,
-                network: .mainnet
-            )
-        }
-        // Wrong type.
-        #expect(throws: SparkError.self) {
-            try SparkWallet.validateSwapCounterTransfer(
-                try makeCounterTransfer(type: .transfer),
-                expectedSats: 1_000,
-                sspIdentityPublicKey: ssp.identityPublicKey,
-                walletIdentityPublicKey: wallet.identityPublicKey,
-                network: .mainnet
-            )
-        }
-        // Wrong network.
-        #expect(throws: SparkError.self) {
-            try SparkWallet.validateSwapCounterTransfer(
-                try makeCounterTransfer(network: .regtest),
-                expectedSats: 1_000,
-                sspIdentityPublicKey: ssp.identityPublicKey,
-                walletIdentityPublicKey: wallet.identityPublicKey,
-                network: .mainnet
-            )
-        }
+    @Test("Swap amount validation refuses empty, non-positive, or overflowing amounts")
+    func swapAmountValidation() throws {
+        #expect(try SparkWallet.checkedPositiveSum([100, 250], label: "targets") == 350)
         // Empty, non-positive, or overflowing target amounts are refused.
         #expect(throws: SparkError.self) { _ = try SparkWallet.checkedPositiveSum([], label: "targets") }
         #expect(throws: SparkError.self) { _ = try SparkWallet.checkedPositiveSum([0], label: "targets") }

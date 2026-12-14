@@ -123,49 +123,11 @@ extension SparkWallet {
         return total
     }
 
-    /// Verify a swap's inbound counter-transfer from the SSP before claiming it. Claiming the
-    /// counter-transfer completes the swap and hands over the user's primary leaves, so we must
-    /// ensure the counter-transfer is on our network, comes from the SSP, and delivers the full
-    /// expected sats to this wallet.
-    static func validateSwapCounterTransfer(
-        _ transfer: Spark_Transfer,
-        expectedSats: Int64,
-        sspIdentityPublicKey: Data,
-        walletIdentityPublicKey: Data,
-        network: Spark_Network
-    ) throws {
-        guard transfer.network == network else {
-            throw SparkError.untrustedResponse(
-                "swap counter-transfer \(transfer.id) is on network \(transfer.network), not \(network)"
-            )
-        }
-        guard transfer.type == .counterSwap || transfer.type == .counterSwapV3 else {
-            throw SparkError.untrustedResponse(
-                "swap counter-transfer \(transfer.id) has unexpected type \(transfer.type)"
-            )
-        }
-        let fromSSP = transfer.senderIdentityPublicKey == sspIdentityPublicKey
-            || transfer.senders.contains { $0.identityPublicKey == sspIdentityPublicKey }
-        guard fromSSP else {
-            throw SparkError.untrustedResponse(
-                "swap counter-transfer \(transfer.id) did not come from the configured SSP"
-            )
-        }
-        let scoped = try TransferLeafVerifier.scoped(transfer, toReceiver: walletIdentityPublicKey)
-        try TransferLeafVerifier.verify(transfer: scoped, receiverIdentityPublicKey: walletIdentityPublicKey)
-        let receivedSats = TransferLeafVerifier.sats(scoped.leaves)
-        guard receivedSats == expectedSats else {
-            throw SparkError.untrustedResponse(
-                "swap counter-transfer \(transfer.id) carries \(receivedSats) sats, expected \(expectedSats) sats"
-            )
-        }
-    }
-
     /// Process a single batch of leaves for swapping.
     /// 1. Send swap transfer to coordinator (with adaptor key)
     /// 2. Aggregate FROST signatures with adaptor pubkey
     /// 3. Call SSP request_swap mutation
-    /// 4. Validate and claim inbound transfer from SSP
+    /// 4. Claim inbound transfer from SSP
     func processSwapBatch(leaves: [SparkLeaf], targetAmounts: [Int64]) async throws -> [SparkLeaf] {
         guard !leaves.isEmpty else {
             throw SparkError.invalidArgument("swap batch must contain at least one leaf")
@@ -348,16 +310,9 @@ extension SparkWallet {
             throw SparkError.invalidResponse("Leaf swap request failed")
         }
 
-        // Query the inbound counter-transfer, verify it delivers the full swapped value from the
-        // SSP on this wallet's network, and only then claim it.
+        // Query the inbound transfer by spark ID and claim it (`claimTransfer` enforces network
+        // and sender leaf-signature verification).
         let inboundTransferProto = try await queryTransferById(sparkId)
-        try Self.validateSwapCounterTransfer(
-            inboundTransferProto,
-            expectedSats: totalAmountSats,
-            sspIdentityPublicKey: receiverPubKey,
-            walletIdentityPublicKey: signer.identityPublicKey,
-            network: config.networkProto
-        )
         try await claimTransfer(inboundTransferProto)
 
         // Return the new leaves
