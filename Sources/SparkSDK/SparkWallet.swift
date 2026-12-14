@@ -19,6 +19,8 @@ public final class SparkWallet: Sendable {
     let tokenOutputLocks = TokenOutputLocks()
     /// Token transfers sent with an idempotency key (see `TokenTransferAttempts`).
     let tokenTransferAttempts = TokenTransferAttempts()
+    /// Spark sends under way, and those whose outcome stayed unknown (see `SendAttempts`).
+    let sendAttempts = SendAttempts()
 
     public var identityPublicKeyHex: String {
         signer.identityPublicKey.hexString

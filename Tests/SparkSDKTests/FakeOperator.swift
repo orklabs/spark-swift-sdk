@@ -89,6 +89,28 @@ actor FakeOperatorState {
     private(set) var preimageSwapError = RPCError(code: .internalError, message: "preimage swap failed")
     /// The `x-idempotency-key` of every `initiate_preimage_swap_v3`, in order.
     private(set) var preimageSwapIdempotencyKeys: [String] = []
+    /// What `start_transfer_v2` does with a call.
+    enum StartTransfer: Sendable {
+        /// Commits the transfer, so `query_transfers_by_id` knows it, and answers with it.
+        case commit
+        /// Commits the transfer, then fails with the error: the answer is lost.
+        case commitThenFail(RPCError)
+        /// Fails with the error, committing nothing.
+        case fail(RPCError)
+        /// Refuses the call's token before any headers, and fails the `verify_challenge` calls
+        /// after it with these errors, so no new session can be had.
+        case refuseToken(thenVerificationsFail: [RPCError])
+    }
+    /// What `start_transfer_v2` does with each call, in order; the last one repeats.
+    private(set) var startTransferScript: [StartTransfer] = [.commit]
+    /// Every `start_transfer_v2` request, in order.
+    private(set) var startTransferRequests: [Spark_StartTransferRequest] = []
+    /// The ids and `grpc-timeout` header of every `query_transfers_by_id` call, in order.
+    private(set) var transferQueries: [(ids: [String], timeout: String?)] = []
+    /// How long `query_transfers_by_id` takes to answer.
+    private(set) var transferQueryDelay: Duration = .zero
+    /// The operators `get_signing_operator_list` names, in index order.
+    private(set) var signingOperatorIDs: [String] = [FakeOperator.operatorIdentifier]
 
     init(
         rejection: Rejection = .beforeHeaders,
@@ -226,6 +248,28 @@ actor FakeOperatorState {
         knownTransfers.append(transfer)
     }
 
+    func setStartTransfer(_ script: [StartTransfer]) {
+        startTransferScript = script
+    }
+
+    /// Records a `start_transfer_v2` request and returns what to do with it.
+    func nextStartTransfer(_ request: Spark_StartTransferRequest) -> StartTransfer {
+        startTransferRequests.append(request)
+        return startTransferScript.count > 1 ? startTransferScript.removeFirst() : startTransferScript[0]
+    }
+
+    func setTransferQueryDelay(_ delay: Duration) {
+        transferQueryDelay = delay
+    }
+
+    func setSigningOperators(_ ids: [String]) {
+        signingOperatorIDs = ids
+    }
+
+    func recordTransferQuery(ids: [String], timeout: String?) {
+        transferQueries.append((ids, timeout))
+    }
+
     func recordTransferFilter(_ filter: Spark_TransferFilter) {
         transferFilters.append(filter)
     }
@@ -264,6 +308,7 @@ struct FakeOperator: RegistrableRPCService {
         registerAuthn(with: &router)
         registerSparkService(with: &router)
         registerTransferMethods(with: &router)
+        registerSendMethods(with: &router)
         registerTokenService(with: &router)
         registerTokenTransactions(with: &router)
     }
@@ -493,7 +538,15 @@ struct FakeOperator: RegistrableRPCService {
             guard await state.admit("query_transfers_by_id", authorization: Self.authorization(request.metadata)) else {
                 return await Self.reject(state)
             }
-            let ids = Set(try await ServerRequest(stream: request).message.transferIds.map { $0.lowercased() })
+            let message = try await ServerRequest(stream: request).message
+            await state.recordTransferQuery(
+                ids: message.transferIds, timeout: request.metadata[stringValues: "grpc-timeout"].first { _ in true }
+            )
+            let delay = await state.transferQueryDelay
+            if delay > .zero {
+                try await Task.sleep(for: delay)
+            }
+            let ids = Set(message.transferIds.map { $0.lowercased() })
             var response = Spark_QueryTransfersResponse()
             response.transfers = await state.knownTransfers.filter { ids.contains($0.id) }
             response.offset = -1

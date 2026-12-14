@@ -33,6 +33,16 @@ public enum SparkError: Swift.Error, LocalizedError, Sendable {
     /// Retry `payLightningInvoice` with the same invoice and `transferId` to resume, or reconcile
     /// via `getTransferFromSsp`. Paying again under a new transfer id can pay twice.
     case lightningSendIncomplete(transferId: String, reason: String)
+    /// A Spark send failed after its start call went out, and the operators cannot yet show
+    /// whether it committed: it may still complete. Resolve it with
+    /// `SparkWallet.resolveSendOutcome(transferId:)` before paying again, over Spark or any other
+    /// rail, or send the same payment again under the same `transferId`, which the operators
+    /// commit at most once. `reason` is the send's own error, kept out of the description.
+    case sendOutcomeUnknown(transferId: String, reason: String)
+    /// A committed send already holds the transfer id: `transfer`, from an earlier send under the
+    /// id or another request reusing it. Check that transfer before paying again, over Spark or
+    /// any other rail.
+    case transferIdInUse(transferId: String, transfer: SparkTransfer)
 
     public var errorDescription: String? {
         switch self {
@@ -74,6 +84,12 @@ public enum SparkError: Swift.Error, LocalizedError, Sendable {
             return "Quoted fee of \(fee) sats exceeds the allowed maximum of \(max) sats"
         case .lightningSendIncomplete(let transferId, let reason):
             return "Lightning send incomplete for transfer \(transferId): \(reason)"
+        case .sendOutcomeUnknown(let transferId, _):
+            return "Send outcome unknown for transfer \(transferId). Resolve it with SparkWallet.resolveSendOutcome "
+                + "before paying again, over Spark or any other rail, since it may still complete"
+        case .transferIdInUse(let transferId, _):
+            return "Transfer id \(transferId) is already used by a committed send. Check that transfer before "
+                + "paying again, over Spark or any other rail"
         }
     }
 }

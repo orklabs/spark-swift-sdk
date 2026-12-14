@@ -121,7 +121,7 @@ print("Lightning ➜ \(invoice.paymentRequest)")
 let balance = try await wallet.getBalance()
 print("Available: \(balance.satsBalance.available) sats")
 
-let transferId = try await wallet.send(
+let transfer = try await wallet.send(
     receiverSparkAddress: "spark1...",
     amountSats: 500
 )
@@ -200,16 +200,32 @@ let resumable = try await wallet.payLightningInvoice(
 
 ```swift
 // Pubkey form (33-byte compressed secp256k1 key)
-let id = try await wallet.send(
+let transfer = try await wallet.send(
     receiverIdentityPublicKey: Data(hexString: "02abcd...")!,
     amountSats: 500
 )
 
 // Spark address form (bech32m, must be for the wallet's network)
-let id = try await wallet.send(
+let transfer = try await wallet.send(
     receiverSparkAddress: "spark1...",
     amountSats: 500
 )
+
+// A send can commit after its call failed. A failed send asks every operator first, and throws
+// `sendOutcomeUnknown` when they cannot tell yet: never pay again then, over any rail. Send the
+// same payment again under the same transferId (the operators commit an id at most once), or
+// resolve it.
+let transferId = UUID().uuidString
+do {
+    let transfer = try await wallet.send(receiverSparkAddress: "spark1...", amountSats: 500, transferId: transferId)
+} catch SparkError.sendOutcomeUnknown(let id, _) {
+    switch try await wallet.resolveSendOutcome(transferId: id) {
+    case .committed(let transfer): break      // paid
+    case .notSent: break                      // safe to pay again
+    case .idInUse(let transfer): break        // another committed send holds the id: check it
+    case .unknown: break                      // still open: ask again later, or retry under `id`
+    }
+}
 
 // Receive side: claim every pending inbound transfer. Claims run one at a time per wallet, and
 // a transfer that cannot be claimed is reported without blocking the others.
@@ -364,6 +380,10 @@ do {
         // an SSP / coordinator response failed client-side verification — nothing was signed
     case .lightningSendIncomplete(let transferId, let reason):
         // the coordinator holds the leaves; retry with the same transferId or reconcile via getTransferFromSsp
+    case .sendOutcomeUnknown(let transferId, let reason):
+        // a Spark send may still complete: never pay again; retry under transferId or call resolveSendOutcome
+    case .transferIdInUse(let transferId, let transfer):
+        // a committed send already holds transferId: check `transfer` before paying again
     case .invalidInvoice, .invalidAddress, .invalidMnemonic, .invalidArgument:
         // caller input problems
     case .grpcError, .graphqlError, .frostSigningFailed, .malformedTransaction:

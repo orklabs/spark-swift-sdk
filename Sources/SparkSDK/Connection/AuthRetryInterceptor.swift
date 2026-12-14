@@ -1,5 +1,6 @@
 import Foundation
 import GRPCCore
+import Synchronization
 
 /// Keeps operator calls on a live session token, like the official SDK's auth middleware, without
 /// ever touching an RPC's stream twice.
@@ -39,7 +40,14 @@ struct AuthRetryInterceptor: ClientInterceptor {
               Self.isAuthenticated(request.metadata) else {
             return try await next(request, context)
         }
-        let token = try await currentToken()
+        let log = CallAttemptLog.current
+        let token: String
+        do {
+            token = try await currentToken()
+        } catch {
+            log?.record(.notSent)
+            throw error
+        }
         var request = request
         request.metadata.replaceOrAddString("Bearer \(token)", forKey: "authorization")
 
@@ -47,17 +55,25 @@ struct AuthRetryInterceptor: ClientInterceptor {
         do {
             response = try await next(request, context)
         } catch let error as RPCError where error.code == .unauthenticated {
+            log?.record(.refusedToken)
             await invalidate(token)
+            throw error
+        } catch {
+            log?.record(.sent)
             throw error
         }
 
         switch response.accepted {
         case .failure(let error):
             if error.code == .unauthenticated {
+                log?.record(.refusedToken)
                 await invalidate(token)
+            } else {
+                log?.record(.sent)
             }
             return response
         case .success(var contents):
+            log?.record(.sent)
             let invalidate = self.invalidate
             contents.bodyParts = RPCAsyncSequence(
                 wrapping: UnauthenticatedObserver(base: contents.bodyParts) { await invalidate(token) }
@@ -69,6 +85,49 @@ struct AuthRetryInterceptor: ClientInterceptor {
     /// Whether the call site asked for an authenticated call (it attached a bearer token).
     static func isAuthenticated(_ metadata: Metadata) -> Bool {
         metadata[stringValues: "authorization"].contains { _ in true }
+    }
+}
+
+/// What became of each attempt of one authenticated call, as `AuthRetryInterceptor` records them
+/// while a log is bound to `CallAttemptLog.current`. The interceptor runs once per attempt, so
+/// the log sees every copy of the call the transport sent: a Spark send reads it to tell whether
+/// its failed start call may have left a transfer.
+final class CallAttemptLog: Sendable {
+    enum Attempt: Equatable, Sendable {
+        /// No session token could be had, so the attempt never went out.
+        case notSent
+        /// The operator refused the attempt's token, which it does before any handler runs.
+        case refusedToken
+        /// The attempt went out, and may have reached a handler.
+        case sent
+    }
+
+    @TaskLocal static var current: CallAttemptLog?
+
+    private let attempts = Mutex<[Attempt]>([])
+
+    func record(_ attempt: Attempt) {
+        attempts.withLock { $0.append(attempt) }
+    }
+
+    var recorded: [Attempt] {
+        attempts.withLock { $0 }
+    }
+
+    /// Whether an attempt before the last may have reached a handler. The call's error then answers
+    /// only the last copy, and an earlier one may have gone further. True when nothing was
+    /// recorded, which cannot tell.
+    var resent: Bool {
+        let all = recorded
+        return all.isEmpty || all.dropLast().contains(.sent)
+    }
+
+    /// Whether no copy of the call reached a handler: the last attempt never went out, and the
+    /// operator refused every earlier one for its token. False when nothing was recorded, which
+    /// cannot tell.
+    var failedBeforeDispatch: Bool {
+        let all = recorded
+        return all.last == .notSent && !all.contains(.sent)
     }
 }
 
