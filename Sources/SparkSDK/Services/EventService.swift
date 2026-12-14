@@ -264,7 +264,10 @@ extension SparkWallet {
         case .senderTransfer(let transferEvent):
             return .transferSent(SparkTransfer(transferEvent.transfer, wallet: identityPublicKey))
         case .deposit(let depositEvent):
-            guard depositEvent.deposit.network == network,
+            // Reject deposits explicitly tagged for another network, while tolerating `.unspecified`
+            // in case an operator omits `TreeNode.network` on deposit events.
+            let depositNetwork = depositEvent.deposit.network
+            guard (depositNetwork == .unspecified || depositNetwork == network),
                   depositEvent.deposit.status == "AVAILABLE" else { return nil }
             return .depositConfirmed(treeID: depositEvent.deposit.treeID)
         default:

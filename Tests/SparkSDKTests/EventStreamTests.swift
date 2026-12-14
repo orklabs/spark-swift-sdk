@@ -78,8 +78,19 @@ struct EventStreamTests {
     func otherNetwork() {
         for network in [Spark_Network.regtest, .unspecified, .testnet] {
             #expect(Self.map(Self.transferMessage(receiver: true, type: .transfer, network: network)) == nil)
+        }
+        // Deposits explicitly tagged for another network are dropped; `.unspecified` is tolerated
+        // in case an operator omits `TreeNode.network` on deposit events.
+        for network in [Spark_Network.regtest, .testnet] {
             #expect(Self.map(Self.depositMessage(status: "AVAILABLE", network: network)) == nil)
         }
+        guard case .depositConfirmed(let unspecifiedTree)? = Self.map(
+            Self.depositMessage(status: "AVAILABLE", network: .unspecified)
+        ) else {
+            Issue.record("an available deposit with unspecified network was dropped")
+            return
+        }
+        #expect(unspecifiedTree == "tree")
         // The wallet's own sends cannot be forged by someone else; they report their network.
         let regtestSend = Self.transferMessage(receiver: false, type: .transfer, from: Self.wallet, to: Self.other, network: .regtest)
         guard case .transferSent(let sent)? = Self.map(regtestSend) else {
