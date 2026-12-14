@@ -59,7 +59,8 @@
 - **Swaps** — denominate leaves via the SSP swap service.
 - **Events** — async stream of incoming transfers and deposit confirmations.
 - **History** — paginated query of inbound and outbound transfers.
-- **Privacy controls** — toggle transaction visibility on the SSP.
+- **Privacy controls** — toggle transaction visibility, and grant one viewer key read-only
+  access.
 - **Modern Swift** — `async/await`, `Sendable`, typed errors, Swift 6 strict concurrency.
 
 ## Requirements
@@ -334,6 +335,22 @@ for await event in events {
 
 // History, 20 at a time: Spark transfers, Lightning payments, withdrawals and deposit claims
 let page = try await wallet.getTransfers(direction: .both, limit: 20, offset: 0)
+```
+
+### Privacy and viewer keys
+
+```swift
+// Hide the wallet's balance and transfers from public endpoints.
+_ = try await wallet.setPrivacyEnabled(true)
+
+// Let one other key read them anyway, e.g. a backend that reads with the reference SDK's
+// SparkReadonlyClient.createWithViewerKey. A new grant replaces the last; privacy stays on.
+// The operators accept any key: one the viewer does not authenticate as reads a balance of 0.
+// Derive it from the viewer's mnemonic (account 1 on mainnet, 0 on regtest, unless given):
+let viewerKey = try SparkWallet.viewerIdentityPublicKey(mnemonic: viewerMnemonic, network: .mainnet)
+let settings = try await wallet.setViewerIdentityPublicKey(viewerKey)
+print(settings.viewerIdentityPublicKey ?? "none")
+_ = try await wallet.clearViewerIdentityPublicKey()
 ```
 
 ## Networks

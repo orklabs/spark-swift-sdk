@@ -40,7 +40,7 @@ public final class SparkWallet: Sendable {
     public init(config: SparkConfig = SparkConfig(), mnemonic: String, account: Int? = nil, validateMnemonic: Bool = true) throws {
         self.config = config
         self.serverClock = ServerClock()
-        let resolvedAccount = account ?? (config.network == .mainnet ? 1 : 0)
+        let resolvedAccount = account ?? Self.defaultAccount(for: config.network)
         self.signer = try SparkSigner(mnemonic: mnemonic, account: resolvedAccount, validateMnemonic: validateMnemonic)
         (self.connectionManager, self.authenticator, self.sspClient) =
             Self.makeComponents(config: config, signer: self.signer, serverClock: self.serverClock)

@@ -178,6 +178,8 @@ actor FakeOperatorState {
     private(set) var watchtowerRecoveries: [Spark_RecoverWatchtowerExitedLeafRequest] = []
     /// What `recover_watchtower_exited_leaf` answers; nil refuses with `FakeOperator.recoveryRefusal`.
     private(set) var watchtowerRecoveryAnswer: Spark_RecoverWatchtowerExitedLeafResponse?
+    /// The wallet setting the coordinator keeps.
+    let walletSetting = FakeWalletSetting()
 
     func recordWatchtowerRecovery(_ request: Spark_RecoverWatchtowerExitedLeafRequest) {
         watchtowerRecoveries.append(request)
@@ -337,6 +339,7 @@ struct FakeOperator: RegistrableRPCService {
         registerSendMethods(with: &router)
         registerWatchtowerMethods(with: &router)
         registerLightningMethods(with: &router)
+        registerSettingsMethods(with: &router)
         registerTokenService(with: &router)
         registerTokenTransactions(with: &router)
     }

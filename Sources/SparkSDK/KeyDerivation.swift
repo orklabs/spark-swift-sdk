@@ -34,10 +34,16 @@ final class KeyDerivation: @unchecked Sendable {
         if validateMnemonic {
             try BIP39.validate(mnemonic)
         }
-        guard account >= 0, account < Int(Self.hardenedOffset) else {
-            throw SparkError.invalidArgument("account index must be between 0 and 2^31-1, got \(account)")
+        try Self.checkAccount(account)
+        try self.init(seed: try Self.mnemonicToSeed(mnemonic, passphrase: passphrase ?? ""), account: account)
+    }
+
+    /// From a BIP-32 seed of 16 to 64 bytes; BIP-39 makes 64 from a mnemonic.
+    convenience init(seed: Data, account: Int) throws {
+        try Self.checkAccount(account)
+        guard (16...64).contains(seed.count) else {
+            throw SparkError.invalidArgument("a BIP-32 seed is 16 to 64 bytes, got \(seed.count)")
         }
-        let seed = try Self.mnemonicToSeed(mnemonic, passphrase: passphrase ?? "")
         let master = try Self.hmacSHA512(key: Data("Bitcoin seed".utf8), data: seed)
 
         let masterKey = Data(master[master.startIndex..<master.startIndex + 32])
@@ -49,6 +55,12 @@ final class KeyDerivation: @unchecked Sendable {
         let accountKey = try Self.deriveHardened(key: purposeKey.key, chainCode: purposeKey.chainCode, index: UInt32(account))
 
         try self.init(accountKey: accountKey.key, accountChainCode: accountKey.chainCode)
+    }
+
+    private static func checkAccount(_ account: Int) throws {
+        guard account >= 0, account < Int(hardenedOffset) else {
+            throw SparkError.invalidArgument("account index must be between 0 and 2^31-1, got \(account)")
+        }
     }
 
     /// Initialize from pre-derived account key material (skips mnemonic → seed derivation).

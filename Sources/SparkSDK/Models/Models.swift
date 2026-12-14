@@ -196,6 +196,9 @@ public struct DepositUtxo: Sendable {
 public struct WalletSettings: Sendable {
     public let privateEnabled: Bool
     public let ownerIdentityPublicKey: String
+    /// The identity public key granted read-only access to this wallet with
+    /// `SparkWallet.setViewerIdentityPublicKey(_:)`, in lower-case hex; nil when none is.
+    public let viewerIdentityPublicKey: String?
 }
 
 // MARK: - Token Types
