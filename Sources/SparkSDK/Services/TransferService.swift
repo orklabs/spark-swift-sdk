@@ -254,8 +254,8 @@ extension SparkWallet {
 
     /// A send under a caller's id that fails before going out leaves an earlier send under that id
     /// as open as it was. It is reported unknown again, so the caller keeps the id rather than
-    /// paying under a new one.
-    private func earlierSendStaysOpen(_ callerTransferId: String?, _ error: any Swift.Error) -> any Swift.Error {
+    /// paying under a new one. An id the SDK chose has no earlier send.
+    func earlierSendStaysOpen(_ callerTransferId: String?, _ error: any Swift.Error) -> any Swift.Error {
         guard let callerTransferId, sendAttempts.unresolvedAttempt(callerTransferId) != nil else {
             return error
         }

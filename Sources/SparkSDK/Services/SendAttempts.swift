@@ -27,6 +27,10 @@ final class SendAttempts: Sendable {
         state.withLock { _ = $0.underWay.remove(transferId) }
     }
 
+    func isUnderWay(_ transferId: String) -> Bool {
+        state.withLock { $0.underWay.contains(transferId) }
+    }
+
     /// Remembers a send whose outcome stayed unknown, as later lookups check it: without the
     /// refusal its own lookup may have counted.
     func recordUnresolved(_ attempt: AttemptedSend) {

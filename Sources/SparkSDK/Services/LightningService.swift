@@ -198,6 +198,28 @@ extension SparkWallet {
         return response.preimageRequests.first
     }
 
+    /// This wallet's send of the invoice with `paymentHash` that the operators have not returned,
+    /// if any: its HTLC to the SSP with the transfer. The operators hold at most one at a time,
+    /// and refuse another swap of the invoice while it lasts.
+    func unreturnedLightningSend(paymentHash: Data) async throws -> Spark_PreimageRequestWithTransfer? {
+        var request = Spark_QueryHtlcRequest()
+        request.identityPublicKey = signer.identityPublicKey
+        request.paymentHashes = [paymentHash]
+        request.matchRole = .sender
+        // The operators return no request for a limit of 0; 100 is their most.
+        request.limit = 100
+        let client = try await getCoordinatorClient()
+        let metadata = try await getAuthMetadata(for: config.coordinatorAddress)
+        let response = try await client.query_htlc(request: ClientRequest(message: request, metadata: metadata))
+        let ssp = try config.requireSspIdentityPublicKey()
+        return response.preimageRequests.first { held in
+            held.hasTransfer && held.paymentHash == paymentHash
+                && held.senderIdentityPubkey == signer.identityPublicKey && held.receiverIdentityPubkey == ssp
+                && held.transfer.senderIdentityPublicKey == signer.identityPublicKey
+                && held.status != .returned && held.transfer.status != .returned && held.transfer.status != .expired
+        }
+    }
+
     /// Steps 1–3 of a Lightning send: quote the fee against the cap, select leaves for amount +
     /// fee (swapping if needed) and hand them to the coordinator as an HTLC transfer to the SSP in
     /// one `initiate_preimage_swap_v3`. Returns the transfer the coordinator now holds.
@@ -297,6 +319,11 @@ extension SparkWallet {
     /// already committed instead of running the swap again, so a transport retry of a swap whose
     /// answer was lost, or a retry after `lightningSendIncomplete`, gets that transfer rather than
     /// a duplicate-transfer rejection.
+    ///
+    /// A refused swap may leave an earlier send open, which is reported in place of the refusal:
+    /// this wallet's send of the same invoice, which the operators refuse a second swap for, as
+    /// `lightningSendIncomplete` with its transfer id; a Spark send under the same id, still
+    /// under way or unresolved, as `sendOutcomeUnknown`, as the reference SDK reports it.
     func submitPreimageSwap(_ request: Spark_InitiatePreimageSwapRequest) async throws -> Spark_Transfer {
         let transferId = request.transferRequest.transferID
         let client = try await getCoordinatorClient()
@@ -313,6 +340,8 @@ extension SparkWallet {
                 transferId: transferId,
                 reason: "the preimage swap's outcome is unknown: \(error)"
             )
+        } catch {
+            throw await earlierSendRefusingSwap(error, paymentHash: request.paymentHash, transferId: transferId)
         }
         // An answer naming another transfer, or none, says nothing of this one, which the
         // coordinator may hold.
@@ -323,6 +352,32 @@ extension SparkWallet {
             )
         }
         return transfer
+    }
+
+    /// What to report for a preimage swap the operators refused: an earlier send the refusal
+    /// leaves open, else the refusal.
+    private func earlierSendRefusingSwap(
+        _ refusal: any Swift.Error, paymentHash: Data, transferId: String
+    ) async -> any Swift.Error {
+        // The operators refuse a swap with ALREADY_EXISTS while a request they have not returned
+        // holds the invoice's payment hash. When it is this wallet's, the invoice may be paid from
+        // it already, and its leaves stay locked until it is resumed or returned.
+        if let rpcError = refusal as? RPCError, rpcError.code == .alreadyExists,
+           let held = try? await unreturnedLightningSend(paymentHash: paymentHash) {
+            return SparkError.lightningSendIncomplete(
+                transferId: held.transfer.id.lowercased(),
+                reason: "this wallet's earlier send of the invoice holds transfer \(held.transfer.id.lowercased()), "
+                    + "so the operators refused another (\(rpcError.message)): resume it under that id"
+            )
+        }
+        if sendAttempts.isUnderWay(transferId) {
+            return SparkError.sendOutcomeUnknown(
+                transferId: transferId,
+                reason: "a Spark send under this transfer id is under way, and the Lightning send under it was refused: "
+                    + "\(refusal)"
+            )
+        }
+        return earlierSendStaysOpen(transferId, refusal)
     }
 
     /// Whether a failed `initiate_preimage_swap_v3` may still have been committed by the

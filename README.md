@@ -194,7 +194,8 @@ let zeroAmountPaymentId = try await wallet.payLightningInvoice(
 // pay from it — no leaves are selected or locked again, and a send that already went through
 // returns its request id instead of paying twice. (`idempotencyKey` is deprecated: it now
 // stands for a transfer id derived from it.) The SDK itself asks the SSP again for up to 30 s
-// while it gives no answer.
+// while it gives no answer. Paying an invoice this wallet is already paying throws
+// `lightningSendIncomplete` with the earlier send's transfer id: resume that one.
 let transferId = UUID().uuidString
 let resumable = try await wallet.payLightningInvoice(
     paymentRequest: "lnbc...", maxFeeSats: fee, transferId: transferId
