@@ -45,6 +45,28 @@ final class SspGraphQLClient: Sendable {
         }
     }
 
+    /// One delivery of a mutation the SSP must get at most once a call, such as a Lightning send,
+    /// whose caller asks again itself: no transport retry on HTTP 502, 503 or 504 or a failed
+    /// connection, since the SSP may have run a copy whose answer was lost. A session the SSP
+    /// refuses is dropped, for the next call to sign in afresh, and the call fails without a
+    /// second copy. Other GraphQL errors throw `SspGraphQLError`, with the SSP's name for them.
+    func executeOnce(query: String, variables: [String: any Sendable]?) async throws -> [String: Any] {
+        let token = try await getToken()
+        do {
+            return try await executeGraphQL(
+                session: session, url: sspURL, token: token, query: query, variables: variables,
+                retry: .once, namingErrors: true
+            ).data
+        } catch let error as SparkError where Self.isAuthFailure(error) {
+            await invalidateToken()
+            throw error
+        } catch let error as SspGraphQLError where Self.isAuthFailure(.graphqlError(error.messages)) {
+            // A refused session says nothing of the mutation, whatever the SSP names it.
+            await invalidateToken()
+            throw SparkError.graphqlError(error.messages)
+        }
+    }
+
     private func execute(query: String, variables: [String: any Sendable]?) async throws -> [String: Any] {
         let token = try await getToken()
         return try await executeGraphQL(
@@ -77,6 +99,8 @@ struct SspRetry: Sendable {
     var maxDelay: Duration = .seconds(10)
 
     static let standard = SspRetry()
+    /// One attempt: for calls whose caller asks again itself.
+    static let once = SspRetry(maxRetries: 0)
     static let retryableStatusCodes: Set<Int> = [502, 503, 504]
     static let retryableErrors: Set<URLError.Code> = [
         .networkConnectionLost, .notConnectedToInternet, .cannotConnectToHost, .cannotFindHost,
@@ -108,13 +132,27 @@ struct SspRetry: Sendable {
     }
 }
 
+/// GraphQL errors the SSP answered a call with, and the name it gave the first of them
+/// (`extensions.error_name`), by which the reference SDK tells a refusal from a failure.
+struct SspGraphQLError: Swift.Error, CustomStringConvertible {
+    let messages: String
+    let name: String?
+
+    var description: String {
+        name.map { "\($0): \(messages)" } ?? messages
+    }
+}
+
+/// - Parameter namingErrors: GraphQL errors throw `SspGraphQLError`, keeping the SSP's name for
+///   them, instead of `SparkError.graphqlError`.
 func executeGraphQL(
     session: URLSession,
     url: String,
     token: String?,
     query: String,
     variables: [String: any Sendable]?,
-    retry: SspRetry = .standard
+    retry: SspRetry = .standard,
+    namingErrors: Bool = false
 ) async throws -> GraphQLResponse {
     guard let requestURL = URL(string: url) else {
         throw SparkError.graphqlError("Invalid URL: \(url)")
@@ -147,6 +185,10 @@ func executeGraphQL(
 
     if let errors = json["errors"] as? [[String: Any]], !errors.isEmpty {
         let messages = errors.compactMap { $0["message"] as? String }.joined(separator: "; ")
+        if namingErrors {
+            let name = (errors[0]["extensions"] as? [String: Any])?["error_name"] as? String
+            throw SspGraphQLError(messages: messages, name: name?.isEmpty == false ? name : nil)
+        }
         throw SparkError.graphqlError(messages)
     }
 

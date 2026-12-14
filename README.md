@@ -193,7 +193,8 @@ let zeroAmountPaymentId = try await wallet.payLightningInvoice(
 // and `transferId`. The SDK finds the transfer the coordinator already holds and has the SSP
 // pay from it — no leaves are selected or locked again, and a send that already went through
 // returns its request id instead of paying twice. (`idempotencyKey` is deprecated: it now
-// stands for a transfer id derived from it.)
+// stands for a transfer id derived from it.) The SDK itself asks the SSP again for up to 30 s
+// while it gives no answer.
 let transferId = UUID().uuidString
 let resumable = try await wallet.payLightningInvoice(
     paymentRequest: "lnbc...", maxFeeSats: fee, transferId: transferId
@@ -406,6 +407,9 @@ do {
         // an SSP / coordinator response failed client-side verification — nothing was signed
     case .lightningSendIncomplete(let transferId, let reason):
         // the coordinator holds the leaves; retry with the same transferId or reconcile via getTransferFromSsp
+    case .lightningSendRefused(let transferId, let reason):
+        // the SSP refused to pay: almost certainly unpaid, but pay again only once
+        // resolveSendOutcome(transferId:) reports .notSent, under a new transferId
     case .sendOutcomeUnknown(let transferId, let reason):
         // a Spark send may still complete: never pay again; retry under transferId or call resolveSendOutcome
     case .transferIdInUse(let transferId, let transfer):

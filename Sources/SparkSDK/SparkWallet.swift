@@ -69,18 +69,24 @@ public final class SparkWallet: Sendable {
         return signer.exportAccountKey()
     }
 
-    public init(config: SparkConfig = SparkConfig(), signer: SparkSignerProtocol) {
+    public convenience init(config: SparkConfig = SparkConfig(), signer: SparkSignerProtocol) {
+        self.init(config: config, signer: signer, sspSession: .shared)
+    }
+
+    /// A wallet whose SSP calls go through `sspSession`, which tests replace.
+    init(config: SparkConfig, signer: SparkSignerProtocol, sspSession: URLSession) {
         self.serverClock = ServerClock()
         self.config = config
         self.signer = signer
         (self.connectionManager, self.authenticator, self.sspClient) =
-            Self.makeComponents(config: config, signer: signer, serverClock: self.serverClock)
+            Self.makeComponents(config: config, signer: signer, serverClock: self.serverClock, sspSession: sspSession)
     }
 
     private static func makeComponents(
         config: SparkConfig,
         signer: SparkSignerProtocol,
-        serverClock: ServerClock
+        serverClock: ServerClock,
+        sspSession: URLSession = .shared
     ) -> (GrpcConnectionManager, SparkAuthenticator, SspGraphQLClient) {
         let authenticator = SparkAuthenticator(clock: serverClock)
         // Every operator client sends each attempt with the operator's current token and drops a
@@ -112,7 +118,7 @@ public final class SparkWallet: Sendable {
         )
         managerRef.manager = connectionManager
         let sspAuthenticator = SspAuthenticator()
-        let session = URLSession.shared
+        let session = sspSession
         let sspURL = config.sspURL
         let sspClient = SspGraphQLClient(
             session: session,

@@ -5,7 +5,7 @@ import GRPCProtobuf
 
 extension FakeOperator {
     /// The Lightning send calls: `query_htlc` answers with the held sends whose transfer id the
-    /// query names; `initiate_preimage_swap_v3` records its idempotency key, then answers with
+    /// query names, or fails with `htlcQueryError`; `initiate_preimage_swap_v3` records its idempotency key, then answers with
     /// `FakeOperatorState.preimageSwapAnswer` or fails with `preimageSwapError`.
     func registerLightningMethods<Transport: ServerTransport>(with router: inout RPCRouter<Transport>) {
         router.registerHandler(
@@ -15,6 +15,9 @@ extension FakeOperator {
         ) { [state] request, _ in
             guard await state.admit("query_htlc", authorization: Self.authorization(request.metadata)) else {
                 return await Self.reject(state)
+            }
+            if let error = await state.htlcQueryError {
+                return StreamingServerResponse(error: error)
             }
             let query = try await ServerRequest(stream: request).message
             var response = Spark_QueryHtlcResponse()

@@ -33,6 +33,12 @@ public enum SparkError: Swift.Error, LocalizedError, Sendable {
     /// Retry `payLightningInvoice` with the same invoice and `transferId` to resume, or reconcile
     /// via `getTransferFromSsp`. Paying again under a new transfer id can pay twice.
     case lightningSendIncomplete(transferId: String, reason: String)
+    /// The SSP refused to pay a Lightning invoice after the coordinator took the send's swap. It
+    /// saw the transfer id for the first time in the one call it refused, so the invoice was almost
+    /// certainly not paid. The swap's leaves stay with the operators until it comes back, and
+    /// `SparkWallet.resolveSendOutcome(transferId:)` reports `.notSent` then: pay again only after
+    /// that, under a new transfer id. `reason` is the SSP's name for the refusal and its message.
+    case lightningSendRefused(transferId: String, reason: String)
     /// A Spark send failed after its start call went out, and the operators cannot yet show
     /// whether it committed: it may still complete. Resolve it with
     /// `SparkWallet.resolveSendOutcome(transferId:)` before paying again, over Spark or any other
@@ -84,6 +90,9 @@ public enum SparkError: Swift.Error, LocalizedError, Sendable {
             return "Quoted fee of \(fee) sats exceeds the allowed maximum of \(max) sats"
         case .lightningSendIncomplete(let transferId, let reason):
             return "Lightning send incomplete for transfer \(transferId): \(reason)"
+        case .lightningSendRefused(let transferId, let reason):
+            return "The SSP refused the Lightning payment of transfer \(transferId) (\(reason)). The invoice was almost "
+                + "certainly not paid; its swap is held until the operators return it"
         case .sendOutcomeUnknown(let transferId, _):
             return "Send outcome unknown for transfer \(transferId). Resolve it with SparkWallet.resolveSendOutcome "
                 + "before paying again, over Spark or any other rail, since it may still complete"

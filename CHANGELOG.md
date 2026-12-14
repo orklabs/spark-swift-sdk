@@ -45,8 +45,25 @@ migration note.
 - The coordinator's answer to a preimage swap must name the transfer the swap was sent under.
   Another id, or none, throws `lightningSendIncomplete` with the requested id, which the
   coordinator may hold.
+- A Lightning send asks the SSP again while it gives no answer, as the reference SDK does since
+  0.17.0. The swap is committed by the time the SSP is asked, so one failed request used to
+  leave the leaves locked under the transfer id until the app resumed the send. The SDK now asks
+  up to six times within 30 s, pausing 0.5, 1.5, 4, 8 and 10 s, each time under the same transfer
+  id, which the SSP answers with the request it already holds. Each ask goes out once: the SSP
+  client no longer resends it on HTTP 502, 503 or 504 or a lost connection, since the SSP may
+  have run the first copy. Only an error the SSP names is a refusal. A lost connection, an HTTP
+  error status, an unnamed error, an empty answer, a refused session, and the SSP's own
+  `SparkLightningSendOutcomeUnknownException`, are asked again.
+- A Lightning send that resumes under a `transferId` throws `lightningSendIncomplete` when the
+  lookup of the swap held under it fails, instead of the lookup's error: the id may name a
+  swap the coordinator holds.
 
 ### Added
+- `SparkError.lightningSendRefused(transferId:reason:)`: the SSP refused the first ask under a
+  transfer id the SDK chose, so the invoice was almost certainly not paid. Its swap stays with
+  the operators until it comes back, and `resolveSendOutcome(transferId:)` reports `.notSent`
+  then. A refusal of a caller's `transferId`, of a resumed send, or of a later ask stays
+  `lightningSendIncomplete`: the SSP may hold a request under the id from before.
 - `send(receiverIdentityPublicKey:amountSats:transferId:)` and
   `send(receiverSparkAddress:amountSats:transferId:)`: the send's id, a UUID other than nil,
   sent lower-cased. One is chosen when it is nil. Retry a send whose outcome is unknown under
@@ -75,14 +92,17 @@ migration note.
   refund spends, is listed too; only the chain can resolve it.
 
 ### Changed
-- **Breaking:** `SparkError` has two new cases, `.sendOutcomeUnknown` and `.transferIdInUse`.
-  Migration: exhaustive `switch`es over `SparkError` must handle them. Never pay again on
-  either: resolve the first, and check the transfer the second carries.
+- **Breaking:** `SparkError` has three new cases, `.sendOutcomeUnknown`, `.transferIdInUse` and
+  `.lightningSendRefused`. Migration: exhaustive `switch`es over `SparkError` must handle them.
+  Never pay again on any of them at once: resolve the first, check the transfer the second
+  carries, and wait for `resolveSendOutcome` to report the third's swap `.notSent`.
 - **Breaking:** the `send` methods take a `transferId` parameter. It defaults to nil, so calls
   compile unchanged. References to the methods as functions must name it, and code compiled
   against 0.3 must be rebuilt.
 - A failed Spark send can take up to 15 s longer to report, while the operators are asked.
   A second send under an id whose send is still under way throws `.sendOutcomeUnknown` at once.
+- A Lightning send the SSP does not answer can take up to 30 s longer to report, while it is
+  asked again.
 
 ### Deprecated
 - `payLightningInvoice(paymentRequest:maxFeeSats:amountSats:idempotencyKey:transferId:)`. Pass

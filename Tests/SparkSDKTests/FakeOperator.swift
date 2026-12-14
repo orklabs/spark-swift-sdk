@@ -89,6 +89,8 @@ actor FakeOperatorState {
     private(set) var preimageSwapError = RPCError(code: .internalError, message: "preimage swap failed")
     /// The transfer every `initiate_preimage_swap_v3` answers with, when set.
     private(set) var preimageSwapAnswer: Spark_Transfer?
+    /// What every `query_htlc` fails with, when set.
+    private(set) var htlcQueryError: RPCError?
     /// The `x-idempotency-key` of every `initiate_preimage_swap_v3`, in order.
     private(set) var preimageSwapIdempotencyKeys: [String] = []
     /// What `start_transfer_v2` does with a call.
@@ -300,6 +302,10 @@ actor FakeOperatorState {
 
     func answerPreimageSwaps(with transfer: Spark_Transfer) {
         preimageSwapAnswer = transfer
+    }
+
+    func failHtlcQueries(with error: RPCError) {
+        htlcQueryError = error
     }
 
     func recordPreimageSwap(idempotencyKey: String) {
@@ -682,17 +688,20 @@ func withFakeOperatorAddress<T: Sendable>(
 func withFakeOperator<T: Sendable>(
     _ state: FakeOperatorState,
     tokenTransactionVersion: TokenTransactionVersion = .v3,
+    ssp: StubSsp.Endpoint? = nil,
     _ body: (SparkWallet) async throws -> T
 ) async throws -> T {
     try await withFakeOperatorAddress(state) { address in
-        try await withWallet(on: address, tokenTransactionVersion: tokenTransactionVersion, body)
+        try await withWallet(on: address, tokenTransactionVersion: tokenTransactionVersion, ssp: ssp, body)
     }
 }
 
-/// A regtest wallet whose one operator is at `address`, closed after `body`.
+/// A regtest wallet whose one operator is at `address`, closed after `body`. Its SSP is `ssp`, or
+/// else unreachable; a Lightning send asks it again without pausing.
 private func withWallet<T: Sendable>(
     on address: String,
     tokenTransactionVersion: TokenTransactionVersion,
+    ssp: StubSsp.Endpoint?,
     _ body: (SparkWallet) async throws -> T
 ) async throws -> T {
     let config = SparkConfig(
@@ -703,17 +712,20 @@ private func withWallet<T: Sendable>(
             identityPublicKeyHex: "03dfbdff4b6332c220f8fa2ba8ed496c698ceada563fa01b67d9983bfc5c95e763"
         )],
         // A scheme URLSession cannot send: every SSP call fails at once, without retries.
-        sspURL: "unreachable://127.0.0.1/graphql",
+        sspURL: ssp?.url ?? "unreachable://127.0.0.1/graphql",
         sspIdentityPublicKeyHex: "022bf283544b16c0622daecb79422007d167eca6ce9f0c98c0c49833b1f7170bfe",
         tokenTransactionVersion: tokenTransactionVersion
     )
-    let wallet = try SparkWallet(
+    let wallet = SparkWallet(
         config: config,
-        mnemonic: "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-        account: 0
+        signer: try SparkSigner(
+            mnemonic: "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+            account: 0
+        ),
+        sspSession: ssp?.session ?? .shared
     )
     do {
-        let result = try await body(wallet)
+        let result = try await LightningSendAsking.$current.withValue(.immediate) { try await body(wallet) }
         await wallet.close()
         return result
     } catch {

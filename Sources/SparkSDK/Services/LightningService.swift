@@ -160,16 +160,28 @@ extension SparkWallet {
         // Resuming a send the coordinator already holds: its leaves are locked for this payment,
         // so selecting leaves again would come up short (or swap for nothing) and a second swap
         // would be refused. Check what it holds and have the SSP pay from that.
-        if let resumeTransferId, let held = try await heldLightningSend(transferId: resumeTransferId) {
-            try LightningValidator.verifyHeldSend(
-                held, transferId: resumeTransferId, for: payment,
-                identityPublicKey: signer.identityPublicKey, sspIdentityPublicKey: try config.requireSspIdentityPublicKey()
-            )
-            return try await requestLightningSend(payment, transferId: resumeTransferId)
+        if let resumeTransferId {
+            let held: Spark_PreimageRequestWithTransfer?
+            do {
+                held = try await heldLightningSend(transferId: resumeTransferId)
+            } catch {
+                // The id may name a swap the coordinator holds, as the reference SDK assumes.
+                throw SparkError.lightningSendIncomplete(
+                    transferId: resumeTransferId, reason: "the coordinator could not say what it holds under the id: \(error)"
+                )
+            }
+            if let held {
+                try LightningValidator.verifyHeldSend(
+                    held, transferId: resumeTransferId, for: payment,
+                    identityPublicKey: signer.identityPublicKey, sspIdentityPublicKey: try config.requireSspIdentityPublicKey()
+                )
+                return try await requestLightningSend(payment, transferId: resumeTransferId, sspFirstSeesTransfer: false)
+            }
         }
         let transferId = resumeTransferId ?? UUID().uuidString.lowercased()
         _ = try await startLightningSend(payment, transferId: transferId)
-        return try await requestLightningSend(payment, transferId: transferId)
+        // A caller's id may name a request the SSP holds from an earlier payment.
+        return try await requestLightningSend(payment, transferId: transferId, sspFirstSeesTransfer: resumeTransferId == nil)
     }
 
     /// The Lightning send this wallet started under `transferId`, as the coordinator holds it —
@@ -330,27 +342,41 @@ extension SparkWallet {
     }
 
     /// Step 4 of a Lightning send: ask the SSP to pay the invoice from the transfer the
-    /// coordinator holds. The leaves are locked for that transfer by now, so any failure surfaces
-    /// its id for the app to resume (same `transferId`) or reconcile via the SSP.
-    func requestLightningSend(_ payment: LightningPayment, transferId: String) async throws -> String {
-        let sspVariables = Self.lightningSendVariables(
-            encodedInvoice: payment.encodedInvoice,
-            amountlessInvoiceAmountSats: payment.amountlessInvoiceAmountSats,
-            transferId: transferId
-        )
-        let sspResponse: [String: Any]
-        do {
-            sspResponse = try await sspClient.executeRaw(
+    /// coordinator holds, again while it gives no answer (`LightningSendAsking`), each ask sent
+    /// once. The leaves are locked for that transfer by now, so any ending but a checked answer
+    /// surfaces its id: `lightningSendRefused` when the SSP refused the first ask of an id it
+    /// cannot have seen (`sspFirstSeesTransfer`), `lightningSendIncomplete` for the app to
+    /// resume (same `transferId`) or reconcile via the SSP otherwise.
+    func requestLightningSend(
+        _ payment: LightningPayment, transferId: String, sspFirstSeesTransfer: Bool
+    ) async throws -> String {
+        let answer = try await LightningSendAsking.current.ask(
+            transferId: transferId, sspFirstSeesTransfer: sspFirstSeesTransfer
+        ) { transferId in
+            let response = try await sspClient.executeOnce(
                 query: GraphQLMutations.requestLightningSend,
-                variables: sspVariables
+                variables: Self.lightningSendVariables(
+                    encodedInvoice: payment.encodedInvoice,
+                    amountlessInvoiceAmountSats: payment.amountlessInvoiceAmountSats,
+                    transferId: transferId
+                )
             )
-        } catch {
-            throw SparkError.lightningSendIncomplete(transferId: transferId, reason: String(describing: error))
+            return Self.lightningSendAnswer(response)
         }
-
         return try Self.checkedLightningSendRequestId(
-            sspResponse, encodedInvoice: payment.encodedInvoice, transferId: transferId
+            answer.data, encodedInvoice: payment.encodedInvoice, transferId: transferId
         )
+    }
+
+    /// The SSP's answer to `request_lightning_send` when it holds a request with an id and an
+    /// invoice, else nil: no answer, to ask again.
+    static func lightningSendAnswer(_ response: [String: Any]) -> GraphQLResponse? {
+        guard let send = response["request_lightning_send"] as? [String: Any],
+              let request = send["request"] as? [String: Any],
+              request["id"] is String, request["encoded_invoice"] is String else {
+            return nil
+        }
+        return GraphQLResponse(data: response)
     }
 
     /// The SSP's statuses for a Lightning send whose invoice was not paid: a payment that failed,
@@ -365,8 +391,8 @@ extension SparkWallet {
     ]
 
     /// The id of the request the SSP answered `request_lightning_send` with, once checked. It must
-    /// be a send of this invoice: the SSP answers a transfer id or idempotency key it already knows
-    /// with the request it holds, whatever invoice the call named, as the reference SDK checks.
+    /// be a send of this invoice: the SSP answers a transfer id it already knows with the request it
+    /// holds, whatever invoice the call named, as the reference SDK checks.
     /// And the SSP must not report the invoice unpaid. The swap is held by now, so a failed check
     /// surfaces its transfer id.
     static func checkedLightningSendRequestId(
@@ -383,8 +409,8 @@ extension SparkWallet {
         guard invoice.lowercased() == encodedInvoice.lowercased() else {
             throw SparkError.lightningSendIncomplete(
                 transferId: transferId,
-                reason: "the SSP answered with request \(id), a send of another invoice: the transfer id or idempotency key "
-                    + "belongs to an earlier send, and the swap under the transfer id stays held"
+                reason: "the SSP answered with request \(id), a send of another invoice: the transfer id belongs to an "
+                    + "earlier send, and the swap under it stays held"
             )
         }
         if let status = request["status"] as? String, unpaidLightningSendStatuses.contains(status) {
