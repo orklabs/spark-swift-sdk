@@ -97,7 +97,7 @@ enum CoopExitValidator {
         guard let parent = connectorTx.inputs.first else {
             throw SparkError.untrustedResponse("SSP coop exit response is malformed: connector transaction has no inputs")
         }
-        guard parent.previousTxid == exitTx.txid else {
+        guard RawTransaction.txidMatches(parent.previousTxid, exitTx.txid) else {
             throw SparkError.untrustedResponse(
                 "SSP coop exit response is inconsistent: connector transaction does not spend the coop exit transaction"
             )

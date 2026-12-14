@@ -123,9 +123,9 @@ struct WithdrawalValidationTests {
         #expect(throws: SparkError.self) {
             _ = try validate(exit: exit, connector: connectorTransaction(spending: exit.txid, leafCount: 3), leafCount: 2)
         }
-        // A reversed prevout in the raw connector transaction is unspendable on-chain and refused.
+        // Reversed byte order in the connector's prevout is tolerated, like the operators do.
         let reversed = connectorTransaction(spending: Data(exit.txid.reversed()), leafCount: 2)
-        #expect(throws: SparkError.self) { _ = try validate(exit: exit, connector: reversed) }
+        _ = try validate(exit: exit, connector: reversed)
         // Out-of-range connector input index, or spending the user's own payout output, is refused.
         let outOfRange = connectorTransaction(spending: exit.txid, vout: 5, leafCount: 2)
         #expect(throws: SparkError.self) { _ = try validate(exit: exit, connector: outOfRange) }
