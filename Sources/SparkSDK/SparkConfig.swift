@@ -104,6 +104,27 @@ public struct SparkConfig: Sendable {
         }
     }
 
+    /// Validated block explorer base URL. Mainnet refuses plaintext `http://` (matching operators
+    /// and SSP); regtest allows `http://` for local Esplora instances.
+    func validatedExplorerBaseURL() throws -> String {
+        let trimmed = explorerBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: trimmed),
+              let scheme = url.scheme?.lowercased(),
+              let host = url.host, !host.isEmpty else {
+            throw SparkError.invalidArgument("Invalid block explorer URL: \(explorerBaseURL)")
+        }
+        if network == .mainnet {
+            guard scheme == "https" else {
+                throw SparkError.invalidArgument("Mainnet requires an https:// block explorer URL, got \(explorerBaseURL)")
+            }
+        } else {
+            guard scheme == "https" || scheme == "http" else {
+                throw SparkError.invalidArgument("Block explorer URL must use http:// or https://, got \(explorerBaseURL)")
+            }
+        }
+        return trimmed
+    }
+
     /// The threshold the Spark deployments use for a given operator count (2 of 3, 3 of 5).
     /// Never defaults below 2 so a misconfigured single-operator list cannot silently drop to 1-of-1.
     static func defaultThreshold(operatorCount: Int) -> UInt32 {

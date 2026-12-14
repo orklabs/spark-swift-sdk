@@ -367,13 +367,33 @@ struct SecurityAndConcurrencyFixesTests {
         #expect(try min64.readVarInt() == 0x1_0000_0000)
     }
 
-    @Test("SparkConfig handles empty or single operator list safely")
-    func sparkConfigEdgeCases() {
+    @Test("SparkConfig handles empty or single operator list safely and enforces HTTPS explorer URL on mainnet")
+    func sparkConfigEdgeCases() async throws {
         let empty = SparkConfig(signingOperators: [])
         #expect(empty.coordinatorAddress.isEmpty)
         #expect(SparkConfig.defaultThreshold(operatorCount: 1) == 2)
         #expect(SparkConfig.defaultThreshold(operatorCount: 3) == 2)
         #expect(SparkConfig.defaultThreshold(operatorCount: 5) == 3)
+
+        // Mainnet refuses plaintext http:// explorer URLs; https:// passes; regtest allows http://.
+        let insecureMainnet = SparkConfig(network: .mainnet, explorerBaseURL: "http://mempool.space/api")
+        #expect(throws: SparkError.self) { _ = try insecureMainnet.validatedExplorerBaseURL() }
+        #expect(try SparkConfig(network: .mainnet, explorerBaseURL: "https://mempool.space/api").validatedExplorerBaseURL() == "https://mempool.space/api")
+        #expect(try SparkConfig(network: .regtest, explorerBaseURL: "http://localhost:3000").validatedExplorerBaseURL() == "http://localhost:3000")
+
+        let wallet = try SparkWallet(
+            config: insecureMainnet,
+            mnemonic: "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+        )
+        do {
+            _ = try await wallet.broadcastTransaction("02000000")
+            Issue.record("broadcastTransaction allowed plaintext http:// explorer on mainnet")
+        } catch SparkError.invalidArgument {}
+        do {
+            _ = try await wallet.getWatchtowerExitedLeaves()
+            Issue.record("getWatchtowerExitedLeaves allowed plaintext http:// explorer on mainnet")
+        } catch SparkError.invalidArgument {}
+        await wallet.close()
     }
 
     @Test("renewExhaustedLeaves serializes on spendLock", .timeLimit(.minutes(1)))

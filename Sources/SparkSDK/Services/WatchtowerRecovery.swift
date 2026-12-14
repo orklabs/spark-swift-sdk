@@ -511,7 +511,8 @@ extension SparkWallet {
     /// recovery landed. Which transaction confirmed is read from the block explorer, and from the
     /// operators' record when the explorer cannot tell.
     public func getWatchtowerExitedLeaves() async throws -> [WatchtowerExitedLeaf] {
-        try await watchtowerExitedLeaves(chain: EsploraRecoveryChainSource(baseURL: config.explorerBaseURL))
+        let baseURL = try config.validatedExplorerBaseURL()
+        return try await watchtowerExitedLeaves(chain: EsploraRecoveryChainSource(baseURL: baseURL))
     }
 
     func watchtowerExitedLeaves(chain: any RecoveryChainSource) async throws -> [WatchtowerExitedLeaf] {
@@ -546,10 +547,11 @@ extension SparkWallet {
         destinationAddress: String,
         satsPerVbyte: UInt64
     ) async throws -> String {
-        try await recoverWatchtowerExitedLeaf(
+        let baseURL = try config.validatedExplorerBaseURL()
+        return try await recoverWatchtowerExitedLeaf(
             leafId: leafId, recoveryTxid: recoveryTxid, outputIndex: outputIndex,
             destinationAddress: destinationAddress, satsPerVbyte: satsPerVbyte,
-            chain: EsploraRecoveryChainSource(baseURL: config.explorerBaseURL)
+            chain: EsploraRecoveryChainSource(baseURL: baseURL)
         )
     }
 
