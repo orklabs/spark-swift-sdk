@@ -170,6 +170,19 @@ actor FakeOperatorState {
         self.nodes = nodes.sorted { $0.id < $1.id }
     }
 
+    /// Every `recover_watchtower_exited_leaf` request, in order.
+    private(set) var watchtowerRecoveries: [Spark_RecoverWatchtowerExitedLeafRequest] = []
+    /// What `recover_watchtower_exited_leaf` answers; nil refuses with `FakeOperator.recoveryRefusal`.
+    private(set) var watchtowerRecoveryAnswer: Spark_RecoverWatchtowerExitedLeafResponse?
+
+    func recordWatchtowerRecovery(_ request: Spark_RecoverWatchtowerExitedLeafRequest) {
+        watchtowerRecoveries.append(request)
+    }
+
+    func setWatchtowerRecoveryAnswer(_ answer: Spark_RecoverWatchtowerExitedLeafResponse?) {
+        watchtowerRecoveryAnswer = answer
+    }
+
     func recordNodeQuery(_ query: Spark_QueryNodesRequest) {
         nodeQueries.append(query)
     }
@@ -309,6 +322,7 @@ struct FakeOperator: RegistrableRPCService {
         registerSparkService(with: &router)
         registerTransferMethods(with: &router)
         registerSendMethods(with: &router)
+        registerWatchtowerMethods(with: &router)
         registerTokenService(with: &router)
         registerTokenTransactions(with: &router)
     }

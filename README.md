@@ -53,6 +53,8 @@
 - **Lightning** — create BOLT-11 invoices, pay invoices, fee estimation, LNURL-pay support.
 - **Spark transfers** — send and receive between Spark wallets with sub-second finality.
 - **Withdrawals** — cooperative exit to any on-chain Bitcoin address.
+- **Watchtower recovery** — find the leaves a watchtower exit stranded and sweep them back on
+  chain.
 - **Tokens** — create, mint, transfer, and query Spark token balances.
 - **Swaps** — denominate leaves via the SSP swap service.
 - **Events** — async stream of incoming transfers and deposit confirmations.
@@ -267,6 +269,28 @@ reports sats in leaves whose refund timelock is below 100 blocks, which the oper
 neither move nor renew and which only a unilateral exit can recover. Leaves at 100–199 blocks
 are renewable: they count as available, every spend path renews them first, and a drain reports
 any the operators did not renew as `unrenewedSats`.
+
+#### Leaves stranded by a watchtower exit
+
+When a watchtower puts an ancestor's transaction on chain, the leaves under it leave the balance:
+none of their pre-signed transactions can confirm any more. Their sats sit in an on-chain output
+that the wallet and the operators can spend only together. List them and sweep them back:
+
+```swift
+for leaf in try await wallet.getWatchtowerExitedLeaves() where leaf.recovery != nil {
+    // leaf.recovery?.valueSats is what the sweep pays out from, before its fee.
+    let txid = try await wallet.recoverAndBroadcastWatchtowerExitedLeaf(
+        leafId: leaf.leafId,
+        destinationAddress: "bc1q...",
+        satsPerVbyte: 5        // 1 to 150; the transaction is priced at 194 vB
+    )
+    print("swept \(leaf.leafId) in \(txid)")
+}
+```
+
+Recovered leaves stay listed, as `.watchtowerExitRecovered`: the operators never see the
+broadcast, so check the chain to know whether a sweep confirmed. To replace one that confirms
+too slowly, recover it again at a higher fee; every sweep spends the same output.
 
 ### Tokens
 

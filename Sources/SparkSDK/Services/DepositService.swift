@@ -513,15 +513,9 @@ extension SparkWallet {
 
     /// Broadcast a raw transaction hex via mempool/electrs API
     public func broadcastTransaction(_ txHex: String) async throws -> String {
-        let baseURL: String
-        switch config.network {
-        case .mainnet:
-            baseURL = "https://mempool.space/api"
-        case .regtest:
-            baseURL = "http://localhost:3000"
+        guard let url = URL(string: "\(config.explorerBaseURL)/tx") else {
+            throw SparkError.invalidArgument("cannot build a block explorer URL")
         }
-
-        let url = URL(string: "\(baseURL)/tx")!
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.httpBody = Data(txHex.utf8)
@@ -632,15 +626,7 @@ extension SparkWallet {
     /// 64 hex characters or a reply that is not hex, instead of trapping on either.
     func fetchRawTransaction(txID: String) async throws -> Data {
         let txid = try DepositOutpoint.normalizedTxid(txID)
-        let baseURL: String
-        switch config.network {
-        case .mainnet:
-            baseURL = "https://mempool.space/api"
-        case .regtest:
-            baseURL = "http://localhost:3000"
-        }
-
-        guard let url = URL(string: "\(baseURL)/tx/\(txid)/hex") else {
+        guard let url = URL(string: "\(config.explorerBaseURL)/tx/\(txid)/hex") else {
             throw SparkError.invalidArgument("cannot build a block explorer URL for \(txid)")
         }
         let (data, response) = try await URLSession.shared.data(from: url)

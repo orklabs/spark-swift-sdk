@@ -127,6 +127,14 @@ public struct SparkConfig: Sendable {
         network.name
     }
 
+    /// The Esplora API the wallet reads transactions from and broadcasts to.
+    var explorerBaseURL: String {
+        switch network {
+        case .mainnet: return "https://mempool.space/api"
+        case .regtest: return "http://localhost:3000"
+        }
+    }
+
     var networkProto: Spark_Network {
         switch network {
         case .mainnet: return .mainnet

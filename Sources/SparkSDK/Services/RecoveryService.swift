@@ -52,7 +52,7 @@ extension SparkWallet {
     /// chain in ONE message, and long-lived wallets exceed the transport's
     /// 4 MiB default cap (seen live: 6.9 MB → resourceExhausted). Raise both
     /// size limits for the recovery queries only.
-    private static var recoveryCallOptions: CallOptions {
+    static var recoveryCallOptions: CallOptions {
         var options = CallOptions.defaults
         options.maxRequestMessageBytes = 128 * 1024 * 1024
         options.maxResponseMessageBytes = 128 * 1024 * 1024
