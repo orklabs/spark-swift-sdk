@@ -27,6 +27,20 @@ final class TokenTransferAttempts: Sendable {
         let transaction: TokenTransactionDraft
         /// The outputs it spends.
         let spentOutputs: [SparkToken_OutputWithPreviousTransactionData]
+        /// Acquisition token from `TokenOutputLocks` (0 when unowned).
+        let lockOwner: UInt64
+
+        init(
+            request: Request,
+            transaction: TokenTransactionDraft,
+            spentOutputs: [SparkToken_OutputWithPreviousTransactionData],
+            lockOwner: UInt64 = 0
+        ) {
+            self.request = request
+            self.transaction = transaction
+            self.spentOutputs = spentOutputs
+            self.lockOwner = lockOwner
+        }
     }
 
     /// How many keys are remembered; the oldest is forgotten first.

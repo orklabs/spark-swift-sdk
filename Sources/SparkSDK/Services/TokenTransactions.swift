@@ -170,7 +170,8 @@ extension SparkWallet {
     func sendTokenTransaction(
         _ draft: TokenTransactionDraft,
         spentOutputs: [SparkToken_OutputWithPreviousTransactionData] = [],
-        idempotencyKey: String? = nil
+        idempotencyKey: String? = nil,
+        lockOwner: UInt64 = 0
     ) async throws -> (transactionHash: String, tokenIdentifier: Data?) {
         let owners = Self.sortedSpentOutputs(spentOutputs).map(\.output.ownerPublicKey)
         switch draft {
@@ -181,7 +182,8 @@ extension SparkWallet {
                 partial,
                 spentOutputs: spentOutputs,
                 spentOutputOwners: owners,
-                idempotencyKey: idempotencyKey
+                idempotencyKey: idempotencyKey,
+                lockOwner: lockOwner
             )
         }
     }
@@ -193,12 +195,13 @@ extension SparkWallet {
         _ partial: SparkToken_PartialTokenTransaction,
         spentOutputs: [SparkToken_OutputWithPreviousTransactionData],
         spentOutputOwners: [Data],
-        idempotencyKey: String?
+        idempotencyKey: String?,
+        lockOwner: UInt64
     ) async throws -> (transactionHash: String, tokenIdentifier: Data?) {
         // Release acquired locks only if cancellation or error occurs *before* the broadcast RPC is
         // dispatched (and when no idempotency cache entry holds the draft for retry). Once the RPC
         // goes out, the 30 s lock must stay so an in-flight transaction is never double-spent.
-        let canReleaseBeforeRpc = idempotencyKey == nil && !spentOutputs.isEmpty
+        let canReleaseBeforeRpc = idempotencyKey == nil && !spentOutputs.isEmpty && lockOwner != 0
         var rpcDispatched = false
         do {
             try Task.checkCancellation()
@@ -228,7 +231,7 @@ extension SparkWallet {
             return (hash.hexString, response.hasTokenIdentifier ? response.tokenIdentifier : nil)
         } catch {
             if canReleaseBeforeRpc && !rpcDispatched {
-                tokenOutputLocks.release(spentOutputs)
+                tokenOutputLocks.release(spentOutputs, ownerToken: lockOwner)
             }
             throw error
         }

@@ -456,18 +456,21 @@ struct SecurityAndConcurrencyFixesTests {
         let locks = TokenOutputLocks(expiry: .seconds(30))
         let outA = makeOutput(0xAA)
         let outB = makeOutput(0xBB)
-        let pickedA = try locks.acquire([outA, outB]) { available in
+        let (pickedA, ownerA) = try locks.acquireWithOwner([outA, outB]) { available in
             #expect(available.count == 2)
             return [available[0]]
         }
-        let pickedB = try locks.acquire([outA, outB]) { available in
+        let (pickedB, ownerB) = try locks.acquireWithOwner([outA, outB]) { available in
             #expect(available.count == 1)
             return [available[0]]
         }
         #expect(pickedA.count == 1 && pickedB.count == 1)
 
-        // Releasing outA frees only outA; outB remains locked.
-        locks.release(pickedA)
+        // Wrong owner token cannot unlock A; matching ownerA frees only outA; outB remains locked.
+        locks.release(pickedA, ownerToken: ownerB)
+        #expect(try locks.acquire([outA, outB]) { $0 }.isEmpty)
+
+        locks.release(pickedA, ownerToken: ownerA)
         let reacquired = try locks.acquire([outA, outB]) { available in
             #expect(available.count == 1)
             #expect(available[0].previousTransactionHash == outA.previousTransactionHash)
@@ -475,25 +478,38 @@ struct SecurityAndConcurrencyFixesTests {
         }
         #expect(reacquired.count == 1)
 
+        // After expiry and re-acquisition by owner 2, a stale release by owner 1 leaves owner 2's lock intact.
+        let shortLocks = TokenOutputLocks(expiry: .milliseconds(40))
+        let (first, firstOwner) = try shortLocks.acquireWithOwner([outA]) { $0 }
+        try await Task.sleep(for: .milliseconds(80))
+        let (second, secondOwner) = try shortLocks.acquireWithOwner([outA]) { $0 }
+        #expect(second.count == 1 && secondOwner != firstOwner)
+        shortLocks.release(first, ownerToken: firstOwner)
+        #expect(try shortLocks.acquire([outA]) { $0 }.isEmpty)
+        shortLocks.release(second, ownerToken: secondOwner)
+        #expect(try shortLocks.acquire([outA]) { $0 }.count == 1)
+
         // Pre-RPC failure (or cancellation before dispatch) in sendTokenTransaction releases its outputs.
         let wallet = try SparkWallet(
             config: SparkConfig(network: .regtest, signingOperators: []),
             mnemonic: "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
         )
-        let locked = try wallet.tokenOutputLocks.acquire([outA]) { $0 }
+        let (locked, lockedOwner) = try wallet.tokenOutputLocks.acquireWithOwner([outA]) { $0 }
         let draft = TokenTransactionDraft.v3(SparkToken_PartialTokenTransaction())
         do {
-            _ = try await wallet.sendTokenTransaction(draft, spentOutputs: locked, idempotencyKey: nil)
+            _ = try await wallet.sendTokenTransaction(draft, spentOutputs: locked, idempotencyKey: nil, lockOwner: lockedOwner)
             Issue.record("empty partial token transaction succeeded")
         } catch {}
         // Output was released because failure happened before RPC dispatch.
-        let availableAfterFailure = try wallet.tokenOutputLocks.acquire([outA]) { $0 }
+        let (availableAfterFailure, failureOwner) = try wallet.tokenOutputLocks.acquireWithOwner([outA]) { $0 }
         #expect(availableAfterFailure.count == 1)
 
         // A cancelled task entering sendTokenTransaction releases its outputs before RPC dispatch.
         let cancelledTask = Task {
             while !Task.isCancelled { await Task.yield() }
-            return try await wallet.sendTokenTransaction(draft, spentOutputs: availableAfterFailure, idempotencyKey: nil)
+            return try await wallet.sendTokenTransaction(
+                draft, spentOutputs: availableAfterFailure, idempotencyKey: nil, lockOwner: failureOwner
+            )
         }
         cancelledTask.cancel()
         do {

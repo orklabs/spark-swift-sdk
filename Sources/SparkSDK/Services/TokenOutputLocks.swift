@@ -14,9 +14,14 @@ import Synchronization
 final class TokenOutputLocks: Sendable {
     typealias Output = SparkToken_OutputWithPreviousTransactionData
 
+    private struct State {
+        var locks: [String: (lockedAt: ContinuousClock.Instant, ownerToken: UInt64)] = [:]
+        var nextOwnerToken: UInt64 = 0
+    }
+
     let expiry: Duration
-    /// When each locked output (`key(_:)`) was picked.
-    private let lockedAt = Mutex<[String: ContinuousClock.Instant]>([:])
+    /// When each locked output (`key(_:)`) was picked, along with the acquisition's owner token.
+    private let state = Mutex(State())
 
     init(expiry: Duration = .seconds(30)) {
         self.expiry = expiry
@@ -26,29 +31,45 @@ final class TokenOutputLocks: Sendable {
     /// locks the picked ones. Picking and locking happen under one lock, so concurrent sends
     /// never pick the same output.
     func acquire(_ outputs: [Output], select: ([Output]) throws -> [Output]) throws -> [Output] {
-        try lockedAt.withLock { locks in
+        try acquireWithOwner(outputs, select: select).outputs
+    }
+
+    /// Picks with `select` among spendable outputs, locks them under a unique `ownerToken`,
+    /// and returns both the selected outputs and the token needed to release them early.
+    func acquireWithOwner(
+        _ outputs: [Output],
+        select: ([Output]) throws -> [Output]
+    ) throws -> (outputs: [Output], ownerToken: UInt64) {
+        try state.withLock { state in
             let now = ContinuousClock.now
-            locks = locks.filter { now - $0.value < expiry }
+            state.locks = state.locks.filter { now - $0.value.lockedAt < expiry }
             // Pending on the operators: their status covers it from here.
             for output in outputs where output.output.hasStatus && output.output.status == .pendingOutbound {
-                locks[Self.key(output)] = nil
+                state.locks[Self.key(output)] = nil
             }
-            let spendable = outputs.filter { Self.isAvailable($0) && locks[Self.key($0)] == nil }
+            let spendable = outputs.filter { Self.isAvailable($0) && state.locks[Self.key($0)] == nil }
             let selected = try select(spendable)
+            state.nextOwnerToken &+= 1
+            if state.nextOwnerToken == 0 { state.nextOwnerToken = 1 }
+            let token = state.nextOwnerToken
             for output in selected {
-                locks[Self.key(output)] = now
+                state.locks[Self.key(output)] = (now, token)
             }
-            return selected
+            return (selected, token)
         }
     }
 
-    /// Release locks for `outputs` when a send failed or was cancelled *before* any RPC reached the
-    /// coordinator. Never call this once `broadcast_transaction` has been dispatched.
-    func release(_ outputs: [Output]) {
-        guard !outputs.isEmpty else { return }
-        lockedAt.withLock { locks in
+    /// Release locks for `outputs` owned by `ownerToken` when a send failed or was cancelled
+    /// *before* any RPC reached the coordinator. Entries whose lock expired and was re-acquired
+    /// by another send are left intact. Never call this once `broadcast_transaction` has been dispatched.
+    func release(_ outputs: [Output], ownerToken: UInt64) {
+        guard !outputs.isEmpty, ownerToken != 0 else { return }
+        state.withLock { state in
             for output in outputs {
-                locks[Self.key(output)] = nil
+                let key = Self.key(output)
+                if state.locks[key]?.ownerToken == ownerToken {
+                    state.locks[key] = nil
+                }
             }
         }
     }

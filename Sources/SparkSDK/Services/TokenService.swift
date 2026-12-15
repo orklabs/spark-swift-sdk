@@ -45,7 +45,7 @@ extension SparkWallet {
         }
 
         return try await sendTokenTransaction(
-            attempt.transaction, spentOutputs: attempt.spentOutputs, idempotencyKey: idempotencyKey
+            attempt.transaction, spentOutputs: attempt.spentOutputs, idempotencyKey: idempotencyKey, lockOwner: attempt.lockOwner
         ).transactionHash
     }
 
@@ -62,7 +62,7 @@ extension SparkWallet {
 
         // Only available outputs no other send from this wallet has picked (see `TokenOutputLocks`).
         try Task.checkCancellation()
-        let selected = try tokenOutputLocks.acquire(outputs) {
+        let (selected, lockOwner) = try tokenOutputLocks.acquireWithOwner(outputs) {
             try Self.selectTokenOutputs($0, amount: request.amount, strategy: strategy, tokenIdentifier: tokenIdentifier)
         }
 
@@ -74,9 +74,11 @@ extension SparkWallet {
                 spending: selected,
                 outputs: try Self.transferOutputs(spending: selected, paying: [receiver], changeOwner: signer.identityPublicKey)
             )
-            return TokenTransferAttempts.Attempt(request: request, transaction: draft, spentOutputs: selected)
+            return TokenTransferAttempts.Attempt(
+                request: request, transaction: draft, spentOutputs: selected, lockOwner: lockOwner
+            )
         } catch {
-            tokenOutputLocks.release(selected)
+            tokenOutputLocks.release(selected, ownerToken: lockOwner)
             throw error
         }
     }
@@ -278,16 +280,23 @@ extension SparkWallet {
             throw SparkError.insufficientTokenBalance(token: tokenIdentifier, need: "\(tokenAmount)", have: "0")
         }
 
-        let selected = try tokenOutputLocks.acquire(outputs) {
+        try Task.checkCancellation()
+        let (selected, lockOwner) = try tokenOutputLocks.acquireWithOwner(outputs) {
             try Self.selectTokenOutputs($0, amount: tokenAmount, strategy: strategy, tokenIdentifier: tokenIdentifier)
         }
 
-        let burn = TokenOutputSpec(owner: burnPubKey, tokenIdentifier: rawTokenId, amount: tokenAmount)
-        let draft = transferDraft(
-            spending: selected,
-            outputs: try Self.transferOutputs(spending: selected, paying: [burn], changeOwner: signer.identityPublicKey)
-        )
-        return try await sendTokenTransaction(draft, spentOutputs: selected).transactionHash
+        let draft: TokenTransactionDraft
+        do {
+            let burn = TokenOutputSpec(owner: burnPubKey, tokenIdentifier: rawTokenId, amount: tokenAmount)
+            draft = transferDraft(
+                spending: selected,
+                outputs: try Self.transferOutputs(spending: selected, paying: [burn], changeOwner: signer.identityPublicKey)
+            )
+        } catch {
+            tokenOutputLocks.release(selected, ownerToken: lockOwner)
+            throw error
+        }
+        return try await sendTokenTransaction(draft, spentOutputs: selected, lockOwner: lockOwner).transactionHash
     }
 
     // MARK: - Token Output Selection
