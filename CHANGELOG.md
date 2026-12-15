@@ -13,6 +13,12 @@ migration note.
 
 ## [Unreleased]
 
+Nothing yet.
+
+---
+
+## [0.4.0] — 2026-12-14
+
 ### Security
 - **FROST adaptor signing v2 (`adaptor_v2`):** Leaf swaps (`SwapService`) now pass `adaptorV2: true`
   to `signFrost` and `aggregateFrost` and set `AdaptorPublicKeyPackage.adaptor_v2 = true`, binding
@@ -790,7 +796,8 @@ Initial public release.
 - FROST threshold signing via `spark_frostFFI.xcframework` (Rust UniFFI).
 - Test suite: BIP-39 vectors, key derivation, token validation, full integration coverage.
 
-[Unreleased]: https://github.com/orklabs/spark-swift-sdk/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/orklabs/spark-swift-sdk/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/orklabs/spark-swift-sdk/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/orklabs/spark-swift-sdk/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/orklabs/spark-swift-sdk/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/orklabs/spark-swift-sdk/compare/v0.2.1...v0.3.0
