@@ -142,12 +142,16 @@ extension SparkWallet {
     }
 
     /// Best-effort renewal of the renewable leaves among `leafIds`.
+    /// Runs under `spendLock` (always acquired outside `claimLock`) so post-claim renewals cannot
+    /// race with concurrent sends.
     func renewClaimedLeaves(_ leafIds: [String]) async {
         guard !leafIds.isEmpty else { return }
         let ids = Set(leafIds)
-        guard let leaves = try? await getLeaves().filter({ ids.contains($0.id) }),
-              !Self.renewalCandidates(leaves).renewable.isEmpty else { return }
-        _ = try? await renewLeaves(leaves)
+        _ = try? await spendLock.run {
+            let leaves = try await self.getLeaves().filter { ids.contains($0.id) }
+            guard !Self.renewalCandidates(leaves).renewable.isEmpty else { return }
+            _ = try await self.renewLeaves(leaves)
+        }
     }
 
     /// Claim every pending inbound transfer; returns how many were claimed. Transfers that cannot
