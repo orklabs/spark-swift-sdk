@@ -35,13 +35,18 @@ migration note.
   - Split UniFFI bindings into a dedicated `SparkFrostBindings` target with secret-safe
     `CustomDebugStringConvertible` / `CustomReflectable` redaction (`FrostRedaction.swift`).
 - Concurrency and lifecycle hardening:
-  - `renewExhaustedLeaves()`, `consolidateLeaves()`, and `requestLeavesSwap()` serialize against
-    spends on `spendLock`; `AsyncSerialLock` wakes cancelled waiters without stalling the queue.
+  - `renewExhaustedLeaves()`, post-claim leaf renewals, `consolidateLeaves()`, and
+    `requestLeavesSwap()` serialize against spends on `spendLock`; `AsyncSerialLock` wakes cancelled
+    waiters without stalling the queue.
   - `SspAuthenticator` coalesces concurrent challenge/sign-in exchanges and only invalidates the
     specific rejected token; `TokenTransferAttempts` coalesces concurrent same-key transfer builds.
-  - `TokenOutputLocks` releases acquired outputs immediately if a non-idempotent token send fails
-    or is cancelled *before* `broadcast_transaction` is dispatched (preserving the 30 s lock once
-    the RPC is in flight).
+  - `TokenOutputLocks` releases acquired outputs (checked against the acquisition owner token so an
+    expired send cannot unlock outputs later re-acquired by another send) immediately if a
+    non-idempotent token send fails or is cancelled *before* `broadcast_transaction` is dispatched
+    (preserving the 30 s lock once the RPC is in flight).
+  - Queried static deposit addresses reject incomplete `proofOfPossession` payloads, and
+    `staticDepositVout` matches the deposit output first and verifies only the matched static
+    address so an unrelated archived static address cannot block claims, quotes, or refunds.
   - Token output selection handles >1,000 outputs without dropping larger outputs, checks
     `UInt128` addition for overflow, sorts spent outputs deterministically, and reports the actual
     token identifier in `insufficientTokenBalance`.
