@@ -17,7 +17,7 @@ matches its open-source Rust source.
 | Bound API           | UniFFI bindings for the `spark-frost` FROST signing implementation |
 | Upstream commit     | `467d3893d06d6d4c3c2d0c4ea83409ae9c6e9647` |
 | Patch applied       | [`scripts/patches/spark-frost-adaptor-v2.patch`](../scripts/patches/spark-frost-adaptor-v2.patch) (pins `lightsparkdev/frost` to `0248c4be09f878cac5c284244da36ef3a185b001` and exposes `adaptor_v2` in `spark-frost` / `spark-frost-uniffi`) |
-| Build date          | `2026-12-14` |
+| Build date          | `2026-12-15` |
 | Toolchain           | Rust `1.92.0` (`signer/rust-toolchain.toml`), Xcode `26.6` (`17F113`), macOS `26.5.2` (arm64) |
 
 ## Targets
@@ -66,10 +66,10 @@ They are verified against this table by `ci.yml` and `release.yml`.
 
 | Path | SHA-256 |
 |---|---|
-| `Info.plist` | `6f97211fd2d0435c4f89a146f873cdf85cb8f6ad0ef186cefa7d24508bd77dfc` |
-| `ios-arm64/libspark_frostFFI.a` | `6474b7ce8689250a028f17a94837cdc7d43fa4eafcf8f8c177c88c108d32487d` |
-| `ios-arm64_x86_64-simulator/libspark_frostFFI.a` | `d97bdf923647425eb1354a8e5b1f8e8ce5b7ce8ae074491d69f743625130aab7` |
-| `macos-arm64_x86_64/libspark_frostFFI.a` | `3b2f6622ee39c2d1ef70418a2333b8aba982834ce37abac97818fffe4ca0d5bc` |
+| `Info.plist` | `36d1cc069dcfe69d4dd0f737cc27af59373bc748d34280559d6942bda2e815f3` |
+| `ios-arm64/libspark_frostFFI.a` | `7eefc8f5bd1e99dcbd05ffb6a64957391d7c402eafe37a0b395dd596d978fa3e` |
+| `ios-arm64_x86_64-simulator/libspark_frostFFI.a` | `a4e6f597377dc459711ea37a7890b665328d6265be2520a350639860557004af` |
+| `macos-arm64_x86_64/libspark_frostFFI.a` | `52d644de9463ac5feadd01308b2ae682febdda6f26c62eb69b6398ab93df5c33` |
 
 To regenerate this table:
 

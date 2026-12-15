@@ -32,20 +32,27 @@ RUSTUP="$HOME/.cargo/bin/rustup"
 echo "==> Target: iOS >= $MIN_IOS, macOS >= $MIN_MACOS"
 
 # ── 1. Clone or check out Spark repo ────────────────────────────────
-if [ -d "$SPARK_DIR" ]; then
+if [ -d "$SPARK_DIR/.git" ]; then
     echo "==> Using existing Spark repo at $SPARK_DIR..."
 else
-    echo "==> Cloning Spark repo..."
+    rm -rf "$SPARK_DIR"
+    echo "==> Fetching Spark repo ($SPARK_COMMIT)..."
+    git init "$SPARK_DIR"
+    git -C "$SPARK_DIR" remote add origin "$SPARK_REPO"
+    git -C "$SPARK_DIR" config core.sparseCheckout true
+    git -C "$SPARK_DIR" sparse-checkout set signer protos
     if [ -n "$SPARK_COMMIT" ]; then
-        git clone "$SPARK_REPO" "$SPARK_DIR"
+        git -C "$SPARK_DIR" fetch --depth 1 --filter=blob:none origin "$SPARK_COMMIT"
+        git -C "$SPARK_DIR" checkout FETCH_HEAD
     else
-        git clone --depth 1 "$SPARK_REPO" "$SPARK_DIR"
+        git -C "$SPARK_DIR" fetch --depth 1 --filter=blob:none origin main
+        git -C "$SPARK_DIR" checkout FETCH_HEAD
     fi
 fi
 if [ -n "$SPARK_COMMIT" ] && [ "$(git -C "$SPARK_DIR" rev-parse HEAD)" != "$SPARK_COMMIT" ]; then
     echo "==> Checking out pinned commit $SPARK_COMMIT..."
-    git -C "$SPARK_DIR" fetch origin "$SPARK_COMMIT" --depth 1 || true
-    git -C "$SPARK_DIR" checkout "$SPARK_COMMIT"
+    git -C "$SPARK_DIR" fetch --depth 1 --filter=blob:none origin "$SPARK_COMMIT"
+    git -C "$SPARK_DIR" checkout FETCH_HEAD
 fi
 echo "==> Spark commit: $(git -C "$SPARK_DIR" rev-parse HEAD)"
 
@@ -111,8 +118,9 @@ PYEOF
 CARGO_HOME_RESOLVED="${CARGO_HOME:-$HOME/.cargo}"
 RUSTUP_HOME_RESOLVED="${RUSTUP_HOME:-$HOME/.rustup}"
 SPARK_DIR_REAL="$(cd "$SPARK_DIR" && pwd -P)"
-REMAP_RUSTFLAGS="--remap-path-prefix=${CARGO_HOME_RESOLVED}=/cargo --remap-path-prefix=${RUSTUP_HOME_RESOLVED}=/rustup --remap-path-prefix=${SPARK_DIR_REAL}=/build/spark --remap-path-prefix=${SPARK_DIR}=/build/spark --remap-path-prefix=${HOME}=/home/builder"
-REMAP_CFLAGS="-ffile-prefix-map=${CARGO_HOME_RESOLVED}=/cargo -ffile-prefix-map=${SPARK_DIR_REAL}=/build/spark -ffile-prefix-map=${SPARK_DIR}=/build/spark -ffile-prefix-map=${HOME}=/home/builder"
+# rustc and clang/gcc match remap prefixes in reverse order (last match wins): broadest ($HOME) first, most specific last.
+REMAP_RUSTFLAGS="--remap-path-prefix=${HOME}=/home/builder --remap-path-prefix=${CARGO_HOME_RESOLVED}=/cargo --remap-path-prefix=${RUSTUP_HOME_RESOLVED}=/rustup --remap-path-prefix=${SPARK_DIR}=/build/spark --remap-path-prefix=${SPARK_DIR_REAL}=/build/spark"
+REMAP_CFLAGS="-ffile-prefix-map=${HOME}=/home/builder -ffile-prefix-map=${CARGO_HOME_RESOLVED}=/cargo -ffile-prefix-map=${SPARK_DIR}=/build/spark -ffile-prefix-map=${SPARK_DIR_REAL}=/build/spark"
 
 build_target() {
     local target="$1"
@@ -219,12 +227,13 @@ file "$LIB"
 echo "    minos (must be <= the consuming app's deployment target):"
 otool -l "$LIB" 2>/dev/null | awk '/LC_BUILD_VERSION/{c=4} c&&c--{print} /minos/{exit}' || true
 for slice in ios-arm64 ios-arm64_x86_64-simulator macos-arm64_x86_64; do
-    if strings "$XCFW_DIR/$slice/libspark_frostFFI.a" | grep -Fq "$HOME"; then
-        echo "ERROR: Found builder home path ($HOME) embedded in $slice/libspark_frostFFI.a" >&2
+    if strings "$XCFW_DIR/$slice/libspark_frostFFI.a" | grep -E "($HOME|/Users/|antigravity|scratch/)" | head -n 1 | grep -q .; then
+        echo "ERROR: Found builder or checkout path embedded in $slice/libspark_frostFFI.a" >&2
+        strings "$XCFW_DIR/$slice/libspark_frostFFI.a" | grep -E "($HOME|/Users/|antigravity|scratch/)" | head -n 5 >&2
         exit 1
     fi
 done
-echo "    host path check: clean (no $HOME paths embedded)"
+echo "    host path check: clean (no host/checkout paths embedded)"
 
 echo ""
 echo "==> Done! xcframework rebuilt at:"
