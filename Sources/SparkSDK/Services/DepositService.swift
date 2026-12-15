@@ -332,8 +332,7 @@ extension SparkWallet {
         }
     }
 
-    /// Query all static deposit addresses for this wallet.
-    public func queryStaticDepositAddresses() async throws -> [StaticDepositAddress] {
+    private func queryRawStaticDepositAddresses() async throws -> [Spark_DepositAddressQueryResult] {
         let client = try await getCoordinatorClient()
         let metadata = try await getAuthMetadata(for: config.coordinatorAddress)
 
@@ -345,34 +344,60 @@ extension SparkWallet {
         let response = try await client.query_static_deposit_addresses(
             request: ClientRequest(message: request, metadata: metadata)
         )
+        return response.depositAddresses
+    }
 
-        let defaultStaticPubKey = try getPublicKeyBytes(privateKeyBytes: try signer.deriveStaticDepositKey(0), compressed: true)
-        return try response.depositAddresses.map { deposit in
-            let verifyingKey = Data(deposit.verifyingPublicKey)
-            guard (try? Self.leafNodeAddress(verifyingKey: verifyingKey, network: config.network)) == deposit.depositAddress else {
-                throw SparkError.untrustedResponse(
-                    "static deposit address \(deposit.depositAddress) does not pay the reported verifying key"
-                )
-            }
-            if deposit.hasProofOfPossession, !deposit.proofOfPossession.proofOfPossessionSignature.isEmpty {
-                var address = Spark_Address()
-                address.address = deposit.depositAddress
-                address.verifyingKey = verifyingKey
-                address.depositAddressProof = deposit.proofOfPossession
-                let userKey = deposit.userSigningPublicKey.isEmpty ? defaultStaticPubKey : Data(deposit.userSigningPublicKey)
-                try DepositAddressVerifier.verify(
-                    address,
-                    userSigningPublicKey: userKey,
-                    identityPublicKey: signer.identityPublicKey,
-                    isStatic: true,
-                    config: config
-                )
-            }
-            return StaticDepositAddress(
-                address: deposit.depositAddress,
-                verifyingKey: verifyingKey
+    private func verifyQueriedStaticDepositAddress(
+        _ deposit: Spark_DepositAddressQueryResult,
+        defaultStaticPubKey: inout Data?
+    ) throws -> StaticDepositAddress {
+        let verifyingKey = Data(deposit.verifyingPublicKey)
+        guard (try? Self.leafNodeAddress(verifyingKey: verifyingKey, network: config.network)) == deposit.depositAddress else {
+            throw SparkError.untrustedResponse(
+                "static deposit address \(deposit.depositAddress) does not pay the reported verifying key"
             )
         }
+        if deposit.hasProofOfPossession {
+            guard !deposit.proofOfPossession.proofOfPossessionSignature.isEmpty,
+                  !deposit.proofOfPossession.addressSignatures.isEmpty else {
+                throw SparkError.untrustedResponse(
+                    "static deposit address \(deposit.depositAddress) has an incomplete proof of possession"
+                )
+            }
+            let userKey: Data
+            if deposit.userSigningPublicKey.isEmpty {
+                if defaultStaticPubKey == nil {
+                    var staticKey = try signer.deriveStaticDepositKey(0)
+                    defer { staticKey.resetBytes(in: 0..<staticKey.count) }
+                    defaultStaticPubKey = try getPublicKeyBytes(privateKeyBytes: staticKey, compressed: true)
+                }
+                userKey = defaultStaticPubKey!
+            } else {
+                userKey = Data(deposit.userSigningPublicKey)
+            }
+            var address = Spark_Address()
+            address.address = deposit.depositAddress
+            address.verifyingKey = verifyingKey
+            address.depositAddressProof = deposit.proofOfPossession
+            try DepositAddressVerifier.verify(
+                address,
+                userSigningPublicKey: userKey,
+                identityPublicKey: signer.identityPublicKey,
+                isStatic: true,
+                config: config
+            )
+        }
+        return StaticDepositAddress(
+            address: deposit.depositAddress,
+            verifyingKey: verifyingKey
+        )
+    }
+
+    /// Query all static deposit addresses for this wallet.
+    public func queryStaticDepositAddresses() async throws -> [StaticDepositAddress] {
+        let deposits = try await queryRawStaticDepositAddresses()
+        var defaultStaticPubKey: Data?
+        return try deposits.map { try verifyQueriedStaticDepositAddress($0, defaultStaticPubKey: &defaultStaticPubKey) }
     }
 
     /// Claim a static deposit, but only if the fee is at or below `maxFee` sats: the SSP's quote
@@ -617,17 +642,41 @@ extension SparkWallet {
         } else {
             tx = try await fetchDepositTransaction(txid: txid)
         }
-        let addresses = try await queryStaticDepositAddresses().map(\.address)
-        return try Self.staticDepositVout(of: tx, paying: addresses, network: config.network)
+        let candidates = try await queryRawStaticDepositAddresses()
+        let match = try Self.matchStaticDepositOutput(of: tx, paying: candidates.map(\.depositAddress), network: config.network)
+        // Verify only the matched static address so one unrelated archived/malformed static address
+        // cannot block claiming, quoting, or refunding a valid deposit.
+        guard let matched = candidates.first(where: { $0.depositAddress == match.address }) else {
+            throw SparkError.invalidArgument("transaction \(tx.txidHex) does not pay this wallet's static deposit address")
+        }
+        var defaultStaticPubKey: Data?
+        _ = try verifyQueriedStaticDepositAddress(matched, defaultStaticPubKey: &defaultStaticPubKey)
+        return match.vout
     }
 
     /// The first output of `tx` paying one of `addresses`.
     static func staticDepositVout(of tx: RawTransaction, paying addresses: [String], network: SparkNetwork) throws -> UInt32 {
-        let scripts = Set(addresses.compactMap { try? BitcoinAddress.scriptPubKey(for: $0, network: network) })
-        guard let index = tx.outputs.firstIndex(where: { scripts.contains($0.scriptPubKey) }) else {
-            throw SparkError.invalidArgument("transaction \(tx.txidHex) does not pay this wallet's static deposit address")
+        try matchStaticDepositOutput(of: tx, paying: addresses, network: network).vout
+    }
+
+    /// The first output of `tx` paying one of `addresses`, along with the matched address.
+    static func matchStaticDepositOutput(
+        of tx: RawTransaction,
+        paying addresses: [String],
+        network: SparkNetwork
+    ) throws -> (vout: UInt32, address: String) {
+        var scripts: [Data: String] = [:]
+        for address in addresses {
+            if let script = try? BitcoinAddress.scriptPubKey(for: address, network: network), scripts[script] == nil {
+                scripts[script] = address
+            }
         }
-        return UInt32(index)
+        for (index, output) in tx.outputs.enumerated() {
+            if let matched = scripts[output.scriptPubKey] {
+                return (UInt32(index), matched)
+            }
+        }
+        throw SparkError.invalidArgument("transaction \(tx.txidHex) does not pay this wallet's static deposit address")
     }
 
     /// Parse a display-order (big-endian hex) txid into the internal byte order used on the wire.
