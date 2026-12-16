@@ -110,9 +110,11 @@ extension FakeOperator {
 
 /// Runs `body` against a regtest wallet whose operators are `FakeOperator`s serving `states`, the
 /// first as the coordinator, which names them all as the signing operators. With two or more, a
-/// send's key tweak splits into a share each, as FROST takes no threshold below 2.
+/// send's key tweak splits into a share each, as FROST takes no threshold below 2. The wallet's SSP
+/// is `ssp`, or else unreachable.
 func withFakeOperators<T: Sendable>(
     _ states: [FakeOperatorState],
+    ssp: StubSsp.Endpoint? = nil,
     _ body: (SparkWallet) async throws -> T
 ) async throws -> T {
     let ids = states.indices.map { String(format: "%064x", $0 + 1) }
@@ -129,13 +131,16 @@ func withFakeOperators<T: Sendable>(
                     identityPublicKeyHex: "03dfbdff4b6332c220f8fa2ba8ed496c698ceada563fa01b67d9983bfc5c95e763"
                 )
             },
-            sspURL: "unreachable://127.0.0.1/graphql",
+            sspURL: ssp?.url ?? "unreachable://127.0.0.1/graphql",
             sspIdentityPublicKeyHex: "022bf283544b16c0622daecb79422007d167eca6ce9f0c98c0c49833b1f7170bfe"
         )
-        let wallet = try SparkWallet(
+        let wallet = SparkWallet(
             config: config,
-            mnemonic: "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-            account: 0
+            signer: try SparkSigner(
+                mnemonic: "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+                account: 0
+            ),
+            sspSession: ssp?.session ?? .shared
         )
         do {
             let result = try await body(wallet)

@@ -156,7 +156,7 @@ extension SparkWallet {
     /// what is pending, renew what the coordinator will renew, and quote the fee for the rest.
     private func drainPlan(onChainAddress: String, holdingSpendLock: Bool) async throws -> DrainPlan {
         _ = try BitcoinAddress.scriptPubKey(for: onChainAddress, network: config.network)
-        _ = try? await claimAllPendingTransfers()
+        _ = try? await (holdingSpendLock ? claimPendingTransfersLocked() : claimPendingTransfers())
         try Task.checkCancellation()
         let leaves = holdingSpendLock ? try await getSpendableLeavesLocked() : try await getSpendableLeaves()
         let balance = try await getSatsBalance()

@@ -112,6 +112,8 @@ actor FakeOperatorState {
     private(set) var startTransferRequests: [Spark_StartTransferRequest] = []
     /// Every `initiate_swap_primary_transfer` request, in order.
     private(set) var swapPrimaryTransferRequests: [Spark_InitiateSwapPrimaryTransferRequest] = []
+    /// Every `cooperative_exit_v2` request, in order.
+    private(set) var cooperativeExits: [Spark_CooperativeExitRequest] = []
     /// The ids and `grpc-timeout` header of every `query_transfers_by_id` call, in order.
     private(set) var transferQueries: [(ids: [String], timeout: String?)] = []
     /// How long `query_transfers_by_id` takes to answer.
@@ -266,6 +268,31 @@ actor FakeOperatorState {
         pendingTransfers = transfers
     }
 
+    /// Claims a pending transfer as far as the wallet can see it: the transfer leaves the pending
+    /// set, and its leaves turn AVAILABLE with the refunds the request signed. Nil for a transfer
+    /// that is not pending.
+    func claim(_ request: Spark_ClaimTransferRequest) -> Spark_Transfer? {
+        guard let index = pendingTransfers.firstIndex(where: { $0.id == request.transferID }) else { return nil }
+        var transfer = pendingTransfers.remove(at: index)
+        transfer.status = .completed
+        let refunds = Dictionary(uniqueKeysWithValues: request.claimPackage.leavesToClaim.map { ($0.leafID, $0.rawTx) })
+        setNodes(nodes + transfer.leaves.map { claimed in
+            var node = claimed.leaf
+            node.status = "AVAILABLE"
+            node.refundTx = refunds[node.id] ?? Data()
+            return node
+        })
+        return transfer
+    }
+
+    /// Records a `cooperative_exit_v2` request and takes the leaves it hands over.
+    func exit(_ request: Spark_CooperativeExitRequest) -> Spark_Transfer {
+        cooperativeExits.append(request)
+        let exited = Set(request.transfer.transferPackage.leavesToSend.map(\.leafID))
+        nodes.removeAll { exited.contains($0.id) }
+        return FakeOperator.committedTransfer(for: request.transfer)
+    }
+
     func know(_ transfer: Spark_Transfer) {
         knownTransfers.append(transfer)
     }
@@ -344,6 +371,7 @@ struct FakeOperator: RegistrableRPCService {
         registerSparkService(with: &router)
         registerTransferMethods(with: &router)
         registerSendMethods(with: &router)
+        registerWithdrawalMethods(with: &router)
         registerWatchtowerMethods(with: &router)
         registerLightningMethods(with: &router)
         registerSettingsMethods(with: &router)
@@ -623,7 +651,9 @@ struct FakeOperator: RegistrableRPCService {
             let message = try await ServerRequest(stream: request).message
             await state.recordCommitmentRequest(message)
             var response = Spark_GetSigningCommitmentsResponse()
-            response.signingCommitments = try (0..<Int(message.count)).map { _ in try Self.operatorCommitments() }
+            // `count` is per leaf, and a claim gives the number of leaves instead of their ids.
+            let leaves = max(message.nodeIds.count, Int(message.nodeIDCount))
+            response.signingCommitments = try (0..<Int(message.count) * leaves).map { _ in try Self.operatorCommitments() }
             return StreamingServerResponse(single: ServerResponse(message: response, metadata: await state.timeHeaders))
         }
         router.registerHandler(

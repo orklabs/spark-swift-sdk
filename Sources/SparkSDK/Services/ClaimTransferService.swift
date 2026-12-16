@@ -117,7 +117,22 @@ extension SparkWallet {
     ///
     /// A transfer on another network than the wallet's is refused (`requireWalletNetwork`).
     public func claimPendingTransfers() async throws -> PendingTransferClaim {
-        let result = try await claimLock.run {
+        let result = try await runClaimPass()
+        await renewClaimedLeaves(result.claimedLeafIds)
+        return result
+    }
+
+    /// `claimPendingTransfers` for callers already holding `spendLock`. That one takes the lock for
+    /// its renewals, and the lock is not re-entrant: a holder calling it would wait for itself.
+    func claimPendingTransfersLocked() async throws -> PendingTransferClaim {
+        let result = try await runClaimPass()
+        await renewClaimedLeavesLocked(result.claimedLeafIds)
+        return result
+    }
+
+    /// One claim pass under `claimLock`, without the renewal of what it claimed.
+    private func runClaimPass() async throws -> PendingTransferClaim {
+        try await claimLock.run {
             try await PendingTransferDrain.run(
                 fetch: { limit, offset in try await self.queryPendingTransfers(limit: limit, offset: offset) },
                 claim: { transfer in
@@ -126,8 +141,6 @@ extension SparkWallet {
                 }
             )
         }
-        await renewClaimedLeaves(result.claimedLeafIds)
-        return result
     }
 
     /// Refuses a transfer on another network than the wallet's. The operators serve regtest and
@@ -146,12 +159,18 @@ extension SparkWallet {
     /// race with concurrent sends.
     func renewClaimedLeaves(_ leafIds: [String]) async {
         guard !leafIds.isEmpty else { return }
-        let ids = Set(leafIds)
-        _ = try? await spendLock.run {
-            let leaves = try await self.getLeaves().filter { ids.contains($0.id) }
-            guard !Self.renewalCandidates(leaves).renewable.isEmpty else { return }
-            _ = try await self.renewLeaves(leaves)
+        try? await spendLock.run {
+            await self.renewClaimedLeavesLocked(leafIds)
         }
+    }
+
+    /// `renewClaimedLeaves` for callers already holding `spendLock`.
+    func renewClaimedLeavesLocked(_ leafIds: [String]) async {
+        guard !leafIds.isEmpty else { return }
+        let ids = Set(leafIds)
+        guard let leaves = try? await getLeaves().filter({ ids.contains($0.id) }),
+              !Self.renewalCandidates(leaves).renewable.isEmpty else { return }
+        _ = try? await renewLeaves(leaves)
     }
 
     /// Claim every pending inbound transfer; returns how many were claimed. Transfers that cannot
